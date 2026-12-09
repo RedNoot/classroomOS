@@ -1,0 +1,8 @@
+# Cloudflare static assets. The app keeps everything on the teacher's own computer; the microphone is for the
+# noise meter only.
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: microphone=(self), camera=(), geolocation=(), payment=()
+/service-worker.js
+  Cache-Control: no-cache

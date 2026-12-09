@@ -19,9 +19,22 @@ only the class size is sent. The sample classroom sends no crash reports.
 folder (`python -m http.server`) for the microphone and offline install, which
 need `https://` or `localhost`.
 
-The icons (`icon.svg`, `icon-192.png`, `apple-touch-icon-180.png`, `favicon.ico`) are the
-RedNut family icon from `D:\Branding\classroomos\icon\` (since 2026-12-10). Not in the repo yet:
-`manifest.json` and `service-worker.js`, which `index.html` links to for installing it as an app.
-Without them it still runs; it just can't be installed or work offline.
+The icons (`icon.svg`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`,
+`apple-touch-icon-180.png`, `favicon.ico`) are the RedNut family icon from
+`D:\Branding\classroomos\icon\` (since 2026-12-10; change them there and rebuild, never by hand).
+`manifest.json` makes it installable; `service-worker.js` lets it open with no internet once it
+has been opened online (network first for the page, so a deploy shows on the next reload; a new
+worker waits for the teacher's "Reload to update").
+
+## Live
+
+https://classroomos.robmakes.app (since 2026-12-10): a Cloudflare Worker with static files only,
+no server code and no data. `npm run deploy` (only when Rob asks; a class may be using it) refuses
+uncommitted changes, copies the site into `.deploy/` with `<commits>-<sha>` stamped into
+AppReporter's `data-version` and the service worker's `VERSION`, then runs `wrangler deploy`.
+`netlify.toml` is from an older plan and unused.
+
+Teachers' setups are kept per address in each browser, so a teacher who used the portfolio copy
+starts fresh here (Settings has export/import to carry a setup across).
 
 A copy also runs on the portfolio site (RedNoot/portfolio, `apps/classroom-os/`).
