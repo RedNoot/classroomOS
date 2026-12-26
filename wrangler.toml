@@ -1,9 +1,42 @@
-# Classroom OS on its own address. Static files only (no Worker code): everything stays on the teacher's own
-# computer. `npm run deploy` builds .deploy/ (the files below, with the version stamped) and publishes it.
+# Classroom OS. The app is static files; worker/ is only for teachers who sign in with My apps (D:\accounts).
+# `npm run deploy` builds .deploy/ (the files listed in scripts/build.mjs, with the version stamped) and publishes it.
 name = "classroomos"
+main = "worker/index.js"
 compatibility_date = "2026-12-01"
 routes = [{ pattern = "classroomos.robmakes.app", custom_domain = true }]
 workers_dev = true
 
 [assets]
 directory = ".deploy"
+run_worker_first = ["/api/*"]
+
+# One SQLite-backed object holds everything the server knows (worker/directory.js). Cloudflare won't roll back past a
+# version that adds a Durable Object class, so v1 goes live in a release of its own first. Never edit v1.
+[[durable_objects.bindings]]
+name = "DIRECTORY"
+class_name = "Directory"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Directory"]
+
+# Too many tries in a minute (worker/util.js limited()). Namespace ids are shared across the Cloudflare account.
+[[ratelimits]]
+name = "LIMIT"
+namespace_id = "7801"
+simple = { limit = 60, period = 60 }
+
+# My apps: sign-in and classes. The app's secret is a Worker secret, ACCOUNTS_SECRET.
+[[services]]
+binding = "ACCOUNTS"
+service = "accounts"
+
+# Server errors go to AppReporter (Workers on one account can't fetch each other's workers.dev address).
+[[services]]
+binding = "REPORTER"
+service = "app-reporter"
+
+[vars]
+ACCOUNTS_URL = "https://accounts.robmakes.app"
+# npm run deploy replaces this with <commits>-<sha>, the same version the page reports.
+APP_VERSION = "0-dev"

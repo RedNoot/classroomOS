@@ -1,3 +1,5 @@
 node_modules/
 .deploy/
 .wrangler/
+.dev.vars
+test-results/
