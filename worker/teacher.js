@@ -60,6 +60,7 @@ async function sync(req, env, me){
 /* { class (or null for the teacher's own set-up), key, rev, data } → { rev }, or 409 with what another computer saved. */
 async function save(req, env, me){
   const b = await body(req, MAX);
+  if(b.as && b.as !== me.id) return err('signed-out', 401);   // someone else has signed in on this computer since this was written
   return json(await dir(env, 'save', me.id, b.class ? String(b.class) : null, String(b.key), Number(b.rev) || 0, b.data ?? null));
 }
 

@@ -10,7 +10,7 @@
 <link rel="icon" href="./favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="./apple-touch-icon-180.png">
 <meta name="theme-color" content="#3a8dde">
-<meta name="description" content="A calm control panel for your classroom projector. Everything stays on your own computer.">
+<meta name="description" content="A calm control panel for your classroom projector. No account needed.">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -18,6 +18,9 @@
 <!-- AppReporter: crash reports and the feedback form go through the relay. No data-app here on
      purpose: the main script starts it (see "DISCORD REPORTING") so that student names are
      scrubbed from the very first report. In the portfolio, Netlify stamps data-version at build. -->
+<link rel="stylesheet" href="./my-apps.css">
+<script src="./class-data.js"></script>
+<script src="./my-apps.js"></script>
 <script src="app-reporter.js" id="app-reporter" data-version="0-dev"></script>
 <style>
   :root{
@@ -1169,7 +1172,9 @@ const mem = {};
      2. localStorage    — REAL BROWSERS. This is what teachers actually use.
      3. mem             — last-resort in-memory (private mode / storage disabled).
    Everything is namespaced under cos_ so we never collide with anything else
-   on the same origin. Data never leaves the teacher's own machine. */
+   on the same origin. Signed out, data never leaves the teacher's own machine. Signed
+   in with My apps (optional), my-apps.js looks after the class tools and the set-up:
+   Store hands those keys over to it, and the typed class under cos_ is left alone. */
 const LS_PREFIX='cos_';
 const APP_VERSION='1.2.0';
 let LS_OK=false;
@@ -1178,6 +1183,7 @@ let storageWarned=false;
 function storageKind(){ return (typeof window!=='undefined' && window.storage) ? 'sandbox' : (LS_OK ? 'local' : 'memory'); }
 const Store = {
   async get(key, def){
+    if(MyApps.owns(key)){ const v=MyApps.get(key); return v===undefined?def:v; }
     try{
       if(window.storage){ const r = await window.storage.get(key); return r ? JSON.parse(r.value) : def; }
     }catch(e){ /* missing key throws */ }
@@ -1195,6 +1201,15 @@ const Store = {
     // DEMO MODE: keep everything in memory only — a sample classroom must never
     // overwrite a real teacher's saved class list, schedule or seating.
     if(typeof demoMode!=='undefined' && demoMode) return;
+    if(MyApps.owns(key)){ MyApps.put(key,val); return; }
+    return Store.setRaw(key,val);
+  },
+  // the typed class on this computer, whoever is signed in (backups, imports)
+  async getRaw(key, def){
+    if(window.storage || !LS_OK) return Store.get(key,def);
+    try{ const v=localStorage.getItem(LS_PREFIX+key); return v===null?def:JSON.parse(v); }catch(e){ return def; }
+  },
+  async setRaw(key, val){
     try{ if(window.storage){ await window.storage.set(key, JSON.stringify(val)); return; } }catch(e){}
     if(LS_OK){
       try{ localStorage.setItem(LS_PREFIX+key, JSON.stringify(val)); }
@@ -2087,7 +2102,7 @@ function scrub(text){
   let s = String(text||'');
   // 1. any name from the class list (longest first, so "Anna-Maria" goes before "Anna").
   //    Word-boundary matched, or "Ned" would corrupt "undefined" into "undefi[name]".
-  const names=[...(STUDENTS||[])].filter(Boolean).sort((a,b)=>b.length-a.length);
+  const names=[...(STUDENTS||[]), ...MyApps.hidden()].filter(Boolean).sort((a,b)=>b.length-a.length);
   for(const n of names){
     if(n.length<2) continue;
     const esc=n.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
@@ -4467,7 +4482,7 @@ function buildNames(body){
     drawPoolWheel();
   });
 
-  body.querySelector('[data-edit]').onclick=()=>ed.style.display=ed.style.display==='none'?'block':'none';
+  body.querySelector('[data-edit]').onclick=()=>{ if(MyApps.inClass()&&!demoMode){ MyApps.editStudents(); return; } ed.style.display=ed.style.display==='none'?'block':'none'; };
   body.querySelector('[data-save]').onclick=()=>{STUDENTS=parseCSV(ta.value);Store.set('students',STUDENTS);reset();ed.style.display='none';refreshOpen(['groups','queue','points','behavior','grid','settings','seating']);};
 
   pickBtn.onclick=()=>{
@@ -5335,7 +5350,7 @@ function buildTaskGrid(body){
       const row=await GridSyncAPI.pull(bd.id);
       if(row && row.status){
         // merge remote status/notes in; teacher keeps authoring notes locally too
-        bd.status=row.status; if(row.notes) bd.notes=row.notes;
+        bd.status=MyApps.pulled(bd.status,row.status); if(row.notes) bd.notes=row.notes;
         Store.set('grid',GRID); renderGrid();
       }
     }, 4000);
@@ -5516,29 +5531,8 @@ async function exitDemo(){
    'cork','behavior','spinner','grid','activities','reminders','sched_tpl',
    'terms','weekplan'].forEach(k=>delete mem[k]);
   // pull the teacher's own data back
-  STUDENTS   = await Store.get('students', []);
-  SUBJECTS   = await Store.get('subjects', []);
-  SCHEDULE   = await Store.get('schedule', {side:'left',days:{}});
-  SEATING    = await Store.get('seating', {seats:[]});
-  POINTS     = await Store.get('points', {mode:'class',class:0,students:{}});
-  SCOREBOARD = await Store.get('scoreboard', []);
-  JOBS       = await Store.get('jobs', []);
-  JOBASSIGN  = await Store.get('jobassign', {});
-  CORK       = await Store.get('cork', []);
-  BEHAVIOR   = await Store.get('behavior', []);
-  SPINNER    = await Store.get('spinner', []);
-  ACTIVITIES = await Store.get('activities', []);
-  REMINDERS  = await Store.get('reminders', []);
-  SCHED_TPL  = await Store.get('sched_tpl', []);
-  TERMS      = await Store.get('terms', []);
-  WEEKPLAN   = await Store.get('weekplan', {});
-  if(!Array.isArray(TERMS)) TERMS=[];
-  if(!WEEKPLAN || typeof WEEKPLAN!=='object' || Array.isArray(WEEKPLAN)) WEEKPLAN={};
-  GRID       = await Store.get('grid', null); normaliseGrid();
-  if(!SEATING.seats) SEATING.seats=[];
-  if('flagged' in SEATING) delete SEATING.flagged;
-  if(!Array.isArray(SEATING.apartPairs)) SEATING.apartPairs=[];
-  if(!SCHEDULE.days) SCHEDULE.days={};
+  await loadSaved();
+  applyTheme();
   // tidy up the demo chrome
   endTour();
   const bar=document.getElementById('demo-bar'); if(bar) bar.remove();
@@ -5928,7 +5922,7 @@ function buildForms(body){
       if(!draft.title.trim()){ alert('Give your form a title.'); return; }
       if(!draft.fields.length){ alert('Add at least one question.'); return; }
       if(draft.fields.some(f=>!f.label.trim())){ alert('Every question needs text.'); return; }
-      if(draft.meta.identity==='code'){ if(!STUDENTS.length){ alert('Add a class list first (Settings) to use code mode.'); return; } if(!draft.roster||!draft.roster.length) draft.roster=genRoster(STUDENTS); }
+      if(draft.meta.identity==='code'){ if(!STUDENTS.length){ alert('Add a class list first (Settings) to use code mode.'); return; } if(!draft.roster||!draft.roster.length) { draft.roster=genRoster(STUDENTS); if(!demoMode) MyApps.tagRoster(draft); } }
       else draft.roster=[];
       draft.temp = !!asTemp;
       let saved;
@@ -7130,6 +7124,7 @@ function buildSettings(body){
         <div class="row" style="margin-top:14px"><button class="btn sm" data-rerun>🚀 Run setup again</button>
           <button class="btn sm" data-demo>🎓 Sample classroom</button>
           <button class="btn sm" data-bug>💬 Send feedback</button></div>
+        <div class="row ma-made" style="margin-top:12px"><a href="/privacy" target="_blank" rel="noopener">Privacy</a><a href="https://robmakes.app" target="_blank" rel="noopener" aria-label="Made by RedNut"><img src="./rednut-pill.svg" alt="made by rednut"></a></div>
         <div class="hint" style="margin-top:10px">If something breaks, an anonymous crash report is sent automatically so it can be fixed (never includes student names).</div>
         <div class="row" style="margin-top:8px" data-test-row>
           <button class="btn sm ghost" data-test-hook>🧪 Send a test report</button>
@@ -7169,7 +7164,7 @@ function buildSettings(body){
       <div>
         <div style="font-weight:900;margin-bottom:8px">Data</div>
         <button class="btn sm danger" data-wipe>Reset everything</button>
-        <div class="hint" style="margin-top:6px">Clears class list, points, reminders, themes — everything.</div>
+        <div class="hint" style="margin-top:6px">Clears class list, points, reminders, themes — everything on this computer. If you’re signed in with My apps it signs you out, and what’s saved to your account stays there.</div>
       </div>
     </div>`;
   // schedule
@@ -7198,6 +7193,10 @@ function buildSettings(body){
   // class list
   const cl=body.querySelector('[data-class]'), clc=body.querySelector('[data-class-count]');
   cl.value=STUDENTS.join(', '); clc.textContent=`${STUDENTS.length} students`;
+  if(MyApps.inClass()&&!demoMode){
+    cl.style.display='none'; body.querySelector('[data-save-class]').style.display='none';
+    clc.textContent=`${MyApps.className()}: ${STUDENTS.length} students, from My apps`;
+  }
   body.querySelector('[data-save-class]').onclick=()=>{
     STUDENTS=parseCSV(cl.value); Store.set('students',STUDENTS);
     clc.textContent=`${STUDENTS.length} students saved ✓`;
@@ -7231,7 +7230,8 @@ function buildSettings(body){
     let html = kind==='memory'
       ? '⚠️ <b>Nothing is being saved.</b> Your browser is blocking storage (private/incognito mode, or storage disabled). Anything you set up will be lost when you close this tab. Try a normal window, or export your setup before you finish.'
       : (kind==='local'
-        ? 'Saved in <b>this browser, on this computer only</b> — never uploaded, no account needed. It stays until you clear your browsing data. Different computer or browser = a fresh copy, so <b>export your setup</b> to move or back it up.'
+        ? MyApps.signedIn() ? 'You’re signed in with <b>My apps</b>. Points, seating, jobs, task boards, your timetable and the look of things are saved to your account, so they’re on your other computers too. <b>Behaviour notes, reminders, the cork board and sticky notes stay on this computer.</b> <a href="/privacy" target="_blank" rel="noopener">Privacy</a>'
+        : 'Saved in <b>this browser, on this computer only</b> — never uploaded, no account needed. It stays until you clear your browsing data. Different computer or browser = a fresh copy, so <b>export your setup</b> to move or back it up.'
         : 'Running in the preview sandbox. Download the file and open it in a browser for saving that lasts.');
     const {issues}=capsSummary();
     if(IS_FILE){
@@ -7327,9 +7327,11 @@ function buildSettings(body){
   });
   body.querySelector('[data-wipe]').onclick=async()=>{
     if(!confirm('Reset all Classroom OS data? This cannot be undone.'))return;
+    if(!(await MyApps.beforeWipe()))return;
     for(const k of ['settings','students','activities','reminders','spinner','jobs','jobassign','points','behavior','task','countdown','grid','seen','weather','schedule','notes','fl_forms','fl_resp','scoreboard','dice','slide_embed','cork','seating','subjects','sched_tpl','coach_seen']){
       await Store.del(k);
     }
+    await MyApps.wipe();
     location.reload();
   };
 }
@@ -7338,6 +7340,7 @@ function buildSettings(body){
    STUDENT EDITOR MODAL (edit / rename / remove individuals)
    ============================================================ */
 function openStudentEditor(onSaved){
+  if(MyApps.inClass()&&!demoMode){ MyApps.editStudents(); return; }   // names are changed in My apps
   const overlay=document.createElement('div'); overlay.className='modal-overlay';
   overlay.innerHTML=`
     <div class="modal">
@@ -7435,7 +7438,7 @@ async function applyImport(bundle){
   const d=bundle.data||{};
   if(d.settings){ await Store.set('settings', {...SETTINGS, ...d.settings}); }
   for(const k of ['schedule','subjects','sched_tpl','terms','weekplan','reminders','students','activities','spinner','jobs','grid','fl_forms']){
-    if(k in d) await Store.set(k, d[k]);
+    if(k in d) await (BK_CLASS.includes(k)?Store.setRaw:Store.set)(k, d[k]);
   }
   location.reload();
 }
@@ -7455,22 +7458,28 @@ async function applyImport(bundle){
 const BACKUP_KEYS = ['settings','students','activities','reminders','spinner','jobs','jobassign',
   'points','behavior','task','countdown','grid','weather','schedule','scoreboard','dice','notes',
   'slide_embed','fl_forms','cork','seating','subjects','sched_tpl','terms','weekplan'];
+// a backup file holds the class typed in here, not one from My apps (that has its own copy)
+const BK_CLASS = ['students', ...ClassData.CLASS_KEYS];
 const FSA_OK = (typeof window!=='undefined' && 'showDirectoryPicker' in window && window.isSecureContext);
 let bkDirHandle=null;   // live handle for this session
 
 async function buildFullBackup(){
   const data={};
   for(const k of BACKUP_KEYS){
-    const v=await Store.get(k, undefined);
+    const v=await (BK_CLASS.includes(k)?Store.getRaw:Store.get)(k, undefined);
     if(v!==undefined) data[k]=v;
   }
+  data.myapps_behaviour=MyApps.behaviour();   // only kept on this computer, so back it up: no names in it
   return {v:2, kind:'classroom-os-backup', created:new Date().toISOString(),
-          students:(STUDENTS||[]).length, data};
+          students:(data.students||[]).length, data};
 }
 async function restoreFullBackup(bundle){
   const d=(bundle&&bundle.data)||{};
   if(!Object.keys(d).length) throw new Error('empty backup');
-  for(const k of Object.keys(d)) await Store.set(k, d[k]);
+  for(const k of Object.keys(d)){
+    if(k==='myapps_behaviour') MyApps.behaviour(d[k]);
+    else await (BK_CLASS.includes(k)?Store.setRaw:Store.set)(k, d[k]);
+  }
   await Store.set('seen', true);
   location.reload();
 }
@@ -7632,7 +7641,7 @@ function openExportSetup(){
     ['grid','Task grid steps',true],
     ['forms','Saved forms',true],
     ['backend','Backend connection (Supabase keys)',false],
-  ];
+  ].filter(([k])=>!(MyApps.inClass() && (k==='students'||k==='grid')));   // My apps classes are shared in My apps
   const overlay=document.createElement('div'); overlay.className='modal-overlay';
   overlay.innerHTML=`<div class="modal"><div class="modal-head">📤 Export setup</div>
     <div class="modal-body">
@@ -7715,7 +7724,8 @@ function saveSettings(){ Store.set('settings',SETTINGS); }
    the class list, and the school's bell times.
    ============================================================ */
 function openWelcome(){
-  let step=1;
+  const fromMyApps=MyApps.inClass();   // the names are already here
+  let step=fromMyApps?2:1;
   const ov=document.createElement('div'); ov.className='modal-overlay welcome-overlay';
   ov.innerHTML=`<div class="modal welcome-modal" style="width:min(620px,95vw)">
     <div class="modal-body" data-body></div>
@@ -7740,13 +7750,14 @@ function openWelcome(){
           <div class="wc-hero-sub">A calm control panel for your projector. Let's get you going in about a minute.</div>
         </div>
       </div>
-      <div class="wc-privacy">🔒 Everything stays on <b>this computer</b> — no accounts, no sign-up, nothing sent anywhere.</div>
+      <div class="wc-privacy">🔒 Type names here and they stay on <b>this computer</b> — no account needed.${MyApps.possible()&&!MyApps.signedIn()?' Already use the robmakes apps? <button class="ma-link" data-myapps>Sign in with My apps</button> and your classes are filled in for you.':''}</div>
       <div class="wc-step-label">Step 1 of 3</div>
       <div class="wc-q">Who's in your class?</div>
       <div class="hint" style="margin-bottom:8px">This powers the name picker, groups, seating chart, points and jobs — it's the one thing worth doing first.</div>
       <div class="wc-tip">💡 Just trying it out? <b>Start with 2–3 names</b> — you don't need your whole class. You can add the rest any time.</div>
       <textarea class="field" data-names rows="8" placeholder="Ava&#10;Ben&#10;Chloe&#10;&#10;…or paste your whole class list" style="width:100%;box-sizing:border-box;font-size:14px;line-height:1.5;margin-top:8px">${esc(names.join('\n'))}</textarea>
       <div class="row" style="margin-top:8px"><span class="hint" data-count>${names.length} student${names.length===1?'':'s'}</span></div>`;
+    const ma=bodyEl.querySelector('[data-myapps]'); if(ma) ma.onclick=()=>MyApps.signIn();
     const ta=bodyEl.querySelector('[data-names]'), cnt=bodyEl.querySelector('[data-count]');
     ta.oninput=()=>{ names=parseCSV(ta.value); cnt.textContent=names.length+' student'+(names.length===1?'':'s'); };
     foot.innerHTML=`<button class="btn ghost" data-skip>Skip for now</button>
@@ -7796,6 +7807,7 @@ function openWelcome(){
       <span style="flex:1"></span>
       <button class="btn primary" data-done>Next: protect your work →</button>`;
     foot.querySelector('[data-back]').onclick=()=>{ step=1; render(); };
+    if(fromMyApps) foot.querySelector('[data-back]').style.display='none';
     foot.querySelector('[data-done]').onclick=async()=>{ await save(true); step=3; render(); };
   }
 
@@ -7849,7 +7861,7 @@ function openWelcome(){
     foot.querySelector('[data-fin]').onclick=()=>finish(true);
   }
   async function save(stay){
-    if(names.length){ STUDENTS=names; await Store.set('students', STUDENTS); }
+    if(names.length && !fromMyApps){ STUDENTS=names; await Store.set('students', STUDENTS); }
     const clean=slots.filter(s=>s.start).sort((a,b)=>a.start.localeCompare(b.start));
     if(clean.length){
       SCHEDULE.days=SCHEDULE.days||{};
@@ -7891,10 +7903,11 @@ function isLight(hex){const c=hex.replace('#','');const r=parseInt(c.substr(0,2)
 
 /* migrate / initialise GRID to the multi-board shape (used by boot and exitDemo) */
 function normaliseGrid(){
+  const b1=demoMode?'b1':MyApps.firstBoard();   // two classes must never share a board id (it's the iPad link)
   const defaultStages=[{emoji:'📝',label:'Planning'},{emoji:'✏️',label:'Beginning'},{emoji:'📖',label:'Middle'},{emoji:'🏁',label:'End'},{emoji:'⭐',label:'Publish'}];
-  if(!GRID || typeof GRID!=='object' || Array.isArray(GRID)){ GRID={active:'b1',boards:[{id:'b1',name:'Writing',stages:defaultStages,status:{}}]}; }
+  if(!GRID || typeof GRID!=='object' || Array.isArray(GRID)){ GRID={active:b1,boards:[{id:b1,name:'Writing',stages:defaultStages,status:{}}]}; }
   else if(!Array.isArray(GRID.boards)){ // old {stages,status} shape, or corrupt
-    GRID={active:'b1',boards:[{id:'b1',name:'Writing',stages:(Array.isArray(GRID.stages)&&GRID.stages.length?GRID.stages:defaultStages),status:(GRID.status&&typeof GRID.status==='object')?GRID.status:{}}]};
+    GRID={active:b1,boards:[{id:b1,name:'Writing',stages:(Array.isArray(GRID.stages)&&GRID.stages.length?GRID.stages:defaultStages),status:(GRID.status&&typeof GRID.status==='object')?GRID.status:{}}]};
   }
   GRID.boards=GRID.boards.filter(b=>b && typeof b==='object' && b.id);
   GRID.boards.forEach(b=>{ if(!Array.isArray(b.stages)||!b.stages.length) b.stages=defaultStages.map(s=>({...s}));
@@ -7902,7 +7915,7 @@ function normaliseGrid(){
     // notes are additive: absent on every existing board. Keep only string values.
     if(!b.notes||typeof b.notes!=='object'||Array.isArray(b.notes)) b.notes={};
     else Object.keys(b.notes).forEach(k=>{ if(typeof b.notes[k]!=='string'||!b.notes[k].trim()) delete b.notes[k]; }); });
-  if(!GRID.boards.length){ GRID.boards=[{id:'b1',name:'Writing',stages:defaultStages,status:{}}]; }
+  if(!GRID.boards.length){ GRID.boards=[{id:b1,name:'Writing',stages:defaultStages,status:{}}]; }
   if(!GRID.active || !GRID.boards.some(b=>b.id===GRID.active)) GRID.active=GRID.boards[0].id;
 }
 
@@ -7989,7 +8002,7 @@ async function getObj(key, def){
 /* ============================================================
    BOOT
    ============================================================ */
-async function boot(){
+async function loadSaved(){
   SETTINGS   = await getObj('settings', {theme:'daylight',accent:null,enabled:{},order:[]});
   if(!SETTINGS.enabled || typeof SETTINGS.enabled!=='object') SETTINGS.enabled={};
   if(!Array.isArray(SETTINGS.order)) SETTINGS.order=[];
@@ -8008,9 +8021,6 @@ async function boot(){
   GRID       = await Store.get('grid', null);
   normaliseGrid();
 
-  // notifications (today only)
-  const notesData = await getObj('notes', {date:'',items:[]});
-  NOTES = (notesData.date===new Date().toDateString()) ? (Array.isArray(notesData.items)?notesData.items:[]) : [];
   SCOREBOARD = await getArr('scoreboard', []);
   CORK    = await getArr('cork', []);
   SEATING = await getObj('seating', {seats:[]});
@@ -8026,7 +8036,6 @@ async function boot(){
     : [];
   SEATING.pairs = cleanTuples(SEATING.pairs);
   SEATING.apartPairs = cleanTuples(SEATING.apartPairs);
-  WEATHER = await Store.get('weather', WEATHER);
   // schedule (seed weekdays with a default on first run)
   SCHEDULE = await getObj('schedule', null);
   if(!SCHEDULE || !Object.keys(SCHEDULE).length){
@@ -8058,6 +8067,13 @@ async function boot(){
   schedEnabled = SETTINGS.schedEnabled!==false;
   schedLevel   = (SETTINGS.schedLevel==='bar'||SETTINGS.schedLevel==='hidden') ? 'hidden' : 'mini';
   schedLocked  = !!SETTINGS.schedLocked;
+}
+async function boot(){
+  await loadSaved();
+  // notifications (today only)
+  const notesData = await getObj('notes', {date:'',items:[]});
+  NOTES = (notesData.date===new Date().toDateString()) ? (Array.isArray(notesData.items)?notesData.items:[]) : [];
+  WEATHER = await Store.get('weather', WEATHER);
   // seed the default wellbeing form into the local library on first run
   const seededForms = await Store.get('fl_forms', null);
   if(seededForms===null){ await Store.set('fl_forms', [{...DEFAULT_WELLBEING, created_at:new Date().toISOString()}]); }
@@ -8092,11 +8108,13 @@ async function boot(){
   // points and jobs, so getting it in is by far the highest-value first action.
   // `seen` is set as soon as they finish OR skip, so we never nag on later loads.
   const everOpened = await Store.get('seen', false);
-  if(!everOpened) openWelcome();
+  const arriving = /[?&](in|class)=/.test(location.search);   // back from signing in with My apps
+  if(arriving || MyApps.signedIn()) await Store.set('seen', true);
+  else if(!everOpened) openWelcome();
   else if(!STUDENTS.length) nudgeClassList();   // gentle, dismissible reminder instead
   checkEnvironment();                           // logs to 🔔 notifications, so it never covers the room
   // backup: spot a wipe, then take today's copy
-  await checkForDataLoss();
+  if(!arriving) await checkForDataLoss();
   dailyBackup();
   // and save on the way out, so the last thing they did isn't lost
   window.addEventListener('beforeunload',()=>{ if(!demoMode && SETTINGS.bkMode==='folder') runBackup(false); });
@@ -8114,6 +8132,7 @@ async function boot(){
   // asserts this flag rather than merely that boot() didn't throw.
   try{ globalThis.__bootDone = true; }catch(e){}
   HIST.init();   // baseline snapshot — everything after this is undoable
+  MyApps.start().catch(e=>{ console.error('my apps failed', e); logError('my-apps', e, 'start'); });
 }
 /* ---------- keyboard shortcuts ---------- */
 const KEYS = [
@@ -8222,3 +8241,4 @@ boot().catch(e=>{
   try{ initSchedule(); }catch(_){}
 });
 </script>
+<script src="https://devnotes.robmakes.app/kit/devnotes.js" data-app="classroomos" defer></script>

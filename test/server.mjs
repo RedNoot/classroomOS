@@ -66,7 +66,7 @@ try{
   ok('Two computers stay in step, an old copy never wins quietly, and secrets and behaviour notes never arrive');
 
   /* ---------- students leaving and coming back ---------- */
-  db(d => d.prepare('DELETE FROM enrolments WHERE class_id = ? AND student_id = ?').run(c1, ava2));   // moved class
+  await db(d => d.prepare('DELETE FROM enrolments WHERE class_id = ? AND student_id = ?').run(c1, ava2));   // moved class
   s = await sync(ann, c1); assert.deepEqual(s.class.students.map(k => k.id), [ava, ben]); assert.deepEqual(s.class.left, [ava2]);
   ok('A student who leaves goes from the list, and what they had can wait for them');
 
@@ -78,7 +78,7 @@ try{
   const from = await mkClass(delA, 'Copy A', ['Same Kid']), into = await mkClass(delA, 'Copy B', ['Same Kid']);
   await tickAll(del);
   const kids = (await sync(del, dc)).class.students.map(k => k.id);
-  db(d => d.prepare('INSERT INTO enrolments (class_id, student_id, year) SELECT ?, student_id, year FROM enrolments WHERE student_id = ?').run(dc2, kids[1]));
+  await db(d => d.prepare('INSERT INTO enrolments (class_id, student_id, year) SELECT ?, student_id, year FROM enrolments WHERE student_id = ?').run(dc2, kids[1]));
   await sync(del, dc2);
   const kept = (await sync(del, from)).class.students[0].id, gone = (await sync(del, into)).class.students[0].id;
   const everything = async (cls, ids) => {
@@ -89,7 +89,7 @@ try{
     is(await save(del, cls, 'grid', 0, { active:'b' + cls, boards:[{ id:'b' + cls, name:'B', stages:[{ emoji:'a', label:'one' }, { emoji:'b', label:'two' }], status:{ [last]:1 }, notes:{ [last + '\u00001']:'Moves across' } }] }), 200, 'board');
   };
   await everything(dc, kids); await everything(dc2, [kids[1]]); await everything(from, [kept]); await everything(into, [gone]);
-  const teacherId = db(d => d.prepare("SELECT id FROM teachers WHERE email = ?").get(mail('del')).id);
+  const teacherId = (await db(d => d.prepare("SELECT id FROM teachers WHERE email = ?").get(mail('del')))).id;
   // what an offline computer sends once it's back: everything it last knew, ids and all
   const stale = async (cls, ids) => { const now = await sync(del, cls); if(!now.class) return is(await save(del, cls, 'points', 4, pts({})), 404, 'stale save, class gone'); is(await save(del, cls, 'points', now.docs.points?.rev || 0, { ...now.docs.points?.data, students:{ ...now.docs.points?.data?.students, ...Object.fromEntries(ids.map(i => [i, 99])) } }), 200, 'stale save'); };
   let staleDone = 0;
@@ -110,13 +110,13 @@ try{
   const aSchool = async () => {
   /* ---------- a paid school, and one that stops paying ---------- */
   const school = is(await bossA.post('/api/dev/school', { name:'Banksia ' + run, apps:['classroomos'] }), 200, 'school').id;
-  db(d => d.prepare("INSERT INTO school_staff (school_id, teacher_id, role) SELECT ?, id, 'teacher' FROM teachers WHERE email = ?").run(school, mail('col')));
+  await db(d => d.prepare("INSERT INTO school_staff (school_id, teacher_id, role) SELECT ?, id, 'teacher' FROM teachers WHERE email = ?").run(school, mail('col')));
   const sc = await mkClass(bossA, '5/6B', ['Dev Park']);
   const boss = await signIn(pair, bossA), col = await signIn(pair, colA); await tickAll(boss); await tickAll(col);
   const dv = (await sync(boss, sc)).class.students[0].id;
   is(await save(boss, sc, 'points', 0, pts({ [dv]:6 })), 200, 'boss saves');
   let s = await sync(col, sc); assert.equal(s.class.students.length, 1); assert.equal(s.docs.points, undefined, 'a colleague has their own points and seating');
-  db(d => d.prepare("UPDATE schools SET plan = 'free' WHERE id = ?").run(school));
+  await db(d => d.prepare("UPDATE schools SET plan = 'free' WHERE id = ?").run(school));
   is(await col.post('/api/t/picker'), 200, 'the list again'); assert.equal((await sync(col, sc)).shut, 'no-class');
   ok('On the School plan colleagues can open a class, but never see each other’s points or seating');
 

@@ -1,4 +1,5 @@
-# Cloudflare static assets. The app keeps everything on the teacher's own computer; the microphone is for the
+# Cloudflare static assets. Signed out, the app keeps everything on the teacher's own
+# computer; signed in with My apps, class data goes to this app's own server (worker/). The microphone is for the
 # noise meter and location for the weather, nothing else.
 /*
   X-Content-Type-Options: nosniff

@@ -7,12 +7,14 @@
  * - A new service worker waits until the teacher taps "Reload to update" (the page posts SKIP_WAITING); it never
  *   takes over mid-lesson, and clients.claim() is left out on purpose: the page reloads when a worker takes control.
  * - AppReporter (relay.robmakes.app) and anything else is never touched.
+ * - The server's answers (/api/) are never kept here: they can hold student names. The privacy page isn't either, or it
+ *   would be stored as the app's own page.
  * Teacher data lives in localStorage / IndexedDB, which this never touches.
  * npm run deploy stamps VERSION with <commits>-<sha>, which also makes the browser see a new worker.
  */
 const VERSION = '0-dev';
 const CACHE = 'classroomos-' + VERSION;
-const CORE = ['./', './app-reporter.js', './manifest.json', './icon.svg', './icon-192.png', './apple-touch-icon-180.png', './favicon.ico'];
+const CORE = ['./', './class-data.js', './my-apps.js', './my-apps.css', './rednut-pill.svg', './app-reporter.js', './manifest.json', './icon.svg', './icon-192.png', './apple-touch-icon-180.png', './favicon.ico'];
 const CDN = 'https://cdnjs.cloudflare.com/';
 
 self.addEventListener('install', event => {
@@ -33,6 +35,7 @@ self.addEventListener('fetch', event => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin === self.location.origin) {
+    if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/privacy')) return;
     event.respondWith(fresh(req, req.mode === 'navigate' ? './' : req));
   } else if (req.url.startsWith(CDN)) {
     event.respondWith(kept(req));

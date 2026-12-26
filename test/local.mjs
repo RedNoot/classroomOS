@@ -33,11 +33,11 @@ export async function startPair({ port, accountsPort }){
   process.chdir(root);
   /* PAIR=1: use the pair `npm run dev` already has running (starting one takes ~25 seconds). Only for quick reruns:
      tests must use new teachers each time, and `npm test` always starts its own. */
-  if(process.env.PAIR){ build('0-test'); return { os:{ base:`http://localhost:${port}`, log:() => '' }, acc:{ base:`http://localhost:${accountsPort}` }, accountsPort, stop(){} }; }
+  if(process.env.PAIR){ if(!process.env.NO_BUILD) build('0-test'); return { os:{ base:`http://localhost:${port}`, log:() => '' }, acc:{ base:`http://localhost:${accountsPort}` }, accountsPort, stop(){} }; }
   if(!existsSync(`${ACCOUNTS_DIR}/test/devserver.mjs`)) throw new Error(`My apps' code isn't at ${ACCOUNTS_DIR} (set ACCOUNTS_DIR)`);
   const dev = await import(pathToFileURL(`${ACCOUNTS_DIR}/test/devserver.mjs`).href);
   const secret = 'cos-test-' + Math.random().toString(36).slice(2);
-  build('0-test');
+  if(!process.env.NO_BUILD) build('0-test');
   const [acc, os] = await Promise.all([dev.startDevServer(accountsPort),
     startOs(port, { DEV_TESTS:'1', ACCOUNTS_BASE:`http://localhost:${accountsPort}`, ACCOUNTS_SECRET:secret })]);
   const stopAll = () => { os.stop(); acc.stop(); };
@@ -52,7 +52,17 @@ export async function startPair({ port, accountsPort }){
 }
 
 /* Straight into a test's own throwaway database, for things neither app has a button for. fn gets the open database. */
-export const inAccountsDb = (port, fn) => inDb(`${ACCOUNTS_DIR}/scratch/e2e-state-${port}`, fn);
+// Stories run side by side, and My apps answers 500 (SQLITE_BUSY) if this file is locked while it saves. So an edit waits
+// for every request the test has sent to finish, and requests started meanwhile wait for the edit.
+export const inAccountsDb = (port, fn) => {
+  const edit = gate.then(async () => { while(running) await new Promise(r => setTimeout(r, 5)); return inDb(`${ACCOUNTS_DIR}/scratch/e2e-state-${port}`, fn); });
+  gate = edit.catch(() => {}); return edit;
+};
+let gate = Promise.resolve(), running = 0;
+export async function request(send){
+  for(let g; g !== gate;){ g = gate; await g; }
+  running++; try{ return await send(); }finally{ running--; }
+}
 function inDb(state, fn){
   const dir = state + '/v3/d1/miniflare-D1DatabaseObject/', db = new DatabaseSync(dir + readdirSync(dir).find(f => /^[0-9a-f]{64}\.sqlite$/.test(f)));
   try{ db.exec('PRAGMA busy_timeout = 5000'); return fn(db); }finally{ db.close(); }
@@ -66,9 +76,9 @@ export function client(base){
   const jar = new Map();
   const call = async (method, path, body, headers = {}) => {
     const raw = body instanceof Uint8Array;
-    const res = await fetch(path.startsWith('http') ? path : base + path, { method, redirect:'manual',
+    const res = await request(() => fetch(path.startsWith('http') ? path : base + path, { method, redirect:'manual',
       headers:{ ...(body !== undefined && !raw ? { 'content-type':'application/json' } : {}), ...(jar.size ? { cookie:[...jar].map(([k, v]) => `${k}=${v}`).join('; ') } : {}), ...headers },
-      body:body === undefined ? undefined : raw ? body : JSON.stringify(body) });
+      body:body === undefined ? undefined : raw ? body : JSON.stringify(body) }));
     for(const set of res.headers.getSetCookie()){
       const pair = set.split(';')[0], i = pair.indexOf('='), k = pair.slice(0, i), v = pair.slice(i + 1);
       if(v && !/Max-Age=0/.test(set)) jar.set(k, v); else jar.delete(k);

@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Classroom OS privacy</title>
+<meta name="description" content="What Classroom OS stores, where, who can read it, and when it is deleted.">
+<link rel="icon" type="image/svg+xml" href="/icon.svg">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="/apple-touch-icon-180.png">
+<style>
+  :root{ --surface:#fff; --surface-2:#e9f3fd; --ink:#2b2a33; --ink-soft:#6b6876; --line:#d9d5c8; --accent:#1f6fc0;
+    --font:'Nunito',system-ui,-apple-system,'Segoe UI',sans-serif; }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:var(--font);color:var(--ink);line-height:1.55;
+    background:#eef4fb;min-height:100vh}
+  main{max-width:720px;margin:0 auto;padding:28px 16px 48px}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:24px 22px;margin-bottom:16px}
+  h1{font-size:30px;font-weight:900;margin:0 0 4px}
+  h2{font-size:19px;font-weight:900;margin:0 0 8px}
+  p{margin:0 0 10px}
+  ul{margin:0 0 10px;padding-left:22px}
+  li{margin:4px 0}
+  .lead{font-size:18px;font-weight:700}
+  .soft{color:var(--ink-soft);font-size:14px;font-weight:700}
+  a{color:var(--accent);font-weight:800}
+  .back{display:inline-block;margin-bottom:14px;text-decoration:none}
+  table{width:100%;border-collapse:collapse;font-size:15px}
+  th,td{text-align:left;vertical-align:top;padding:8px 6px;border-top:1px solid var(--line)}
+  th{font-weight:900;width:38%}
+  .ok{background:var(--surface-2);border-radius:12px;padding:12px 14px;margin:6px 0 10px}
+  footer{display:flex;gap:18px;align-items:center}footer img{height:26px;display:block}
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="/">← Classroom OS</a>
+
+  <div class="card">
+    <h1>Privacy</h1>
+    <p class="soft">Last updated 26 December 2026</p>
+    <p class="lead">Classroom OS works without an account, and then nothing about your class leaves your computer. If a teacher
+      chooses to sign in with My apps, their class lists, points, seating, jobs and task boards are kept on its server so they
+      follow the teacher to their other computers.</p>
+    <p>Classroom OS is made and looked after by Rob (<a href="https://robmakes.app">robmakes.app</a>), a teacher. It has no ads, no
+      analytics and no tracking. Nothing is sold, and no generative AI is used on student information.</p>
+  </div>
+
+  <div class="card">
+    <h2>If you don’t sign in</h2>
+    <p>Everything is saved in that browser, on that computer, until you clear your browsing data or tap <b>Reset everything</b> in Settings. Names you type are not sent to us.</p>
+    <p>Some tools fetch things from elsewhere: the weather (your chosen town, or your location if you allow it), QR codes and the PDF reader, and any website you choose to show. None of them are given student names.</p>
+  </div>
+
+  <div class="card">
+    <h2>What is stored on the server if you do sign in</h2>
+    <table>
+      <tr><th>Teachers</th><td>Name and email address from the teacher’s My apps account (<a href="https://accounts.robmakes.app/privacy">its own privacy page</a>), the name of their school if they’ve joined one there, and the classes they ticked. Classroom OS never sees a password.</td></tr>
+      <tr><th>Classes</th><td>The class name, and its students’ first names and last initials. My apps is the one class list for all the robmakes apps. Classroom OS keeps a copy so a lesson carries on if My apps doesn’t answer.</td></tr>
+      <tr><th>Class tools</th><td>Each student’s points, seat and job, and their step and the teacher’s notes on task boards. For seating: who the teacher keeps together or apart, and who students would like to sit near.</td></tr>
+      <tr><th>Your set-up</th><td>Timetable, term dates, subject cards, day templates, job list, morning activities, theme and layout.</td></tr>
+      <tr><th>Not stored</th><td>Surnames, dates of birth, student email addresses, photos, recordings, or health and wellbeing information.</td></tr>
+    </table>
+    <p class="ok"><b>Behaviour notes stay on the computer they were written on.</b> They are never sent to the server. The same goes for
+      reminders, the cork board, sticky notes, the scoreboard and the spinner, because a name could be typed into them.</p>
+    <p>Task board notes and timetable details are free text, so teachers should keep them about the work.</p>
+  </div>
+
+  <div class="card">
+    <h2>Who can see it</h2>
+    <ul>
+      <li><b>The teacher who saved it.</b> Each teacher has their own points, seating, jobs and boards. On the School plan, other teachers at the same school can add the same class, but they start with their own. They never see yours.</li>
+      <li><b>The class</b> sees what the teacher shows on the projector: first names, with an initial only where two students share a first name.</li>
+      <li><b>Rob</b> can read what’s stored, to keep the service running and fix problems. It isn’t encrypted in a way that would stop that.</li>
+    </ul>
+    <p>Nothing is public, and nobody at another school can see it. Students don’t sign in to Classroom OS.</p>
+  </div>
+
+  <div class="card">
+    <h2>Your own database (optional)</h2>
+    <p>A teacher can connect their own Supabase database in Settings, for the task board iPad and for online forms. Names on that board, and answers to those forms, go to that database. It belongs to the teacher, so they look after it and delete from it. The connection details stay on the computer.</p>
+  </div>
+
+  <div class="card">
+    <h2>Where it is kept</h2>
+    <p>On Cloudflare, which runs Classroom OS’s server. Classroom OS asks for its storage to be in Oceania. That is a request Cloudflare tries to meet, not a promise, so we can’t guarantee the data never leaves Australia. Everything is encrypted while it travels and on Cloudflare’s disks. Cloudflare is a US company.</p>
+  </div>
+
+  <div class="card">
+    <h2>How long it is kept, and deleting it</h2>
+    <ul>
+      <li><b>A student or a class</b> deleted in My apps waits in the bin there for 7 days, in case it was a mistake. Then the names, points, seating, jobs and board progress are deleted for good, here and in My apps. A teacher’s computer clears its own copy, behaviour notes included, the next time it’s online and opens that class.</li>
+      <li><b>A student who leaves a class</b> no longer shows. What they had is kept in case they come back, until they or the class are deleted.</li>
+      <li><b>A class nobody opens for 400 days</b> has its points, seating, jobs and boards deleted.</li>
+      <li><b>A teacher’s My apps account:</b> deleting it removes their name, email, sign-ins and everything they saved here.</li>
+      <li><b>Recovery copies:</b> Cloudflare can restore deleted data for up to 30 days, and that can’t be turned off. After that it’s gone completely.</li>
+      <li><b>Taking a copy:</b> tap your class at the top of the screen, then <b>Save a copy of everything</b>. That file is the teacher’s, and isn’t deleted when the class is. The same goes for backup files.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>On your computer</h2>
+    <p>Classroom OS uses a cookie only to keep a teacher signed in. It also keeps a copy of the classes that have been opened, so lessons work with no internet. Signing out removes the class lists from the computer. Behaviour notes for those classes stay, without names, and show again when the same teacher signs back in. Anything typed into a class of your own, reminders, the cork board, notes or forms stays until you delete it.</p>
+  </div>
+
+  <div class="card">
+    <h2>Problem reports</h2>
+    <p>If Classroom OS hits an error it sends a short report so it can be fixed. Teachers can also send feedback from Settings. Before a report leaves the computer, student names, class names and email addresses are taken out. A report has the error or message, the app version, the browser and screen size, a random ID for the device, a scrambled form of the network address (only to stop floods of reports), and contact details only if a teacher types them in. Reports are kept for 180 days, and go to a private Discord server that only Rob can see.</p>
+  </div>
+
+  <div class="card">
+    <h2>If something goes wrong</h2>
+    <p>If anyone sees data they shouldn’t, Rob tells the teachers of every class affected as soon as it’s known, with what happened, so the school can follow its own rules.</p>
+  </div>
+
+  <div class="card">
+    <h2>For schools</h2>
+    <p>Each school decides whether its classes use Classroom OS, and the principal signs the school’s Privacy Impact Assessment. An information pack (data flow, hosting, security, how long data is kept and how it’s deleted) is available on request. To ask for that, or for something to be deleted, teachers can use <b>Send feedback</b> in Settings and leave a way to reply.</p>
+    <p>Other companies involved: <b>Cloudflare</b> (hosting and storage) and <b>Discord</b> (problem reports). Teachers sign in to My apps with Google.</p>
+  </div>
+  <footer><a href="/">Classroom OS</a><a href="https://robmakes.app" aria-label="Made by RedNut"><img src="/rednut-pill.svg" alt="made by rednut"></a></footer>
+</main>
+</body>
+</html>
