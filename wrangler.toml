@@ -1,9 +1,18 @@
-# Classroom OS on its own address. Static files only (no Worker code): everything stays on the teacher's own
+# Classroom OS on its own address. Static files, plus an empty storage class for the My apps release: everything stays on the teacher's own
 # computer. `npm run deploy` builds .deploy/ (the files below, with the version stamped) and publishes it.
 name = "classroomos"
+main = "worker/index.js"
 compatibility_date = "2026-12-01"
 routes = [{ pattern = "classroomos.robmakes.app", custom_domain = true }]
 workers_dev = true
 
 [assets]
 directory = ".deploy"
+
+[[durable_objects.bindings]]
+name = "DIRECTORY"
+class_name = "Directory"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Directory"]
