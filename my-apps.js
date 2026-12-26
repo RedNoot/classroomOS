@@ -401,10 +401,10 @@ const MyApps = (() => {
     const on = new Set(p.classes.filter(c => c.picked).map(c => c.id)), big = p.classes.length >= 8; let mine = false, q = '';
     const why = !p.school ? 'Your classes from My apps.' : p.school.plan !== 'school' ? `Your Classroom OS classes. Sharing with other teachers at ${p.school.name} comes with the School plan.`
       : `Every class at ${p.school.name}. ${p.canMake ? 'You’re a super admin, so you can make classes too.' : 'Your super admin makes the classes; you tick yours.'}`;
-    const ov = modal(`<div class="modal-head">Which classes do you teach?${p.canMake ? '<button class="btn sm ma-right" data-new>＋ New class</button>' : ''}</div>
+    const ov = modal(`<div class="modal-head">Which classes do you teach?${p.canMake && p.classes.length ? '<button class="btn sm ma-right" data-new>＋ New class</button>' : ''}</div>
       <div class="modal-body">${big ? '<div class="ma-find"><input class="field" type="search" data-q placeholder="Find a class or teacher" aria-label="Find a class or teacher"><button class="btn sm" data-mine aria-pressed="false">Just mine</button><button class="btn sm" data-clear>Clear</button></div>' : ''}
-      <p class="hint">${e(p.classes.length ? why : p.canMake ? 'No classes here yet. Make your first one: it takes a minute.' : 'No classes yet. Your school’s super admin makes them in My apps.')}</p><div data-list></div></div>
-      <div class="modal-foot"><b data-n></b><span class="ma-err" role="alert" data-err></span><span class="ma-grow"></span><button class="btn ghost" data-x>${p.classes.length ? 'Cancel' : 'Not now'}</button>${p.classes.length ? '<button class="btn primary" data-done>Done</button>' : ''}</div>`, 'ma-picker');
+      <p class="hint">${e(p.classes.length ? why : p.canMake ? 'No classes here yet. Make your first one: it takes a minute.' + (p.school?.plan === 'school' ? '' : ' On the free plan a class belongs to the app it was made in, so classes from your other apps aren’t listed.') : 'No classes yet. Your school’s super admin makes them in My apps.')}</p><div data-list></div></div>
+      <div class="modal-foot"><b data-n></b><span class="ma-err" role="alert" data-err></span><span class="ma-grow"></span><button class="btn ghost" data-x>${p.classes.length ? 'Cancel' : 'Not now'}</button>${p.classes.length ? '<button class="btn primary" data-done>Done</button>' : p.canMake ? '<button class="btn primary" data-new>＋ Make a class</button>' : ''}</div>`, 'ma-picker');
     $('[data-x]', ov).onclick = () => { ov.remove(); if(!cls() && A.classes.length && !typed()) open(A.classes[0].id); };
     $('[data-new]', ov)?.addEventListener('click', () => toSignIn('?new=class'));
     if(!p.classes.length) return;

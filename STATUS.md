@@ -30,5 +30,5 @@ A teacher on the free My apps plan only sees classes made for Classroom OS, so t
 
 ## Next steps
 - Rob: try it on the projector and an iPad once live.
-- Not tested by a browser: the "Make a new class" trip to My apps and back.
+- Tests use Chromium at iPad and phone sizes, not real Safari.
 - The portfolio copy (`apps/classroom-os/`) is still the old version.

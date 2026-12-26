@@ -137,6 +137,45 @@ const stories = {
     await pc.cx.setOffline(true); await pc.page.goto(OS + '/'); await until('opening offline', () => pc.page.evaluate(() => globalThis.__bootDone === true)); assert.equal((await pc.points()).Ben, 2); assert.ok((await pc.chip()).includes('Echidnas'));
     await pc.cx.close();
   },
+  async 'no classes yet: the empty list, a trip to make one, back out, then make it'(){
+    const a = await acctTeacher(pair, `empty.${run}@example.com`, 'Priya'), other = await a.post('/api/classes', { name:'From another app', app:'otherapp' }); assert.ok(other.status < 300);
+    const pc = await computer(a, { typed:TYPED, view:{ width:390, height:780 } }), p = pc.page; await pc.open(); await pc.signIn();
+    await p.waitForSelector('.ma-picker [data-new]'); const words = await p.textContent('.ma-picker'); assert.match(words, /No classes here yet/); assert.match(words, /aren’t listed/); assert.ok(!words.includes('From another app'));
+    await p.waitForTimeout(300); await pc.shot('11-phone-empty-picker');
+    const away = async () => { await p.click('.ma-picker [data-new]'); await p.waitForURL(u => u.href.startsWith(pair.acc.base)); }, home = () => until('Classroom OS again', async () => p.url().startsWith(OS) && await p.evaluate(() => globalThis.__bootDone === true));
+    await away(); await p.click('[data-backapp=""]'); await home();                       // changed their mind
+    await p.waitForSelector('.ma-picker [data-new]'); assert.deepEqual(await pc.students(), TYPED.students); assert.equal((await pc.points()).Zed, 9);
+    await away(); await p.goBack(); await home(); assert.deepEqual(await pc.students(), TYPED.students);   // the browser's own back button
+    if(!await p.locator('.ma-picker').count()){ await p.click('#cls-chip'); await p.click('#cls-menu [data-act=new]'); await p.waitForURL(u => u.href.startsWith(pair.acc.base)); }else await away();
+    await p.fill('#newc input', '3/4 Banksia'); await p.press('#newc input', 'Enter'); await p.waitForSelector('textarea[name=names]'); await p.fill('textarea[name=names]', 'Ava T\nBen K\nChloe M');
+    await p.locator('form:has(textarea[name=names]) button').last().click(); await until('the names to be added', async () => (await p.textContent('body')).includes('Chloe'));
+    await p.click('[data-backapp]:not([data-backapp=""])'); await home();
+    await until('the new class to open', async () => (await pc.chip()).includes('3/4 Banksia')); assert.equal(new URL(p.url()).search, '');
+    await p.waitForSelector('text=Yes, bring it over');                                   // and the typed class can come across
+    await p.reload(); await until('it to stay open', async () => (await pc.chip()).includes('3/4 Banksia')); await pc.done();
+  },
+  async '40 classes on a phone: year groups, own classes first, Just mine, Clear, Done in reach'(){
+    const a = await acctTeacher(pair, `many.${run}@example.com`, 'Sam'), b = await acctTeacher(pair, `other.${run}@example.com`, 'Kim'), id = 'sch_many_' + run; await mkClass(a, 'Sample');
+    await inAccountsDb(own.accountsPort, d => {
+      const t = m => d.prepare('SELECT id FROM teachers WHERE email = ?').get(m).id, me = t(`many.${run}@example.com`), kim = t(`other.${run}@example.com`), now = Date.now(), { year } = d.prepare('SELECT c.year FROM classes c JOIN class_teachers x ON x.class_id = c.id WHERE x.teacher_id = ?').get(me);
+      d.prepare('DELETE FROM classes WHERE id IN (SELECT class_id FROM class_teachers WHERE teacher_id = ?)').run(me);
+      const put = (table, row) => { const cols = d.prepare(`PRAGMA table_info(${table})`).all(); for(const c of cols) if(c.notnull && c.dflt_value == null && !(c.name in row)) row[c.name] = /INT|REAL/i.test(c.type) ? now : 'x' + Math.random().toString(36).slice(2, 10);
+        const ks = Object.keys(row).filter(k => cols.some(c => c.name === k)); d.prepare(`INSERT INTO ${table} (${ks}) VALUES (${ks.map(() => '?')})`).run(...ks.map(k => row[k])); };
+      put('schools', { id, name:'Wattle Primary', plan:'school' }); put('school_apps', { school_id:id, app_id:'classroomos', is_on:1 }); for(const x of [me, kim]) put('school_staff', { school_id:id, teacher_id:x, role:'teacher' });
+      for(let i = 0; i < 40; i++){ const c = `cls_many_${run}_${i}`; put('classes', { id:c, name:`${i % 7 || 'Prep'} Class ${i}`, school_id:id, year }); put('class_teachers', { class_id:c, teacher_id:i < 3 ? me : kim, role:'owner' });
+        const s = `stu_many_${run}_${i}`; put('students', { id:s, school_id:id, first_name:'Kid', initial:'K' }); put('enrolments', { class_id:c, student_id:s, year, year_level:i % 7 }); }
+    });
+    const pc = await computer(a, { view:{ width:390, height:780 } }), p = pc.page; await pc.open(); await p.keyboard.press('Escape'); await pc.open('/api/accounts/start');
+    await p.waitForSelector('.ma-picker .ma-opt'); const rows = () => p.locator('.ma-opt').count(); await p.waitForTimeout(300); await pc.shot('12-phone-40-classes');
+    assert.equal(await rows(), 40); assert.ok(!(await p.textContent('.ma-picker')).includes('Kid')); assert.ok(await p.locator('.ma-picker h3').count() >= 7);
+    assert.match(await p.locator('.ma-opt').first().textContent(), /Yours/);
+    const inView = async sel => { const r = await p.locator(sel).boundingBox(); return r && r.x >= 0 && r.y >= 0 && r.x + r.width <= 390 && r.y + r.height <= 780; };
+    assert.ok(await inView('.ma-picker [data-done]'), 'Done is on the screen'); assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= 390), 'no sideways scrolling'); assert.ok((await p.locator('.ma-opt').first().boundingBox()).height >= 44);
+    await p.click('[data-mine]'); assert.equal(await rows(), 3); await p.locator('.ma-opt').nth(0).click(); await p.locator('.ma-opt').nth(1).click(); assert.match(await p.textContent('.ma-picker [data-n]'), /^2 /);
+    await p.click('[data-mine]'); assert.equal(await rows(), 40); await p.click('[data-clear]'); assert.match(await p.textContent('.ma-picker [data-n]'), /^0 /); assert.ok(await p.isDisabled('[data-done]'));
+    await p.fill('[data-q]', 'class 39'); assert.equal(await rows(), 1); await p.locator('.ma-opt').click(); await p.click('[data-done]'); await until('it to open', async () => (await pc.chip()).includes('Class 39'));
+    await p.setViewportSize({ width:1920, height:1080 }); await p.click('#cls-chip'); await p.waitForTimeout(300); await pc.shot('13-projector'); await pc.done();
+  },
 };
 let bad = 0;
 try{
