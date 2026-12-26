@@ -1,7 +1,8 @@
 # Classroom OS: STATUS
 
-**Live:** 12-c606493 at https://classroomos.robmakes.app (static files only, no sign-in).
-**Built, not live (2026-12-26):** My apps sign-in and classes, on branch `my-apps`. Deploy only when Rob says.
+**Live:** 17-243a645 at https://classroomos.robmakes.app since 2026-12-26: My apps sign-in and classes (Cloudflare version `6260dabd-12b5-4b83-bce1-055244c705da`).
+**Way back:** `477f9f2f-f21b-4668-9d02-dbab4b62b960` = the set-up release 13-fff927a (the old page, no sign-in, plus the empty storage class). Saved class data stays on the server. Can't go back further than that.
+**Not checked yet:** a real Google sign-in on the live site, and a real iPad.
 
 ## What the new version does
 - Signing in is optional. Typed names work as before and stay on that computer.
@@ -19,16 +20,10 @@ Several classes yes · sign-in optional · class data on the server · bring a t
 60 students a class, 30 classes a teacher. About 150 teachers a day on Cloudflare's free plan (an estimate from requests per call, not a load test); its daily request limit, shared with the other apps, breaks first.
 A teacher on the free My apps plan only sees classes made for Classroom OS, so the picker can start empty. School plan and Supporter pass open all their classes.
 
-## Going live (needs Rob's yes; outside school hours)
-1. In `D:\accounts`, register the app (writes the secret to a git-ignored file, never print it):
-   `node scripts/add-app.mjs classroomos "Classroom OS" --return https://classroomos.robmakes.app/api/accounts/return --no-student-sign-in`
-2. First release: today's live site plus an empty `Directory` class and migration v1. Cloudflare can't roll back past a release that adds a storage class, so it goes alone. This small release still has to be made, from `main`.
-3. Set the Worker secret `ACCOUNTS_SECRET` from that file.
-4. Merge `my-apps` into `main`, `npm test`, `npm run deploy`. Way back: the release from step 2.
-5. Check a real sign-in, then merge and deploy `classroom-os-poke` (`D:\accounts`) and `classroom-os` (`D:\OwnerConsole`). The console's deploy fails if done before step 4.
-6. Update `D:\AppReporter\fixing\apps.json`: it still says static files only.
+## How it went live (2026-12-26)
+Set-up release 13-fff927a, registered in My apps (`--no-student-sign-in`), secret `ACCOUNTS_SECRET` set (copy in `D:\accounts\.secrets`, git-ignored), then 17-243a645. Accounts 124-ae71f46 added `POKE_CLASSROOMOS`; Owner Console 35-3a3322e added its door. Checked live: 12 fresh loads with no errors, signed-out visitors send nothing to the server, sign-in reaches My apps, the poke answers ok, the test-only routes are shut.
 
 ## Next steps
-- Rob: try it on the projector and an iPad once live.
+- Rob: sign in for real, on the projector computer and an iPad.
 - Tests use Chromium at iPad and phone sizes, not real Safari.
 - The portfolio copy (`apps/classroom-os/`) is still the old version.

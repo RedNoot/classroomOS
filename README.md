@@ -33,8 +33,8 @@ worker waits for the teacher's "Reload to update").
 
 ## Live
 
-https://classroomos.robmakes.app (since 2026-12-10): a Cloudflare Worker. The live version is static files only,
-with no server code and no data, until the `my-apps` branch goes live (see `STATUS.md`). `npm run deploy` (only when Rob asks; a class may be using it) refuses
+https://classroomos.robmakes.app (since 2026-12-10): a Cloudflare Worker. Static files, plus `worker/`
+for teachers who sign in with My apps. `npm run deploy` (only when Rob asks; a class may be using it) refuses
 uncommitted changes, copies the site into `.deploy/` with `<commits>-<sha>` stamped into
 AppReporter's `data-version` and the service worker's `VERSION`, then runs `wrangler deploy`.
 `netlify.toml` is from an older plan and unused.
