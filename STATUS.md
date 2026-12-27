@@ -2,7 +2,7 @@
 
 **Live:** 19-d3c0938 at https://classroomos.robmakes.app since 2026-12-28: the window fixes below (Cloudflare version `c0b44f95-3ecb-45ce-bf7f-d8df5aff6ef6`).
 **Way back:** `6260dabd-12b5-4b83-bce1-055244c705da` = 17-243a645, or `477f9f2f-f21b-4668-9d02-dbab4b62b960` = the set-up release 13-fff927a (the old page, no sign-in, plus the empty storage class). Saved class data stays on the server. Can't go back further than that.
-**Not checked yet:** a real Google sign-in on the live site, and a real iPad (finger scrolling and dragging in Seating is new and only tested with a mouse).
+**Checked by Rob 2026-12-28:** real Google sign-in and a real iPad.
 
 ## Window fixes (2026-12-28)
 Seating showed no desks and the Corkboard no notes (their floors were 0 px high inside the shrink-to-fit wrapper), new rows piled up on each other, Auto-seat's message threw an error, Groups and Settings shrank until unreadable, and shrunk tools lost 28 px off the right edge. Seating, Corkboard, Groups and Settings now fill their window and scroll (`nofit` in `APPS`); the seating floor scrolls when desks don't fit. Test: "windows as they open".
