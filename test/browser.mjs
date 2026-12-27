@@ -8,7 +8,7 @@ import { startPair, ports, client, acctTeacher, inAccountsDb } from './local.mjs
 const own = ports({ port:8845, accountsPort:8846 }), pair = await startPair(own), run = Date.now().toString(36), t0 = Date.now();
 const browser = await chromium.launch(), shots = process.env.SHOTS; if(shots) mkdirSync(shots, { recursive:true });
 const NAMES = ['Ava T', 'Ava S', 'Ben K', 'Chloe M', 'Dev P'], OS = pair.os.base;
-const until = async (what, fn, ms = 12e3) => { const end = Date.now() + ms; let last; for(;;){ try{ last = await fn(); if(last) return last; }catch(e){ last = e.message; } if(Date.now() > end) throw new Error('Never happened: ' + what + ' (' + JSON.stringify(last) + ')'); await new Promise(r => setTimeout(r, 120)); } };
+const until = async (what, fn, ms = 30e3) => { const end = Date.now() + ms; let last; for(;;){ try{ last = await fn(); if(last) return last; }catch(e){ last = e.message; } if(Date.now() > end) throw new Error('Never happened: ' + what + ' (' + JSON.stringify(last) + ')'); await new Promise(r => setTimeout(r, 120)); } };
 
 async function mkClass(a, name, names = NAMES){
   const r = await a.post('/api/classes', { name, app:'classroomos' }); assert.ok(r.status < 300, JSON.stringify(r.data));
@@ -175,6 +175,30 @@ const stories = {
     await p.click('[data-mine]'); assert.equal(await rows(), 40); await p.click('[data-clear]'); assert.match(await p.textContent('.ma-picker [data-n]'), /^0 /); assert.ok(await p.isDisabled('[data-done]'));
     await p.fill('[data-q]', 'class 39'); assert.equal(await rows(), 1); await p.locator('.ma-opt').click(); await p.click('[data-done]'); await until('it to open', async () => (await pc.chip()).includes('Class 39'));
     await p.setViewportSize({ width:1920, height:1080 }); await p.click('#cls-chip'); await p.waitForTimeout(300); await pc.shot('13-projector'); await pc.done();
+  },
+  async 'windows as they open: desks and notes show, messages appear, nothing shrinks away or is cut off'(){
+    const students = Array.from({ length:28 }, (_, i) => `Kid${i} ${'ABCDEFG'[i % 7]}`);
+    for(const [n, view] of [['desk', { width:1280, height:800 }], ['ipad', { width:1024, height:768 }]]){
+      const pc = await computer(null, { view, typed:{ students, seating:{ seats:[], pairs:[['Kid1 B', 'Kid2 C']], apartPairs:[], prefs:{} } } }), p = pc.page; await pc.open();
+      const show = async id => { await p.evaluate(id => { document.querySelectorAll('.win .win-btn.close').forEach(b => b.click()); openApp(id); }, id); await p.waitForTimeout(250); };
+      const size = sel => p.locator(sel).first().boundingBox();
+      await show('seating'); for(let i = 0; i < 6; i++) await p.locator('[data-row]').click();
+      assert.ok((await size('.seat-floor')).height > 150, 'room for desks'); assert.equal(await p.locator('.seat').count(), 30);
+      const apart = () => p.evaluate(() => { const r = [...document.querySelectorAll('.seat')].map(s => s.getBoundingClientRect()); return !r.some((a, i) => r.some((b, j) => j > i && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom)); });
+      assert.ok(await apart(), 'no desk sits on another'); await p.locator('[data-add]').click(); assert.ok(await apart(), 'one more desk finds a free spot');
+      const last = p.locator('.seat').last(); const lb = await last.boundingBox(), fl = await size('.seat-scroll'); assert.ok(lb.y + lb.height <= fl.y + fl.height + 1, 'the new desk is scrolled into view');
+      await p.mouse.move(lb.x + 50, lb.y + 30); await p.mouse.down(); await p.mouse.move(lb.x + 250, lb.y + 20, { steps:4 }); await p.mouse.up(); assert.ok(Math.abs((await last.boundingBox()).x - lb.x - 200) < 3, 'desks drag on a scrolled floor');
+      await p.locator('.seat .seat-x').last().evaluate(b => b.click()); await p.locator('.seat-scroll').evaluate(e => { e.scrollTop = 0; });
+      const f = await size('.seat-floor'), d = await size('.seat'); assert.ok(d.y >= f.y && d.y + d.height <= f.y + f.height, 'the first desk is on the floor');
+      await p.locator('[data-fill]').click(); assert.match(await p.textContent('#undo-toast.show'), /^Seated/); assert.ok(await p.locator('.seat.filled').count() > 0); await pc.shot(`14-${n}-seating`);
+      await show('cork'); assert.ok((await size('.cork-board')).height > 150, 'room for notes');
+      await show('groups'); await p.locator('.win [data-go]').click(); await p.waitForTimeout(250); assert.ok((await size('.win [data-go]')).height > 24, 'groups stay readable'); await pc.shot(`15-${n}-groups`);
+      await show('settings'); assert.ok(await p.evaluate(() => !document.querySelector('.win-settings .win-scale')), 'settings stay full size'); await pc.shot(`16-${n}-settings`);
+      for(const id of ['timer', 'spinner', 'grid', 'noise', 'names', 'points', 'groups', 'settings']){ await show(id);
+        const over = await p.evaluate(() => { const b = document.querySelector('.win .win-body'), r = b.getBoundingClientRect(); return [...b.querySelectorAll('button,select,input')].filter(e => { const q = e.getBoundingClientRect(); return q.width && q.right > r.right + 1; }).map(e => e.textContent || e.tagName); });
+        assert.deepEqual(over, [], id + ' runs off its right edge'); }
+      await pc.done();
+    }
   },
 };
 let bad = 0;

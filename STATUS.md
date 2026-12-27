@@ -4,6 +4,11 @@
 **Way back:** `477f9f2f-f21b-4668-9d02-dbab4b62b960` = the set-up release 13-fff927a (the old page, no sign-in, plus the empty storage class). Saved class data stays on the server. Can't go back further than that.
 **Not checked yet:** a real Google sign-in on the live site, and a real iPad.
 
+## Window fixes (2026-12-28)
+Seating showed no desks and the Corkboard no notes (their floors were 0 px high inside the shrink-to-fit wrapper), new rows piled up on each other, Auto-seat's message threw an error, Groups and Settings shrank until unreadable, and shrunk tools lost 28 px off the right edge. Seating, Corkboard, Groups and Settings now fill their window and scroll (`nofit` in `APPS`); the seating floor scrolls when desks don't fit. Test: "windows as they open".
+- Desks added before this fix may sit on top of each other: Clear desks and add the rows again.
+- Task Grid still shrinks to about a quarter size with 28 students in its default window (made that way for a big TV). Rob to say if he wants it bigger.
+
 ## What the new version does
 - Signing in is optional. Typed names work as before and stay on that computer.
 - Signed in: tick your classes, switch between them in the top bar. Each class has its own points, seating, jobs, task boards and behaviour log. Timetable, theme and layout are shared.

@@ -960,7 +960,12 @@
   /* ===== Seating chart ===== */
   .seat-wrap{display:flex;flex-direction:column;height:100%}
   .seat-toolbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:8px 10px;border-bottom:1px solid var(--line);background:var(--surface)}
-  .seat-floor{position:relative;flex:1;overflow:hidden;background:var(--surface-2);touch-action:none;
+  /* the floor grows past the window when there are more desks than fit, and .seat-scroll scrolls it */
+  .seat-area{position:relative;flex:1;min-height:120px;background:var(--surface-2)}
+  .seat-scroll{position:absolute;inset:0;overflow:auto}
+  .seat-floor.big{touch-action:pan-x pan-y}
+  .seat-floor .seat,.seat-floor .seat *{touch-action:none}
+  .seat-floor{position:relative;height:100%;overflow:hidden;background:var(--surface-2);touch-action:none;
     background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);
     background-size:32px 32px;background-position:-1px -1px}
   .seat-lasso{position:absolute;border:1.5px dashed var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent);
@@ -1446,6 +1451,8 @@ const HIST = {
     clearTimeout(this._ft); this._ft=setTimeout(()=>t.classList.remove('show'),1600);
   }
 };
+/* a short message at the bottom of the screen (some tools have their own flash() inside) */
+function flash(msg){ HIST.flash(msg); }
 /* debounce so a burst of typing/dragging collapses into one undo step */
 let _histT=null;
 function histPush(label, delay){
@@ -1522,7 +1529,7 @@ const APPS = {
   dice:     {emoji:'🎲', name:'Dice',       build:buildDice},
   scoreboard:{emoji:'🏆', name:'Scoreboard', build:buildScoreboard},
   names:    {emoji:'🎲', name:'Name Picker',build:buildNames},
-  groups:   {emoji:'👥', name:'Groups',     build:buildGroups},
+  groups:   {emoji:'👥', name:'Groups',     build:buildGroups, nofit:true},
   queue:    {emoji:'✋', name:'Queue',       build:buildQueue},
   jobs:     {emoji:'🧹', name:'Job Wheel',  build:buildJobs},
   points:   {emoji:'⭐', name:'Points',      build:buildPoints},
@@ -1534,10 +1541,10 @@ const APPS = {
   reminders:{emoji:'🔔', name:'Reminders',  build:buildReminders},
   forms:    {emoji:'📨', name:'Forms & QR', build:buildForms},
   slides:   {emoji:'📽️', name:'Slides',     build:buildSlides},
-  cork:     {emoji:'📌', name:'Corkboard',  build:buildCork, w:580, h:480},
-  seating:  {emoji:'🪑', name:'Seating',    build:buildSeating, w:640, h:520},
+  cork:     {emoji:'📌', name:'Corkboard',  build:buildCork, w:580, h:480, nofit:true},
+  seating:  {emoji:'🪑', name:'Seating',    build:buildSeating, w:640, h:520, nofit:true},
   schedule: {emoji:'🗓️', name:'Schedule',   toggle:true},
-  settings: {emoji:'⚙️', name:'Settings',   build:buildSettings},
+  settings: {emoji:'⚙️', name:'Settings',   build:buildSettings, nofit:true},
 };
 const DEFAULT_ORDER = ['timer','noise','task','grid','slides','cork','seating','schedule','spinner','dice','names','groups','queue','jobs','points','scoreboard','behavior','pomodoro','countdown','settle','activity','reminders','forms'];
 const DOCK_GROUPS = {
@@ -1760,6 +1767,7 @@ function openApp(id, forceNew){
   makeResizable(win, win.querySelector('.win-resize'));
 
   // A tool that throws must not leave a blank window in front of the class.
+  if(app.nofit) win.querySelector('.win-body').dataset.nofit='1';   // fills the window and scrolls instead of shrinking
   try{
     app.build(win.querySelector('.win-body'), win);
     // wrap the tool's content and scale it to fit the window (unless it opts out)
@@ -2377,7 +2385,8 @@ function fitWindowContent(win){
   win._fitting=true;   // flag so the observer ignores the reflow WE are about to cause
   try{
     wrap.style.transform='none'; wrap.style.width='';   // measure NATURAL size at scale 1
-    const availW=body.clientWidth, availH=body.clientHeight;
+    const cs=getComputedStyle(body), pad=(a,b)=>(parseFloat(cs[a])||0)+(parseFloat(cs[b])||0);
+    const availW=body.clientWidth-pad('paddingLeft','paddingRight'), availH=body.clientHeight-pad('paddingTop','paddingBottom');
     const natW=wrap.scrollWidth, natH=wrap.scrollHeight;
     if(!natW || !natH || !availW || !availH){ return; }
     const {scale, floored} = computeFitScale(natW, natH, availW, availH);
@@ -6526,15 +6535,15 @@ function buildSeating(body, win){
         <button class="btn sm" data-kid>🙈 Kid-friendly</button>
         <button class="btn sm danger ghost" data-clear>Clear desks</button>
       </div>
-      <div class="seat-floor" data-floor>
+      <div class="seat-area" data-area><div class="seat-scroll" data-scroll><div class="seat-floor" data-floor>
         <div class="seat-front">⬛ FRONT / WHITEBOARD</div>
         <svg class="seat-links"></svg>
         <div class="seat-warn" data-warn style="display:none"></div>
         <div class="seat-hint" data-fhint>Add desks, then drag student names up onto them.</div>
-      </div>
+      </div></div></div>
       <div class="seat-pool" data-pool></div>
     </div>`;
-  const floor=body.querySelector('[data-floor]'), poolEl=body.querySelector('[data-pool]');
+  const floor=body.querySelector('[data-floor]'), area=body.querySelector('[data-area]'), scroller=body.querySelector('[data-scroll]'), poolEl=body.querySelector('[data-pool]');
   const save=()=>Store.set('seating',SEATING);
   const SW=108, SH=60, ADJ_DIST=132;
   if(!SEATING.seats) SEATING.seats=[];
@@ -6602,6 +6611,7 @@ function buildSeating(body, win){
   function clearSel(){ if(!selected.size) return; selected.clear(); paintSel(); }
   function paintSel(){ floor.querySelectorAll('.seat').forEach(el=>el.classList.toggle('sel', selected.has(+el.dataset.id))); }
   function lassoStart(e){
+    if(e.pointerType==='touch' && floor.classList.contains('big')) return;   // a finger scrolls the floor instead
     // only when starting on bare floor (not a seat/handle) with the primary button
     if(e.button!==0) return;
     if(e.target.closest('.seat')) return;
@@ -6628,9 +6638,9 @@ function buildSeating(body, win){
 
   // small floating bar shown while seats are selected
   function updateSelBar(){
-    let bar=floor.querySelector('.seat-selbar');
+    let bar=area.querySelector('.seat-selbar');
     if(!selected.size){ if(bar) bar.remove(); return; }
-    if(!bar){ bar=document.createElement('div'); bar.className='seat-selbar'; floor.appendChild(bar); }
+    if(!bar){ bar=document.createElement('div'); bar.className='seat-selbar'; area.appendChild(bar); }
     bar.innerHTML=`<b>${selected.size}</b> selected · drag any selected desk to move them together · <button data-seldel>delete</button> · <button data-selclear>clear</button>`;
     bar.querySelector('[data-selclear]').onclick=()=>{ clearSel(); updateSelBar(); };
     bar.querySelector('[data-seldel]').onclick=()=>{ SEATING.seats=SEATING.seats.filter(s=>!selected.has(s.id)); selected.clear(); save(); render(); };
@@ -6882,7 +6892,7 @@ function buildSeating(body, win){
     // drop selection ids for seats that no longer exist, then re-paint
     const ids=new Set(SEATING.seats.map(s=>s.id));
     [...selected].forEach(id=>{ if(!ids.has(id)) selected.delete(id); });
-    paintSel(); updateSelBar();
+    paintSel(); updateSelBar(); sizeFloor();
     const fh=floor.querySelector('[data-fhint]'); if(fh) fh.style.display=SEATING.seats.length?'none':'';
     updateClashes();
     const seated=new Set(SEATING.seats.map(s=>s.student).filter(Boolean));
@@ -6907,19 +6917,25 @@ function buildSeating(body, win){
     pool.forEach(n=>chips.appendChild(makeChip(n)));
     poolEl.appendChild(chips);
   }
-  function addSeat(x,y){
-    const b=floor.getBoundingClientRect(), n=SEATING.seats.length;
-    const px=(x!=null)?x:Math.max(8,Math.min((b.width||600)-120, 24+(n%6)*120));
-    const py=(y!=null)?y:Math.max(40,Math.min((b.height||400)-72, 56+Math.floor(n/6)*92));
-    SEATING.seats.push({id:Date.now()+Math.floor(Math.random()*999)+n, x:px, y:py, student:''});
+  /* big enough for every desk; the window scrolls the rest */
+  function sizeFloor(){
+    const S=SEATING.seats, w=S.length?Math.max(...S.map(s=>s.x))+SW+4:0, h=S.length?Math.max(...S.map(s=>s.y))+SH+16:0;
+    floor.style.minWidth=w+'px'; floor.style.minHeight=h+'px';
+    floor.classList.toggle('big', w>scroller.clientWidth || h>scroller.clientHeight);
   }
-  body.querySelector('[data-add]').onclick=()=>{ addSeat(); save(); render(); };
+  function addSeat(){   // the first free spot, left to right, front to back
+    const cols=Math.max(1,Math.floor(((scroller.clientWidth||600)-24+12)/120)), S=SEATING.seats;
+    let i=0,x,y; do{ x=24+(i%cols)*120; y=56+Math.floor(i/cols)*92; i++; }while(S.some(s=>Math.abs(s.x-x)<SW && Math.abs(s.y-y)<SH));
+    S.push({id:Date.now()+Math.floor(Math.random()*999)+S.length, x, y, student:''});
+    return y;
+  }
+  if(typeof ResizeObserver!=='undefined') new ResizeObserver(sizeFloor).observe(scroller);   // the window was resized
+  const showRow=y=>{ scroller.scrollTop=Math.max(0, y+SH+16-scroller.clientHeight); };
+  body.querySelector('[data-add]').onclick=()=>{ const y=addSeat(); save(); render(); showRow(y); };
   body.querySelector('[data-row]').onclick=()=>{
-    const b=floor.getBoundingClientRect();
-    const band = SEATING.seats.length ? Math.max(...SEATING.seats.map(s=>s.y)) + 92 : 56;
-    const y=Math.max(40,Math.min((b.height||400)-72, band));
+    const y = SEATING.seats.length ? Math.max(...SEATING.seats.map(s=>s.y)) + 92 : 56;
     for(let i=0;i<5;i++){ SEATING.seats.push({id:Date.now()+i+Math.floor(Math.random()*999), x:24+i*120, y, student:''}); }
-    save(); render();
+    save(); render(); showRow(y);
   };
   // adjacency-aware auto-seat: branches on mode. Both keep 🚩 students apart.
   body.querySelector('[data-fill]').onclick=()=>{
