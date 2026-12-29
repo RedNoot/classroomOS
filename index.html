@@ -1657,8 +1657,9 @@ const openWindows = {}; // instanceKey -> element (element carries dataset.app a
    Deliberately NOT part of undo/backup — it's session furniture, not data. */
 let _sessSaveT=null;
 function captureSession(){
+  const px=(w,side,seen)=>w.style.display==='none'?parseFloat(w.style[side])||0:seen;   // a minimised window measures 0
   return Object.values(openWindows).map(w=>({
-    app:w.dataset.app, x:w.offsetLeft, y:w.offsetTop, w:w.offsetWidth, h:w.offsetHeight,
+    app:w.dataset.app, x:px(w,'left',w.offsetLeft), y:px(w,'top',w.offsetTop), w:px(w,'width',w.offsetWidth), h:px(w,'height',w.offsetHeight),
     z:+w.style.zIndex||0, min:w.style.display==='none'
   }));
 }
@@ -1674,13 +1675,18 @@ async function restoreSession(){
   let wins=[];
   try{ wins = await Store.get('session_wins', []); }catch(e){ return; }
   if(!Array.isArray(wins) || !wins.length) return;
+  showWindows(wins);
+}
+/* Put exactly these windows on the desktop. One that's already open is moved, not reopened, so a running timer keeps going. */
+function showWindows(wins){
+  const spare=Object.values(openWindows);
   // lowest z first so the stacking order comes back the way it was
-  wins.slice().sort((a,b)=>(a.z||0)-(b.z||0)).forEach(s=>{
-    if(!s || !APPS[s.app] || APPS[s.app].toggle) return;   // skip removed/toggle apps
-    openApp(s.app, true);
-    const win=Object.values(openWindows).find(w=>w.dataset.app===s.app && !w.dataset.restored);
-    if(!win) return;
-    win.dataset.restored='1';
+  const plan=(Array.isArray(wins)?wins:[]).filter(s=>s && APPS[s.app] && !APPS[s.app].toggle)   // skip removed/toggle apps
+    .sort((a,b)=>(a.z||0)-(b.z||0)).map(s=>{ const at=spare.findIndex(w=>w.dataset.app===s.app); return [s, at<0?null:spare.splice(at,1)[0]]; });
+  spare.forEach(w=>w.querySelector('.win-btn.close').click());
+  plan.forEach(([s,w])=>{
+    let win=w; if(win){ win.dataset.max=''; win.classList.remove('maxed'); focusWin(win); }
+    else{ openApp(s.app, true); win=Object.values(openWindows).at(-1); }
     if(Number.isFinite(s.x) && Number.isFinite(s.y)){
       // clamp back inside the viewport in case the screen got smaller
       win.style.left=Math.max(0,Math.min(s.x, Math.max(0,window.innerWidth-120)))+'px';
@@ -1688,10 +1694,9 @@ async function restoreSession(){
     }
     if(Number.isFinite(s.w) && s.w>0) win.style.width=s.w+'px';
     if(Number.isFinite(s.h) && s.h>0) win.style.height=s.h+'px';
-    if(s.min) win.style.display='none';
+    win.style.display=s.min?'none':'flex';
   });
-  Object.values(openWindows).forEach(w=>delete w.dataset.restored);
-  renderDock(); renderMinTray();
+  renderDock(); renderMinTray(); saveSession();
   requestAnimationFrame(fitAllWindows);
 }
 
@@ -1724,6 +1729,11 @@ function renderMinTray(){
   });
 }
 
+/* A different class is on now. Windows that show a class are rebuilt by refreshOpen; this is for a tool that has more to
+   lose than names (a form being written), so it decides for itself what to put away. */
+function classChanged(){
+  Object.values(openWindows).forEach(w=>w.querySelector('.win-body').onClassChange?.());
+}
 /* rebuild the body of any open windows whose data changed (all instances of those apps) */
 function refreshOpen(ids){
   Object.values(openWindows).forEach(w=>{
@@ -5823,6 +5833,8 @@ function buildForms(body){
   const POLL_COLORS=['#3a8dde','#e2574c','#33a06f','#e6a132','#8b5cf6','#e0518a','#15a2b8','#f0743a'];
   const stopPoll=()=>{ if(pollTimer){clearInterval(pollTimer);pollTimer=null;} };
   const back=()=>{ view='list'; current=null; render(); };
+  // a code form's QR and results belong to the class it was made for, names and all. A form being written, or a poll, stays.
+  body.onClassChange=()=>{ if(view==='present'||view==='results'){ responses=[]; back(); } };
 
   async function render(){
     stopPoll();

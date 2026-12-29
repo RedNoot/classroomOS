@@ -7,6 +7,7 @@
      @<teacher>:<class>:roster     names, from My apps
      @<teacher>:<class>:<tool>     { rev, dirty, n, data } with students as ids, never names (class-data.js)
      @<teacher>:<tool>             the same for the timetable, look and set-up
+     @<teacher>:<class>:windows    which tools were open when they last left that class, and where (no names)
    Everything works from these copies. The server is told a moment later, and again until it answers. */
 'use strict';
 const MyApps = (() => {
@@ -204,9 +205,11 @@ const MyApps = (() => {
 
   /* ---------- showing a class ---------- */
   const EVERY = ['names', 'groups', 'queue', 'points', 'behavior', 'grid', 'jobs', 'seating', 'settings'];
-  async function show(keys){
+  async function show(keys, windows){
     if(demo()) return;   // they'll see it when they leave the sample
     await loadSaved();
+    if(!keys) classChanged();
+    if(windows) showWindows(windows);
     applyTheme(); renderDock(); renderSchedule();
     const ids = keys ? new Set(keys.flatMap(k => HIST.map[k]?.apps || (k === 'settings' ? ['settings'] : []))) : null;
     refreshOpen(ids ? [...ids] : [...EVERY, 'activity']);
@@ -214,15 +217,20 @@ const MyApps = (() => {
     if(keys?.includes('students') && cls() && GridSyncAPI.live()) GRID.boards.forEach(b => GridSyncAPI.push(b));   // the iPad shows names
     paint();
   }
-  async function open(c){
+  /* byHand: they picked it in the class menu, so the windows follow their tick there. Any other way in leaves them alone. */
+  async function open(c, byHand){
     if(!A) return;
     if(demo()) await exitDemo();
     const was = cls(), cached = !c || !!read(at('roster', c));
     flush();   // the class they're leaving
     if(!cached){ paint('Opening…'); let r; try{ r = await sync(c); }catch(x){ paint(); if(again(x)) return toSignIn(); note(x.words); return; } if(!r.class){ paint(); note(WORDS['no-class']); return; } }
     if(!A) return;
+    let windows;
+    if(byHand){ write(at('windows', was), captureSession()); if(!keepsWindows()) windows = read(at('windows', c)) || []; }
+    const cleared = windows && !windows.length && Object.keys(openWindows).length;
     A.classId = c; if(c) A.last = c; keep();
-    await show();
+    await show(null, windows);
+    if(cleared) note(`${c ? roster(c).name : 'Your typed class'} has no windows of its own yet. Open what you need, and they’ll be here next time.`);
     if(cached) sync().then(offer, x => { if(again(x)) say('again'); });
     else offer();
     if(was !== c) hideMenu();
@@ -275,7 +283,7 @@ const MyApps = (() => {
   function otherTab(key){
     if(key === PRE + 'account'){ const next = read('account') || null; if((next?.t || null) !== (A?.t || null)) location.reload(); return; }
     if(!A || !key?.startsWith(PRE + '@' + A.t + ':')) return;
-    const p = key.slice(PRE.length).split(':');
+    const p = key.slice(PRE.length).split(':'); if(p.at(-1) === 'windows') return;   // where another tab's windows were
     if(p.length === 3 && p[1] !== cls()) return;
     tabKeys.add(p.pop() === 'roster' ? 'students' : key.split(':').pop());
     clearTimeout(tabT); tabT = setTimeout(() => {
@@ -338,6 +346,8 @@ const MyApps = (() => {
     }else if(state !== 'again') bar?.remove();
   }
   const typed = () => (read('students') || []).length;
+  const keepsWindows = () => SETTINGS.keepWindows !== false;
+  const windowsHint = () => keepsWindows() ? 'The same windows stay open and show the new class.' : 'Each class opens the windows it had last time.';
   function hideMenu(){ $('#cls-menu')?.remove(); document.removeEventListener('pointerdown', outside, true); document.removeEventListener('keydown', esc27, true); }
   const outside = x => { if(!x.target.closest('#cls-menu,#cls-chip')) hideMenu(); };
   const esc27 = x => { if(x.key === 'Escape'){ x.stopPropagation(); hideMenu(); $('#cls-chip')?.focus(); } };
@@ -350,18 +360,20 @@ const MyApps = (() => {
          <button class="btn primary ma-wide" data-act="in">Sign in with My apps</button><p class="hint">Rather not? Typed names keep working, only on this computer.</p>${foot}`
       : `<div class="ma-list">${A.classes.map(c => item('open', `<span class="ma-tick">${c.id === cls() ? '✓' : ''}</span><span class="ma-name">${e(c.name)}</span>`, `data-id="${e(c.id)}" ${c.id === cls() ? 'aria-current="true"' : ''}`)).join('')}
          ${typed() || !cls() ? item('typed', `<span class="ma-tick">${cls() ? '' : '✓'}</span><span class="ma-name">Typed class <small>this computer only</small></span>`) : ''}</div>
+         ${A.classes.length + (typed() || !cls() ? 1 : 0) > 1 ? `<label class="ma-keep"><input type="checkbox" data-keep ${keepsWindows() ? 'checked' : ''}><span>Keep my windows open when I switch class<small data-keep-hint>${windowsHint()}</small></span></label>` : ''}
          ${state === 'again' ? item('in', '⚠ Sign in again') : ''}<div class="ma-sec">${A.canMake ? item('new', '＋ Make a new class') : ''}${cls() ? item('names', '↻ Check for name changes') : ''}${cls() && typed() ? item('bring', '⇢ Bring over my typed class…') : ''}${item('manage', '☑ Manage classes…')}</div>
          <div class="ma-sec"><p class="hint"><b>${e(A.name)}</b>${A.school ? ' · ' + e(A.school) : ''}<br><span data-state></span></p>
          ${item('copy', '⬇ Save a copy of everything')}${item('apps', '▦ All my apps')}${item('out', '⎋ Sign out')}</div>${foot}`;
     document.body.appendChild(m);
     const r = $('#cls-chip').getBoundingClientRect(), w = m.offsetWidth;
     m.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.right - w)) + 'px'; m.style.top = r.bottom + 10 + 'px'; m.style.maxHeight = innerHeight - r.bottom - 20 + 'px';
+    const tick = $('[data-keep]', m); if(tick) tick.onchange = () => { SETTINGS.keepWindows = tick.checked; saveSettings(); $('[data-keep-hint]', m).textContent = windowsHint(); };
     m.onclick = async x => {
       const b = x.target.closest('[data-act]'); if(!b) return;
       const act = b.dataset.act; hideMenu();
       if(act === 'in') toSignIn();
-      if(act === 'open' && b.dataset.id !== cls()) open(b.dataset.id);
-      if(act === 'typed' && cls()) open(null);
+      if(act === 'open' && b.dataset.id !== cls()) open(b.dataset.id, true);
+      if(act === 'typed' && cls()) open(null, true);
       if(act === 'new') toSignIn('?new=class');
       if(act === 'names') checkNames();
       if(act === 'bring') bring();

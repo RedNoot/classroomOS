@@ -106,6 +106,44 @@ const stories = {
     await pc.page.evaluate(() => openApp('settings')); await pc.shot('08-ipad-settings'); await pc.page.evaluate(() => document.querySelector('[data-edit-students]').click()); await pc.page.waitForSelector('text=Open My apps'); await pc.shot('09-edit-in-my-apps');
     await pc.done();
   },
+  async 'switching class: windows kept, or each class has its own, and never the last class on the screen'(){
+    const a = await acctTeacher(pair, `wins.${run}@example.com`, 'Nia'); await mkClass(a, 'Red Gum'); await mkClass(a, 'Blue Gum', ['Quinn R', 'Tilly W', 'Uma X']); await mkClass(a, 'Grey Gum', ['Yusuf Z']);
+    const pc = await computer(a, { view:{ width:1536, height:695 } }), p = pc.page; await pc.open('/api/accounts/start');
+    await p.waitForSelector('.ma-opt'); for(const o of await p.$$('.ma-opt[aria-pressed=false]')) await o.click(); await p.click('.ma-picker [data-done]'); await until('a class', async () => (await pc.students()).length > 0);
+    if(!(await pc.chip()).includes('Red Gum')) await pc.pick('Red Gum');
+    const wins = () => p.evaluate(() => Object.values(openWindows).map(w => w.dataset.app + (w.style.display === 'none' ? ' (min)' : '')).sort()), RED = /Ava|Ben|Chloe|Dev/, BLUE = /Quinn|Tilly|Uma/;
+    const words = () => p.evaluate(() => Object.values(openWindows).map(w => w.textContent + [...w.querySelectorAll('input,textarea')].map(i => i.value).join(' ')).join(' '));
+    // every tool that shows a class, filled in, one of them minimised, and a class-code form's results
+    await p.evaluate(async () => { POINTS.mode = 'students'; Store.set('points', POINTS); BEHAVIOR = [{ id:1, name:'Ben', type:'positive', note:'kind', time:'09:40' }]; Store.set('behavior', BEHAVIOR);
+      const f = { title:'Exit ticket', fields:[{ id:'q', type:'yesno', label:'Done?' }], meta:{ identity:'code', results:'shown' }, roster:genRoster(STUDENTS) }; MyApps.tagRoster(f); await FormsAPI.createForm(f);
+      for(const id of ['timer', 'names', 'groups', 'queue', 'points', 'behavior', 'jobs', 'seating', 'grid', 'settings', 'forms']) openApp(id); });
+    const inWin = (app, sel) => p.evaluate(([app, sel]) => { Object.values(openWindows).find(w => w.dataset.app === app).querySelector(sel).click(); }, [app, sel]);
+    await inWin('groups', '[data-go]'); await inWin('queue', '[data-all]'); await inWin('jobs', '[data-auto]'); await inWin('names', '[data-pick]'); await p.waitForTimeout(900);
+    await until('the form', () => p.evaluate(() => !!document.querySelector('.form-li [data-results]'))); await p.evaluate(() => [...document.querySelectorAll('.form-li')].find(f => f.textContent.includes('Exit ticket')).querySelector('[data-results]').click()); await until('its results', async () => (await words()).includes('Completed:'));
+    await p.evaluate(() => { const w = Object.values(openWindows).find(w => w.dataset.app === 'points'); w.style.left = '333px'; w.style.top = '111px'; w.querySelector('.min').click(); });
+    const all = await wins(); assert.equal(all.length, 11); assert.match(await words(), RED);
+    const timer = () => p.evaluate(() => document.querySelector('.win[data-app=timer]')?.dataset.mark || ''); await p.evaluate(() => { document.querySelector('.win[data-app=timer]').dataset.mark = 'same one'; });
+    // ticked, as it has always been: the same windows, now about Blue Gum
+    await p.click('#cls-chip'); assert.equal(await p.isChecked('[data-keep]'), true); await p.waitForTimeout(200); await pc.shot('17-keep-ticked'); await p.keyboard.press('Escape');
+    await pc.pick('Blue Gum'); await until('Blue Gum in the windows', async () => BLUE.test(await words())); assert.deepEqual(await wins(), all); assert.doesNotMatch(await words(), RED); assert.equal(await timer(), 'same one');
+    await pc.pick('Red Gum'); await until('Red Gum in the windows', async () => RED.test(await words())); assert.deepEqual(await wins(), all); assert.doesNotMatch(await words(), BLUE);
+    // unticked, the menu staying open to say what that does: a class that has none starts clear
+    await p.click('#cls-chip'); await p.click('[data-keep]'); assert.match(await p.textContent('[data-keep-hint]'), /had last time/); await pc.shot('18-keep-unticked'); await p.keyboard.press('Escape');
+    await pc.pick('Grey Gum'); await until('a clear desktop', async () => (await wins()).length === 0); assert.match(await p.textContent('#ma-note'), /Grey Gum has no windows of its own yet/); await pc.shot('19-clear');
+    await p.evaluate(() => { openApp('queue'); openApp('timer'); }); await inWin('queue', '[data-all]'); assert.match(await words(), /Yusuf/);
+    // back: Red Gum's own windows, where they were, one still minimised, and none of Grey Gum's names
+    await pc.pick('Red Gum'); await until('Red Gum’s windows', async () => (await wins()).length === 11); assert.deepEqual(await wins(), all); assert.doesNotMatch(await words(), /Yusuf/); assert.match(await words(), RED);
+    assert.deepEqual(await p.evaluate(() => { const w = document.querySelector('.win[data-app=points]'); return [w.style.left, w.style.top]; }), ['333px', '111px']);
+    await pc.pick('Grey Gum'); await until('Grey Gum’s two', async () => (await wins()).join() === 'queue,timer'); assert.doesNotMatch(await words(), RED);
+    // remembered after a reload, and nothing kept about windows holds a name or is sent
+    await pc.saved(); await p.waitForTimeout(600); await p.reload(); await until('the page again', () => p.evaluate(() => globalThis.__bootDone === true && Object.keys(openWindows).length === 2)); await p.click('#cls-chip'); assert.equal(await p.isChecked('[data-keep]'), false);
+    assert.ok(!/Ava|Ben|Quinn|Yusuf/.test(await p.evaluate(() => Object.entries(localStorage).filter(([k]) => /windows$|session_wins$/.test(k)).join())));
+    // ticked again: Red Gum gets Grey Gum's two windows, not its own eleven
+    await p.click('[data-keep]'); await p.keyboard.press('Escape'); await pc.pick('Red Gum'); await until('Red Gum', async () => (await pc.students()).includes('Ben')); await p.waitForTimeout(300); assert.deepEqual(await wins(), ['queue', 'timer']); assert.doesNotMatch(await words(), /Yusuf/);
+    // a form half written is not thrown away by a switch
+    await p.evaluate(() => openApp('forms')); await p.click('.win [data-new]'); await p.fill('.win [data-title]', 'Half written'); await pc.pick('Blue Gum'); assert.equal(await p.inputValue('.win [data-title]'), 'Half written');
+    await pc.done();
+  },
   async 'no internet: keeps working, warns before signing out, loses nothing'(){
     const a = await acctTeacher(pair, `off.${run}@example.com`, 'Ola'); await mkClass(a, 'Wombats');
     const pc = await computer(a); await pc.open('/api/accounts/start'); await until('the class', async () => (await pc.students()).length === 5); await pc.saved();
