@@ -103,7 +103,7 @@ svg.i{width:1.35em;height:1.35em;flex:none;display:block}
 [data-look=B] .clockbox{left:114px;top:14px;height:60px;display:flex;align-items:center;gap:18px}
 [data-look=B] .clock{font-size:50px;font-weight:900;text-align:left;display:flex;align-items:center;gap:12px}
 [data-look=B] .clock small{color:var(--nsoft);font-size:17px;width:min-content;line-height:1.15;margin:0;white-space:pre-line}
-[data-look=B] .day{left:458px;right:232px;top:14px;height:60px}
+[data-look=B] .day{left:486px;right:232px;top:14px;height:60px}
 [data-look=B] .day ol{display:flex;height:100%;gap:4px}
 [data-look=B] .day li{flex:1 1 0;min-width:0;background:var(--night2);border-radius:6px;display:flex;flex-direction:column;justify-content:center;padding:0 10px;font:800 20px/1.1 var(--head);white-space:nowrap;overflow:hidden;position:relative}
 [data-look=B] .day li small{font:600 15px/1.1 var(--body);color:var(--nsoft)}
@@ -366,7 +366,7 @@ canvas.party{position:absolute;inset:0;width:100%;height:100%;z-index:65;pointer
 
 /* tighter on an iPad */
 @media (min-width:700px) and (max-width:1300px){.mock .g>span{display:none}.mock{gap:4px 12px}.mock button{padding:0 10px}
- [data-look=A] .dock button{width:70px}[data-look=A] .clock small,[data-look=A] .tidy span{display:none}[data-look=C] .dock{gap:0}[data-look=C] .dock button{width:72px}[data-look=C] .tidy span,[data-look=C] .clock small{display:none}[data-look=B] .day li small{display:none}[data-look=B] .tidy{display:none}[data-look=B] .day{left:290px;right:222px}[data-look=B] .day li{padding:0 6px;font-size:18px}[data-look=B] .day li.now{font-size:22px}[data-look=B] .clock small{display:none}}
+ [data-look=A] .dock button{width:70px}[data-look=A] .clock small,[data-look=A] .tidy span{display:none}[data-look=C] .dock{gap:0}[data-look=C] .dock button{width:72px}[data-look=C] .tidy span,[data-look=C] .clock small{display:none}[data-look=B] .day li small{display:none}[data-look=B] .tidy span,[data-look=B] .day li.past{display:none}[data-look=B] .day{left:346px;right:222px}[data-look=B] .day li{padding:0 6px;font-size:18px}[data-look=B] .day li.now{font-size:22px}[data-look=B] .clock small{display:none}}
 
 [data-calm] *,[data-calm] *::before,[data-calm] *::after{animation:none!important;transition:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -624,8 +624,8 @@ function mock(){
   const g=(l,o,k,x=()=>'')=>`<div class="g"><span>${l}</span>${Object.entries(o).map(([v,n])=>`<button data-${k}="${v}" aria-pressed="${S[k]===v}" aria-label="${l} ${v}, ${n}">${v}<span class="lg"> ${n}</span>${x(v)}</button>`).join('')}</div>`;
   m.innerHTML=g('Look',LOOKS,'look')+g('Colours',PALS,'pal',v=>`<span class="sw">${PCOL[v].map(c=>`<i style="background:${c}"></i>`).join('')}</span>`)+g('Settings',SETS,'set')+`<button class="go" data-try aria-expanded="${trying}">${trying?'Close':'Things to try'}</button>`+(trying?`<div class="try"><h3>Things to try</h3><ol>
 <li>Tap <b>A, B, C</b> with the same windows open, then <b>1, 2, 3</b> for colours. Any look works with any colours.</li>
-<li>Drag a window by its title, and resize it from the bottom right corner: names grow to fill it. Drag it to the left or right edge to fill half the screen.</li>
-<li>Open five or six tools, then press <b>Tidy up</b>.</li>
+<li><i>iPad or computer:</i> drag a window by its title, and resize it from the bottom right corner: names grow to fill it. Drag it to the left or right edge to fill half the screen.</li>
+<li><i>iPad or computer:</i> open five or six tools, then press <b>Tidy up</b>.</li>
 <li><b>Name picker:</b> pick a name. <b>Groups:</b> tap two names to swap them. <b>Noise:</b> slide it up and wake the wombat.</li>
 <li>Tap the class name. Untick <b>Keep my windows open</b>, then switch between Banksia and Wattle.</li>
 <li>Open <b>Settings</b>, then switch Settings 1 and 2 up here. Try “Size of names”.</li>
