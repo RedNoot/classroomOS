@@ -193,6 +193,25 @@ const stories = {
       await p.locator('[data-fill]').click(); assert.match(await p.textContent('#undo-toast.show'), /^Seated/); assert.ok(await p.locator('.seat.filled').count() > 0); await pc.shot(`14-${n}-seating`);
       await show('cork'); assert.ok((await size('.cork-board')).height > 150, 'room for notes');
       await show('groups'); await p.locator('.win [data-go]').click(); await p.waitForTimeout(250); assert.ok((await size('.win [data-go]')).height > 24, 'groups stay readable'); await pc.shot(`15-${n}-groups`);
+      // the lists read from the back of the room: never shrunk, at any window size, and every name can be scrolled to
+      const lists = { queue:'[data-list]', points:'[data-students]', behavior:'[data-log]', jobs:'[data-list]', reminders:'[data-list]' };
+      await p.evaluate(names => { BEHAVIOR = names.map((name, i) => ({ id:i, name, type:'positive', note:'kind', time:'09:40' })); JOBS = names.map((_, i) => 'Job ' + i); POINTS.mode = 'students'; REMINDERS = names.map((_, i) => ({ id:i, label:'Library books ' + i, time:'10:00', days:[1, 2, 3], sound:'ding' })); }, students);
+      for(const [id, sel] of Object.entries(lists)){
+        await show(id); if(id === 'queue') await p.locator('[data-all]').click();
+        for(const how of ['as it opens', 'small', 'maximised']){
+          await p.evaluate(how => { const w = document.querySelector('.win'); if(how === 'small'){ w.style.width = '300px'; w.style.height = '260px'; fitWindowContent(w); } if(how === 'maximised') toggleWinMax(w); }, how); await p.waitForTimeout(120);
+          const r = await p.evaluate(sel => { const b = document.querySelector('.win .win-body'), l = b.querySelector(sel), items = [...l.querySelectorAll('.list-item')], names = items.map(x => x.querySelector('.nm')); items.at(-1).scrollIntoView();
+            const q = items.at(-1).getBoundingClientRect(), c = b.getBoundingClientRect();
+            return { n:items.length, size:Math.min(...names.map(x => parseFloat(getComputedStyle(x).fontSize))), shrunk:!!b.querySelector('.win-scale'), reach:q.top >= c.top - 1 && q.top < c.bottom - 10, cut:items.some(x => x.scrollWidth > x.clientWidth + 1), over:items.some((x, i) => items.some((y, j) => j > i && (([m, o]) => m.left < o.right - 1 && o.left < m.right - 1 && m.top < o.bottom - 1 && o.top < m.bottom - 1)([x.getBoundingClientRect(), y.getBoundingClientRect()]))) }; }, sel);
+          assert.deepEqual({ ...r, size:r.size >= 22 }, { n:28, size:true, shrunk:false, reach:true, cut:false, over:false }, `${id} ${how}: ${JSON.stringify(r)}`);
+        }
+      }
+      await show('points'); const row = p.locator('.win .list-item').nth(26), from = await p.evaluate(() => { const l = document.querySelector('.win [data-students]'); l.scrollTop = 1e4; return l.scrollTop; });
+      await row.locator('[data-p]').click(); await row.locator('[data-p]').click(); await row.locator('[data-m]').click(); assert.equal(await row.locator('.pill').textContent(), '1'); assert.equal(Object.values(await pc.points()).reduce((x, y) => x + y, 0), 1);
+      assert.ok(from > 100 && await p.evaluate(() => document.querySelector('.win [data-students]').scrollTop) === from, 'giving a point leaves the list where it was'); await pc.shot(`15-${n}-points`);
+      await p.locator('.win [data-m=class]').click(); assert.ok((await size('.win [data-cnum]')).height > 40, 'the class score still shows');
+      await show('queue'); await p.locator('.win [data-all]').click(); await p.evaluate(() => { document.querySelector('.win [data-list]').scrollTop = 400; }); await p.locator('.win .list-item').nth(9).locator('[data-up]').click();
+      assert.equal(await p.locator('.win .list-item').count(), 27); assert.ok(await p.evaluate(() => document.querySelector('.win [data-list]').scrollTop) > 300, 'ticking someone off leaves the queue where it was'); await pc.shot(`15-${n}-queue`);
       await show('settings'); assert.ok(await p.evaluate(() => !document.querySelector('.win-settings .win-scale')), 'settings stay full size'); await pc.shot(`16-${n}-settings`);
       for(const id of ['timer', 'spinner', 'grid', 'noise', 'names', 'points', 'groups', 'settings']){ await show(id);
         const over = await p.evaluate(() => { const b = document.querySelector('.win .win-body'), r = b.getBoundingClientRect(); return [...b.querySelectorAll('button,select,input')].filter(e => { const q = e.getBoundingClientRect(); return q.width && q.right > r.right + 1; }).map(e => e.textContent || e.tagName); });
