@@ -595,7 +595,7 @@ function build(w){w.stop?.();w.stop=null;const b=$('.in',w.el);const n=b.cloneNo
   if(['points','groups','queue','grid'].includes(w.id)){sized.observe(n);new MutationObserver(m=>{if(m.some(x=>x.target===n||x.target.matches?.('.gs')))fit(n);}).observe(n,{childList:true,subtree:true});}}
 /* Names grow to fill the window: the biggest size where the whole list still fits, never smaller than the teacher's own size. */
 function fit(e,all){const s=e&&$('.scroll',e);if(!s||!s.clientHeight||e.classList.contains('set')||(e.classList.contains('tg')&&e.dataset.fit&&!all))return;
-  const top=s.scrollTop;e.classList.remove('snug');for(let f=1.9;;f-=.06){f=Math.max(1,f);e.style.setProperty('--fit',f.toFixed(2));if(f===1){e.classList.toggle('snug',s.scrollHeight>s.clientHeight);if($$('.gp button',e).some(b=>b.scrollWidth>b.clientWidth))e.classList.remove('snug');break;}if(s.scrollHeight<=s.clientHeight&&s.scrollWidth<=s.clientWidth)break;}e.dataset.fit=1;s.scrollTop=top;}
+  const top=s.scrollTop;e.classList.remove('snug');for(let f=1.9;;f-=.06){f=Math.max(1,f);e.style.setProperty('--fit',f.toFixed(2));if(f===1){e.classList.toggle('snug',s.scrollHeight>s.clientHeight);if($$('.gp',e).some(b=>b.scrollWidth>b.clientWidth))e.classList.remove('snug');break;}if(s.scrollHeight<=s.clientHeight&&s.scrollWidth<=s.clientWidth)break;}e.dataset.fit=1;s.scrollTop=top;}
 const sized=new ResizeObserver(l=>l.forEach(x=>fit(x.target,1)));
 
 /* ---------- class menu ---------- */
