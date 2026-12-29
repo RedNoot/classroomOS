@@ -205,10 +205,11 @@ const MyApps = (() => {
 
   /* ---------- showing a class ---------- */
   const EVERY = ['names', 'groups', 'queue', 'points', 'behavior', 'grid', 'jobs', 'seating', 'settings'];
+  let on = cls();   // the class the windows are showing
   async function show(keys, windows){
     if(demo()) return;   // they'll see it when they leave the sample
     await loadSaved();
-    if(!keys) classChanged();
+    if(on !== cls()){ on = cls(); classChanged(); }   // only a real switch puts a form's QR away
     if(windows) showWindows(windows);
     applyTheme(); renderDock(); renderSchedule();
     const ids = keys ? new Set(keys.flatMap(k => HIST.map[k]?.apps || (k === 'settings' ? ['settings'] : []))) : null;

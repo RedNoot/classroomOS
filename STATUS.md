@@ -4,6 +4,13 @@
 **Way back:** `6260dabd-12b5-4b83-bce1-055244c705da` = 17-243a645, or `477f9f2f-f21b-4668-9d02-dbab4b62b960` = the set-up release 13-fff927a (the old page, no sign-in, plus the empty storage class). Saved class data stays on the server. Can't go back further than that.
 **Checked by Rob 2026-12-28:** real Google sign-in and a real iPad.
 
+## Built, not live yet (29 Dec 2026, from Rob's dev notes)
+- **Names stay readable (8g3v):** Queue, Points, Behaviour, Jobs and Reminders used to shrink the whole list to fit (28 names in Queue came out under 3 px). Names are now 22 px or more at any window size, 25 px in a big window, in columns when there's room, and the list scrolls. Task Grid still shrinks, as Rob decided.
+- **Windows when you switch class (22wq):** a tick box in the class menu, "Keep my windows open when I switch class". Ticked is how it always worked. Unticked, each class brings back the windows it last had on that computer (`@<teacher>:<class>:windows`, tool names and positions only, never sent), and a class with none starts clear. The choice is saved with the other settings. A class-code form's QR or results screen goes back to the forms list on a switch, because it names the old class.
+- Still the same for every class, as before: Reminders, Corkboard, Scoreboard, Spinner and the list of saved forms. A name typed into one of those stays there after a switch.
+- Needs a normal deploy, no migration. `npm test`: unit 13, server 6, browser 9, all pass.
+- **Waiting on Rob:** the overhaul mockup in `docs/design/overhaul/index.html` (looks, Settings layouts, live TaskGrid window). Nothing from it is in the app.
+
 ## Front page (LIVE 2026-12-29 as 22-9bb5245 (way back: `c0b44f95-3ecb-45ce-bf7f-d8df5aff6ef6`))
 A computer that has never been set up sees the shared front page first: what Classroom OS is, then "Start now" (the welcome steps, as before) or "Sign in with My apps". Once set up or skipped, it opens straight on the tools, as always. Never on `?grid=student`. `front.js`, `front.css` and `front/` are made by `node front/sync.mjs` in D:\robmakes-site: never edit them here. Wired in `openFront()` in index.html. All tests pass (unit 13, server, browser).
 
