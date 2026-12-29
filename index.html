@@ -20,6 +20,7 @@
      scrubbed from the very first report. In the portfolio, Netlify stamps data-version at build. -->
 <link rel="stylesheet" href="./my-apps.css">
 <script src="./class-data.js"></script>
+<link rel="stylesheet" href="./front.css">
 <script src="./my-apps.js"></script>
 <script src="app-reporter.js" id="app-reporter" data-version="0-dev"></script>
 <style>
@@ -7739,7 +7740,18 @@ function saveSettings(){ Store.set('settings',SETTINGS); }
    FIRST-RUN SETUP  — get the two things everything else depends on:
    the class list, and the school's bell times.
    ============================================================ */
+/* The shared front page (front.js, made by D:\robmakes-site): only on a computer that has never been set up. */
+let closeFrontPage=()=>{};
+async function openFront(){
+  if(new URLSearchParams(location.search).has('grid')) return;   // the student iPad view never shows it
+  try{
+    const { front, closeFront }=await import('./front.js');
+    closeFrontPage=closeFront;
+    front({ hide:'body > *', open:()=>openWelcome(), teacher:MyApps.possible()?()=>MyApps.signIn():null });
+  }catch(e){ openWelcome(); }   // it didn't load: straight to the welcome, as before
+}
 function openWelcome(){
+  closeFrontPage();
   const fromMyApps=MyApps.inClass();   // the names are already here
   let step=fromMyApps?2:1;
   const ov=document.createElement('div'); ov.className='modal-overlay welcome-overlay';
@@ -8126,7 +8138,7 @@ async function boot(){
   const everOpened = await Store.get('seen', false);
   const arriving = /[?&](in|class)=/.test(location.search);   // back from signing in with My apps
   if(arriving || MyApps.signedIn()) await Store.set('seen', true);
-  else if(!everOpened) openWelcome();
+  else if(!everOpened) await openFront();       // new here: what Classroom OS is, then "Start now" runs the welcome
   else if(!STUDENTS.length) nudgeClassList();   // gentle, dismissible reminder instead
   checkEnvironment();                           // logs to 🔔 notifications, so it never covers the room
   // backup: spot a wipe, then take today's copy

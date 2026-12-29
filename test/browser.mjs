@@ -26,7 +26,7 @@ async function computer(a, { typed, view = { width:1280, height:800 }, sw = 'blo
   page.on('pageerror', e => errors.push(e.message)); page.on('dialog', d => d.accept());
   const pc = { cx, page, apis, errors,
     open:async (q = '/') => { await page.goto(OS + q); await until('the page to start', () => page.evaluate(() => globalThis.__bootDone === true)); },
-    signIn:async () => { await page.click('#cls-chip'); await page.click('#cls-menu [data-act=in]'); await until('coming back from My apps', async () => page.url().startsWith(OS) && await page.evaluate(() => globalThis.__bootDone === true && !!localStorage.getItem('cos_account'))); },
+    signIn:async () => { if(await page.locator('.fp').count()) await page.click('[data-fp=teacher]'); else{ await page.click('#cls-chip'); await page.click('#cls-menu [data-act=in]'); } await until('coming back from My apps', async () => page.url().startsWith(OS) && await page.evaluate(() => globalThis.__bootDone === true && !!localStorage.getItem('cos_account'))); },
     ls:k => page.evaluate(k => JSON.parse(localStorage.getItem('cos_' + k)), k),
     keys:() => page.evaluate(() => Object.keys(localStorage).sort()),
     students:() => page.evaluate(() => [...STUDENTS]),
@@ -54,7 +54,7 @@ const stories = {
     assert.deepEqual(pc.apis, []);
     await pc.open('/?grid=student'); assert.equal(await pc.page.locator('#cls-chip').count(), 0); assert.deepEqual(pc.apis, []);
     await pc.done();
-    const first = await computer(null); await first.open(); await first.page.waitForSelector('[data-myapps]'); await first.shot('02-welcome'); await first.done();
+    const first = await computer(null); await first.open(); await first.page.waitForSelector('.fp'); await first.shot('02-front'); await first.page.click('[data-fp=open]'); assert.equal(await first.page.locator('.fp').count(), 0); await first.page.waitForSelector('[data-myapps]'); await first.shot('02-welcome'); await first.done();
   },
   async 'first sign-in: the class opens, and the typed one can come across'(){
     const a = await acctTeacher(pair, `match.${run}@example.com`, 'Mia'), c = await mkClass(a, '3/4 Kookaburra');
@@ -129,11 +129,11 @@ const stories = {
   async 'installed app: no class data in the offline store, and it opens with no internet'(){
     const a = await acctTeacher(pair, `sw.${run}@example.com`, 'Sam'); await mkClass(a, 'Echidnas');
     const pc = await computer(a, { sw:'allow' }); await pc.open(); await pc.page.evaluate(() => navigator.serviceWorker.ready); await pc.page.reload(); await until('the worker to take over', () => pc.page.evaluate(() => !!navigator.serviceWorker.controller && globalThis.__bootDone));
-    if(await pc.page.locator('[data-skip]').count()) await pc.page.click('[data-skip]');
+    await pc.page.waitForSelector('.fp');   // a new computer signs in from the front page
     await pc.signIn(); await until('the class', async () => (await pc.students()).length === 5); await pc.give('Ben', 2); await pc.saved();
     await pc.page.evaluate(() => fetch('/privacy').then(r => r.text()));
     const kept = await pc.page.evaluate(async () => { const out = []; for(const n of await caches.keys()){ const c = await caches.open(n); for(const q of await c.keys()) out.push([q.url, await (await c.match(q)).text()]); } return out; });
-    assert.ok(kept.length >= 8); for(const [u, t] of kept){ assert.ok(!/\/api\/|privacy/.test(u), u); assert.ok(!/Echidnas/.test(t), u); }
+    assert.ok(kept.length >= 8); for(const [u, t] of kept){ assert.ok(!/\/api\/|privacy|\/front\//.test(u), u); assert.ok(!/Echidnas/.test(t), u); }
     await pc.cx.setOffline(true); await pc.page.goto(OS + '/'); await until('opening offline', () => pc.page.evaluate(() => globalThis.__bootDone === true)); assert.equal((await pc.points()).Ben, 2); assert.ok((await pc.chip()).includes('Echidnas'));
     await pc.cx.close();
   },

@@ -2,13 +2,14 @@
    so teachers get the "Reload to update" bar). Used by scripts/deploy.mjs and the tests. */
 import fs from 'node:fs';
 
-const FILES = ['index.html', 'class-data.js', 'my-apps.js', 'my-apps.css', 'privacy.html', 'rednut-pill.svg', 'app-reporter.js', 'service-worker.js', 'manifest.json', '_headers',
+const FILES = ['index.html', 'class-data.js', 'my-apps.js', 'my-apps.css', 'front.js', 'front.css', 'privacy.html', 'rednut-pill.svg', 'app-reporter.js', 'service-worker.js', 'manifest.json', '_headers',
   'icon.svg', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon-180.png', 'favicon.ico'];
 
 export function build(version){
   fs.rmSync('.deploy', { recursive: true, force: true });
   fs.mkdirSync('.deploy');
   for (const f of FILES) fs.copyFileSync(f, '.deploy/' + f);
+  fs.cpSync('front', '.deploy/front', { recursive: true });   // the front page's pictures and film
   const stamp = (file, from, to) => {
     const p = '.deploy/' + file, s = fs.readFileSync(p, 'utf8');
     if (!s.includes(from)) throw new Error(`Can't stamp ${file}: "${from}" not found.`);

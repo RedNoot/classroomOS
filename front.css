@@ -1,0 +1,87 @@
+/* The front page every school app shows at its own address when nobody is signed in.
+   Made by D:\robmakes-site\front\sync.mjs. Change it there and run the script; never edit an app's copy.
+   Everything starts with fp- so it can't mix with the app's own styles. No inline styles: PE MAT's rules block them. */
+html.fp-on{background:var(--fp-b);height:auto!important;overflow:visible!important}
+html.fp-on body{display:block!important;height:auto!important;min-height:0!important;margin:0!important;padding:0!important;overflow:visible!important;background:var(--fp-b)!important}
+html.fp-on [data-fp-hid]{display:none!important}
+.fp,.fp *,.fp *::before,.fp *::after{box-sizing:border-box;min-width:0}
+.fp{color-scheme:light;position:relative;background:var(--fp-b);color:var(--fp-f);font:500 16px/1.4 var(--fp-body);text-align:left;overflow-x:clip;user-select:auto;-webkit-text-size-adjust:100%}
+/* the app's own rules for main, section, footer and so on stay out */
+.fp>main,.fp section,.fp>footer{max-width:none;width:auto;margin:0;border:0;border-radius:0;box-shadow:none;animation:none}
+.fp>main{display:block;padding:0;min-height:0;height:auto;background:none;overflow:visible}
+.fp img,.fp video{display:block;max-width:none;margin:0;border:0}
+.fp :focus-visible{outline:3px solid var(--fp-p);outline-offset:3px}
+.fp [tabindex="-1"]:focus{outline:none}
+.fp-first{min-height:100vh;min-height:100svh;position:relative;overflow:hidden;display:grid;grid-template-rows:minmax(150px,1fr) auto;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+.fp .fp-first h1{font:var(--fp-w) clamp(38px,12vw,62px)/.98 var(--fp-disp);font-style:var(--fp-it);text-transform:var(--fp-tt);letter-spacing:-.01em;color:inherit;margin:0;padding:0}
+.fp .fp-pr{margin:0;font-size:18px;line-height:1.32;max-width:26em;text-wrap:balance;color:inherit}
+.fp-ic{width:60px;height:60px;border-radius:22%;flex:none}
+.fp-who{display:inline-flex;font-size:14px;font-weight:700;padding:5px 11px;border-radius:99px;background:var(--fp-s);color:var(--fp-sf);width:fit-content}
+.fp-act{display:grid;gap:9px;width:100%;max-width:430px}
+.fp .fp-b{appearance:none;border:0;border-radius:16px;min-height:46px;margin:0;padding:9px 18px;background:transparent;color:inherit;box-shadow:inset 0 0 0 2px currentColor;font:700 16px/1.15 var(--fp-body);text-align:center;text-decoration:none;text-transform:none;letter-spacing:0;display:grid;align-content:center;justify-items:center;width:100%;cursor:pointer}
+.fp .fp-b small{font-size:14px;font-weight:500;color:inherit}
+.fp .fp-b.fp-lead{min-height:74px;font-size:25px;background:var(--fp-p);color:var(--fp-pf);box-shadow:none}
+.fp .fp-b:active{transform:scale(.98)}
+.fp .fp-x{appearance:none;background:none;border:0;box-shadow:none;margin:0;padding:10px 4px;min-height:44px;font:500 15px/1.4 var(--fp-body);color:inherit;text-align:center;text-decoration:underline;text-underline-offset:3px;cursor:pointer;width:auto;display:inline-block}
+.fp .fp-act .fp-x{padding:6px 4px;margin:-4px 0;justify-self:center}
+.fp .fp-see{appearance:none;background:none;border:0;box-shadow:none;margin:0;padding:0;color:inherit;font:700 16px/1.2 var(--fp-body);min-height:44px;width:100%;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}
+.fp-see::after{content:"";width:9px;height:9px;border:solid;border-width:0 3px 3px 0;transform:translateY(-3px) rotate(45deg);animation:fp-nod 1.8s ease-in-out infinite}
+@keyframes fp-nod{50%{transform:translateY(2px) rotate(45deg)}}
+.fp-txt{padding:18px 22px 12px;display:grid;gap:11px;align-content:center;position:relative;z-index:1}
+.fp-row{display:flex;align-items:center;gap:13px}
+.fp-note{max-width:430px;width:100%;border-radius:14px;padding:12px 16px;background:#fff;color:#231f1a;box-shadow:inset 0 0 0 2px #231f1a;font-size:16px;font-weight:600;line-height:1.35;text-align:left}
+.fp-note p{margin:0 0 6px}.fp-note p:last-child{margin:0}
+.fp-dev{max-width:430px;width:100%;color:inherit}
+/* the code box a student types into */
+.fp-code{display:grid;gap:10px;width:100%;max-width:430px;margin:0}
+.fp-code label{font-weight:700;font-size:20px;text-align:center}
+.fp .fp-code input{font:700 30px/1 var(--fp-body);letter-spacing:.14em;text-align:center;text-transform:uppercase;border:3px solid currentColor;border-radius:16px;height:68px;width:100%;background:#fff;color:#231f1a;padding:0 10px;margin:0}
+.fp-art{position:relative;overflow:hidden;min-height:0}
+/* names beside an icon shrink to fit their longest word */
+.fp .fp-row h1{font-size:min(clamp(32px,12vw,62px),calc(var(--fp-av,106vw)*var(--fp-k)/var(--fp-m)))}
+@media(min-width:700px){
+  .fp .fp-first h1{font-size:clamp(64px,8.4vw,104px)}.fp .fp-pr{font-size:25px}.fp-ic{width:92px;height:92px}.fp-txt{padding:44px;gap:18px}
+  .fp-who{font-size:17px;padding:8px 16px}.fp .fp-b{font-size:18px;min-height:54px}.fp .fp-b.fp-lead{font-size:31px;min-height:92px}.fp .fp-b small{font-size:16px}.fp .fp-see{font-size:19px}
+  .fp .fp-row h1{font-size:min(8.4vw,104px,calc(var(--fp-av,112vw)*var(--fp-k)/var(--fp-m)))}
+}
+@media(min-width:700px) and (orientation:landscape){
+  .fp-wall .fp-first{grid-template:minmax(0,1fr)/minmax(0,1fr) minmax(0,1fr)}.fp-wall .fp-first>.fp-txt{order:-1}.fp-row{--fp-av:50vw}
+}
+/* a phone on its side, or a short window */
+@media(min-width:560px) and (orientation:landscape) and (max-height:560px){
+  .fp-wall .fp-first{grid-template:minmax(0,1fr)/minmax(0,1fr) minmax(0,1.3fr)}.fp-wall .fp-first>.fp-txt{order:-1}
+  .fp-row{--fp-av:44vw}.fp .fp-first h1{font-size:min(52px,calc(44vw*var(--fp-k)/var(--fp-m)))}.fp-ic{width:52px;height:52px}.fp-txt{padding:14px 22px 8px;gap:8px}.fp .fp-pr{font-size:17px}
+  .fp-who{font-size:14px;padding:4px 11px}.fp .fp-b.fp-lead{min-height:58px;font-size:22px}.fp .fp-b{min-height:44px;font-size:16px}
+}
+/* the quiet one */
+.fp-quiet .fp-first{grid-template-rows:minmax(0,1fr)}
+.fp-quiet .fp-txt{justify-items:center;text-align:center}
+.fp-quiet .fp-ic{width:min(38vw,24vh);height:auto;border-radius:0}.fp-quiet .fp-act{margin-top:1vh}
+@media(min-width:560px) and (orientation:landscape) and (max-height:560px){
+  .fp-quiet .fp-txt{grid-template-columns:auto minmax(0,430px);justify-content:center;column-gap:36px;justify-items:start;text-align:left}
+  .fp-quiet .fp-txt>*{grid-column:2}.fp-quiet .fp-ic{grid-column:1;grid-row:1/9;align-self:center;width:min(30vw,60vh)}.fp-quiet .fp-act{margin-top:0;gap:6px}
+}
+/* the wall of screens */
+.fp-w{position:absolute;inset:-30% -22%;display:grid;grid-template-columns:repeat(3,1fr);gap:12px;transform:rotate(-9deg);align-content:start}
+.fp-w div{display:grid;gap:12px;align-content:start;animation:fp-up 38s linear infinite alternate}.fp-w div:nth-child(2){animation-direction:alternate-reverse}
+.fp .fp-w img{width:100%;height:auto;border-radius:12px;box-shadow:0 5px 16px #0004}
+@keyframes fp-up{to{transform:translateY(-22%)}}
+/* further down: what the app does */
+.fp-story{background:var(--fp-s);color:var(--fp-sf);padding:44px 22px 30px;display:grid;gap:26px;justify-items:center;align-content:center;min-height:100vh}
+.fp .fp-story h2{font:var(--fp-w) clamp(32px,8vw,56px)/1 var(--fp-disp);font-style:var(--fp-it);text-transform:var(--fp-tt);color:inherit;margin:0;text-align:center}
+.fp .fp-ab{margin:0;font-size:19px;line-height:1.5;max-width:34em;color:inherit}
+.fp-pics{display:grid;gap:26px;width:100%;max-width:1040px}
+.fp-pics figure{margin:0;display:grid;gap:9px;justify-items:center;align-content:start}
+.fp .fp-pics img{max-width:100%;max-height:78vh;width:auto;height:auto;border-radius:16px;box-shadow:0 6px 22px #0004}
+.fp-pics figcaption{font-weight:700;font-size:17px;max-width:24em;text-align:center;color:inherit}
+.fp .fp-film{height:min(66vh,600px);width:auto;aspect-ratio:9/16;border-radius:22px;background:#000;box-shadow:0 6px 22px #0004}
+.fp .fp-cost{margin:0;font-weight:700;font-size:18px;text-align:center;color:inherit}
+.fp-more{width:100%;max-width:640px;background:#fff;color:#231f1a;border-radius:16px;padding:18px 22px}
+@media(min-width:700px){.fp-story{padding:70px 44px 44px}.fp-pics{grid-template-columns:1fr 1fr;align-items:center}.fp-pics figure:nth-child(3):last-child{grid-column:1/-1}.fp .fp-ab{font-size:23px}}
+.fp-foot{display:flex;align-items:center;justify-content:center;gap:20px;padding:16px 20px calc(16px + env(safe-area-inset-bottom));background:var(--fp-b);color:var(--fp-f)}
+.fp .fp-foot img{height:30px;width:auto}.fp .fp-foot a{color:inherit}
+@media(prefers-reduced-motion:reduce){.fp *,.fp *::after{animation:none!important;transition:none!important}}
+@media print{.fp{display:none}}
+@font-face{font-family:'FP Nunito';font-weight:200 1000;font-display:swap;src:url(front/nunito.woff2) format('woff2')}
+/* classroomOS's own colours and lettering */
+html.fp-on{--fp-b:#EEF5FC;--fp-f:#1c2733;--fp-p:#2866B8;--fp-pf:#ffffff;--fp-s:#CBE0F5;--fp-sf:#1c2733;--fp-disp:'FP Nunito',sans-serif;--fp-body:'FP Nunito',system-ui,sans-serif;--fp-w:900;--fp-it:normal;--fp-tt:none;--fp-k:0.93;--fp-m:11}
