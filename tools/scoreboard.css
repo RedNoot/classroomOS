@@ -4,7 +4,7 @@
 /* the team's own colour, lightened so dark words read on it */
 .sb-panel{position:relative;container-type:size;min-width:0;border-radius:var(--r);overflow:hidden;background:color-mix(in srgb,var(--team) 74%,#fff);color:var(--onc);user-select:none}
 .sb-panel::before{content:"";position:absolute;inset:auto 0 0;height:34%;background:color-mix(in srgb,var(--team) 88%,var(--onc));clip-path:polygon(0 38%,30% 12%,62% 34%,100% 0,100% 100%,0 100%);opacity:.42}
-.sb-in{position:relative;height:100%;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:3cqh;padding:min(12px,4cqh) 12px;pointer-events:none}
+.sb-in{position:relative;height:100%;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:3cqh;padding:min(12px,4cqh) 7px;pointer-events:none}
 .sb-in :is(input,button){pointer-events:auto}
 .sb-hit{position:absolute;inset:0;border:0;background:none;border-radius:var(--r)}
 .sb-hit:hover{background:#ffffff26}
@@ -47,3 +47,4 @@
 @container(max-width:230px){.sb-crown{padding:5px 7px}.sb-crown u{display:none}}
 @container(max-width:520px){.sb-tip{display:none}.sb-foot{justify-content:center}}
 @container(max-height:270px){.sb-foot{display:none}}
+[data-dys="1"] .sb-tip{display:none}

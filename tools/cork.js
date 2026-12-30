@@ -26,7 +26,9 @@ function buildCork(body, win){
   }
   /* few words big, many words smaller */
   function fit(ta){
-    const el=ta.closest('.cork-note'); el.style.height=''; let f=30; do{ ta.style.fontSize=f+'px'; }while(ta.scrollHeight>ta.clientHeight+1&&(f-=2)>=16);
+    const el=ta.closest('.cork-note'); el.style.height='';
+    const long=Math.max(1,...ta.value.split(/\s+/).map(w=>w.length)), wide=document.documentElement.dataset.dys==='1'?.92:.62; let f=Math.max(16,Math.min(30,2*Math.floor((ta.clientWidth-20)/long/wide/2)));   // whole words first
+     do{ ta.style.fontSize=f+'px'; }while(ta.scrollHeight>ta.clientHeight+1&&(f-=2)>=16);
     if(f<16) el.style.height=Math.min(260,H+ta.scrollHeight-ta.clientHeight)+'px';     // a long message gets a longer note
   }
   function makeNote(note, fresh){
@@ -39,20 +41,24 @@ function buildCork(body, win){
     ta.oninput=()=>{ note.text=ta.value; back=null; save(); fit(ta); foot(); };
     ta.onfocus=()=>{ el.style.zIndex=++top; };
     el.querySelector('.cork-del').onclick=()=>{ back=CORK; CORK=CORK.filter(n=>n!==note); save(); el.remove(); foot(); };
-    let drag=null, moved=false;
-    el.querySelector('.cork-pin').onclick=()=>{ if(!moved) recolour(); moved=false; };
+    // the strip holds the pointer from the first touch, so a quick drag can't slip off it; a press on the pin that never moved is a tap
+    let drag=null; const pin=el.querySelector('.cork-pin'); pin.onclick=e=>{ if(!e.detail) recolour(); };     // detail 0: pressed from the keyboard
     grip.onpointerdown=e=>{
-      moved=false; if(e.button||e.target.closest('.cork-del')) return;
-      el.style.zIndex=++top; if(!flow) drag={id:e.pointerId,sx:e.clientX,sy:e.clientY,x:note.x,y:note.y};
+      if(e.button||e.target.closest('.cork-del')) return;
+      el.style.zIndex=++top; drag={id:e.pointerId,sx:e.clientX,sy:e.clientY,x:note.x,y:note.y,pin:!!e.target.closest('.cork-pin'),moved:false};
+      if(!flow) grip.setPointerCapture(e.pointerId);
     };
     grip.onpointermove=e=>{
       if(!drag||e.pointerId!==drag.id) return;
-      const dx=(e.clientX-drag.sx), dy=(e.clientY-drag.sy);
-      if(!moved){ if(Math.hypot(dx,dy)<5) return; moved=true; grip.setPointerCapture(e.pointerId); el.classList.add('dragging'); }   // only a real drag takes hold, so a tap still reaches the pin
+      const dx=e.clientX-drag.sx, dy=e.clientY-drag.sy; if(!drag.moved&&Math.hypot(dx,dy)<5) return;
+      drag.moved=true; if(flow) return; el.classList.add('dragging');
       note.x=Math.max(0,Math.min(sheet.offsetWidth-W,drag.x+dx/scale)); note.y=Math.max(0,Math.min(sheet.offsetHeight-H,drag.y+dy/scale));
       el.style.left=note.x+'px'; el.style.top=note.y+'px';
     };
-    grip.onpointerup=grip.onpointercancel=()=>{ if(drag&&moved){ el.classList.remove('dragging'); back=null; save(); foot(); setTimeout(()=>moved=false); } drag=null; };
+    grip.onpointerup=grip.onpointercancel=e=>{
+      const d=drag; drag=null; if(!d) return; el.classList.remove('dragging');
+      if(d.moved){ if(!flow){ back=null; save(); foot(); } } else if(d.pin&&e.type==='pointerup') recolour();
+    };
     return el;
   }
   /* the emptiest place on the board for a new note */

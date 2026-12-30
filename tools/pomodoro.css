@@ -29,3 +29,7 @@
 @container(max-width:360px){.pom-foot .row{flex-wrap:nowrap}.pom-foot [data-skip]{display:none}}
 @container(max-width:480px) and (max-height:330px){.pom-sets{display:none}}
 @container(max-height:300px){.pom-done{display:none}}
+[data-dys="1"] .pom-sets span{display:none}
+[data-dys="1"] .pom-foot .btn{padding:4px 11px;font-size:18px}
+[data-dys="1"] .pom-foot .row{gap:7px}
+@container(max-width:480px){.pom-sets{gap:8px}[data-dys="1"] .pom-sets{font-size:16px}}

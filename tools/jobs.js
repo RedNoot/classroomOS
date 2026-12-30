@@ -21,7 +21,7 @@ function buildJobs(body, win){
   }
   function fill(card, job){
     const n=who(job), nm=card.querySelector('.nm'); card.classList.toggle('has',!!n);
-    nm.textContent=n||(STUDENTS.length?'Choose someone':'Nobody yet'); nm.style.setProperty('--lw',longest(nm.textContent)); card.querySelector('select').value=n;
+    nm.textContent=n||(STUDENTS.length?'Choose':'Nobody yet'); nm.style.setProperty('--lw',longest(nm.textContent)); card.querySelector('select').value=n;
   }
   function render(deal){
     list.innerHTML='';

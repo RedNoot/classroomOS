@@ -31,3 +31,4 @@
 @container(max-height:300px){.settle-pre,.settle[data-state=setup] .settle-cap{display:none}}
 /* small: the words stand beside the flower */
 @container(max-height:240px){.settle-top{flex-direction:row}.settle-main{height:100%}.settle-cap{flex:1;min-width:0;text-align:left;font-size:clamp(20px,8cqw,34px)}}
+@container(max-width:430px){.settle-pre button{padding:0 9px}[data-dys="1"] .settle-pre button{padding:0 3px;font-size:16px;letter-spacing:0}}

@@ -16,7 +16,7 @@
 .job-words{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:5px;container-type:inline-size}
 /* a long word makes itself smaller instead of splitting */
 .job-name{font-size:clamp(16px,calc(158cqw/var(--lw)/var(--wide,1)),calc(var(--fs)*.86));font-weight:700;line-height:1.1;max-width:100%}
-.job .nm{flex:none;max-width:100%;font-size:clamp(calc(var(--name)*var(--ns)),calc(135cqw/var(--lw)/var(--wide,1)),calc(var(--fs)*1.08));font-weight:800;line-height:1.1;padding:.12em .42em .18em;border-radius:4px;border:2px dashed var(--soft);color:var(--soft);overflow-wrap:break-word}
+.job .nm{flex:none;max-width:100%;font-size:clamp(var(--name),calc(135cqw/var(--lw)/var(--wide,1)),calc(var(--fs)*1.08));font-weight:800;line-height:1.1;padding:.12em .42em .18em;border-radius:4px;border:2px dashed var(--soft);color:var(--soft);overflow-wrap:break-word}
 .job.has .nm{border-color:transparent;background:var(--c);color:var(--onc)}
 .job.deal .nm{animation:deal .45s cubic-bezier(.3,1.6,.5,1) calc(var(--i)*70ms) backwards}
 @keyframes deal{from{transform:translateY(-26px) rotate(-9deg) scale(.7);opacity:0}}
@@ -30,3 +30,4 @@
 @container(max-width:300px){.jobs-foot [data-edit]{display:none}.job-pic{display:none}}
 .jobs [data-list]{flex-basis:96px!important}
 @container(max-width:300px){.jobs-edit label{position:absolute;opacity:0;pointer-events:none}}
+[data-dys="1"] .jobs-foot [data-clear]{display:none}

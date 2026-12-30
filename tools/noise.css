@@ -46,3 +46,7 @@
 @container(max-width:430px){.noise [data-reset]{display:none}}
 @container(max-width:330px){.noise-count span{display:none}.noise-foot{flex-wrap:nowrap}}
 @container(max-height:250px){.noise[data-mood=off] .noise-meter{display:none}.noise-top{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr)!important;grid-template-rows:none!important;text-align:left}.noise{gap:8px}.noise-meter{height:26px;margin-top:28px}.noise-line{top:-28px}.noise-lbl,.noise[data-mood=off] .noise-lbl{font-size:16px;margin-top:4px;line-height:1.1}.noise-say{font-size:clamp(17px,calc(7.4cqw/var(--num,1)),22px)}}
+.noise[data-mood=off] .noise-top{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr)}
+@container(max-aspect-ratio:1/1){.noise[data-mood=off] .noise-top{grid-template-columns:1fr}}
+[data-dys="1"] .noise[data-mood=off] .noise-lbl{font-size:16px;line-height:1.1;margin-top:6px}
+[data-dys="1"] .noise[data-mood=off] .noise-say{font-size:min(5cqw,9cqh)}
