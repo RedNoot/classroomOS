@@ -128,3 +128,15 @@ function buildGroups(body){
     });
   };
 }
+
+GUIDES.groups = {
+  what:'Split the class into teams, fairly and instantly.',
+  how:[
+    'Choose how many groups (or how many per group).',
+    'Hit shuffle — everyone is dealt out at random.',
+    'Reshuffle until you\'re happy, then leave it on the board.',
+    'If you\'ve linked (🔗) or flagged (🚩) students in the <b>Seating</b> chart, groups will keep linked kids together and flagged kids apart — toggle it off for a fully random shuffle.'
+  ],
+  tip:'Great for rotations: make the groups, then press <b>L</b> to put a timer beside them.',
+  coach:'Pick the number of groups, then shuffle. Reshuffle as many times as you like.'
+};

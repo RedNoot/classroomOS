@@ -699,3 +699,16 @@ function buildSeating(body, win){
   };
   render();
 }
+
+GUIDES.seating = {
+  what:'Arrange your room, then seat the class — safely.',
+  how:[
+    'Drag <b>desks</b> (by the ⠿ grip) to match your actual room layout. <b>Lasso</b> a group of desks by dragging on empty floor, then drag any selected desk to move them all together.',
+    'Drag <b>names</b> from the list onto desks. Drag a seated name onto another desk to <b>swap</b>, or off the floor to unseat.',
+    'Flag students who <b>shouldn\'t sit together</b> with 🚩 — click 🚩 on one name, then click the student they must stay apart from (just like linking, but the opposite). Each keep-apart pair is independent: flagging A-with-B and C-with-D won\'t stop A sitting next to D.',
+    'Two ways to seat people <i>together</i>: <b>🔗 Links</b> mode (pick two who should pair up) or <b>⭐ Preferences</b> mode (each child ranks up to three classmates; 1st choice pulls hardest). Switch with the toggle. 🚩 keep-apart always wins over either.',
+    '<b>🎲 Auto-seat</b> reseats the class for the current mode, keeping flagged students apart. Only students sitting <b>side by side</b> count as together — sitting behind someone doesn\'t.'
+  ],
+  tip:'Projecting the chart? Turn on <b>🙈 Kid-friendly</b> — the flags vanish from the screen but still drive auto-seat and the warnings.',
+  coach:'Drag the <b>⠿ grip</b> to move a desk. Drag a <b>name</b> to move the student. 🚩 flags who shouldn\'t sit together; 🔗 Links or ⭐ Preferences seat friends together.'
+};

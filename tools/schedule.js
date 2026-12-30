@@ -833,3 +833,16 @@ function openScheduleEditor(onSaved){
   };
   redraw();
 }
+
+GUIDES.schedule = {
+  what:'Your day on screen — and the fixed frame everything else hangs off.',
+  how:[
+    '<b>Bell times</b> are the shape of your day (S1, Recess, S2…). Set once, rarely change.',
+    '<b>Subject cards</b> are what goes <i>in</i> those slots — drag Reading, Maths, Art onto a session like a velcro board.',
+    '<b>Templates</b> save which subject sits in which slot, so you can reuse a standard week. Times are never overwritten.',
+    '<b>Terms & weeks</b> — add your term dates once, then click any Term/Week to plan ahead. Every week starts from your usual timetable; change a day and it changes <i>that week only</i>. The board picks the right week up automatically on the day.',
+    'The <b>day list</b> down the side shows today and moves along by itself. The buttons under it open your subject cards, change the day, or tuck the list away. When it is tucked away, the clock says what is on now, and a tap on the clock brings it back.'
+  ],
+  tip:'Editing the week? Switch the editor to <b>▤ Rows</b> — busy days scroll sideways instead of making the grid huge.',
+  coach:'Two things live here: <b>bell times</b> (the slots) and <b>subject cards</b> (what fills them). Tap the cards button under the day list, then drag a card onto a session.'
+};

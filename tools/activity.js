@@ -45,3 +45,14 @@ function buildActivity(body){
     show(ACTIVITIES[Math.floor(Math.random()*ACTIVITIES.length)]);tone('blip');
   };
 }
+
+GUIDES.activity = {
+  what:'50 ready-to-go morning prompts, riddles and quick challenges.',
+  how:[
+    'Hit next for a fresh activity — they\'re already loaded, nothing to write.',
+    'Add your own to the list, or remove any you don\'t like.',
+    'Put it on the board as students walk in.'
+  ],
+  tip:'Pair it with a timer for a settled, self-running start to the day.',
+  coach:'50 activities are already loaded — just hit next. You can add your own too.'
+};

@@ -64,3 +64,14 @@ function buildCork(body, win){
   };
   render();
 }
+
+GUIDES.cork = {
+  what:'A sticky-note board for reminders, brainstorms and messages to the class.',
+  how:[
+    'Add a note, then <b>type straight onto it</b>.',
+    '<b>Drag the pin strip</b> at the top of a note to move it around.',
+    '<b>Tap the pin itself</b> to cycle its colour.'
+  ],
+  tip:'Poll results can be pinned straight to the board from Forms → Quick poll → 📌 Pin to board.',
+  coach:'Drag notes by the <b>pin strip</b> at the top. <b>Tap the pin</b> to change colour, and type anywhere on the note.'
+};

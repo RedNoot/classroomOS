@@ -1,85 +1,88 @@
 /* ============================================================
    APP: NAME PICKER
    ============================================================ */
-function buildNames(body){
-  body.innerHTML=`
-    <div class="center-col">
-      <div class="row" style="justify-content:center;margin-bottom:2px">
-        <div class="seg sm" data-mode><button data-m="classic" class="on">🎲 Classic</button><button data-m="wheel">🎡 Wheel</button></div>
+function buildNames(body, win){
+  // What's been picked stays with this window: a redraw keeps it, a different class starts fresh.
+  const cls=(demoMode?'demo:':'')+MyApps.className();
+  const st=win.names&&win.names.cls===cls?win.names:(win.names={cls,mode:win.names?.mode||'classic',noRep:win.names?.noRep!==false,done:[]});
+  const inApps=MyApps.inClass()&&!demoMode;
+  if(!STUDENTS.length&&inApps){
+    body.innerHTML=`<div class="empty">${I('names')}<b>Nobody in this class yet</b><p>Add the students once and every tool has them.</p><button class="btn primary" data-edit>Edit students</button></div>`;
+    body.querySelector('[data-edit]').onclick=()=>MyApps.editStudents(); return;
+  }
+  body.innerHTML=`<div class="names">
+      <div class="names-main" data-stage>
+        <div class="names-shuffle" data-classic><b data-name></b></div>
+        <div class="names-wheel" data-wheelview><div class="wheel-wrap"><div class="wheel-pointer"></div><canvas class="wheel" data-wheel role="img" aria-label="A wheel with a slice for each student"></canvas></div><b data-wheelresult></b></div>
+        <div class="names-edit" data-editor hidden><label for="nm-${win.dataset.key}">Type your class once and every tool has it</label>
+          <textarea class="field" id="nm-${win.dataset.key}" data-entries placeholder="Paste names: commas, or one on each line"></textarea>
+          <div class="row"><button class="btn primary" data-save>Save list</button><button class="btn" data-cancel>Cancel</button></div></div>
       </div>
-      <div data-classic class="center-col" style="height:auto;gap:10px">
-        <div class="big-num" data-name style="font-size:42px;min-height:50px">—</div>
-      </div>
-      <div data-wheelview style="display:none;width:100%;flex-direction:column;align-items:center;gap:6px">
-        <div class="wheel-wrap"><div class="wheel-pointer">🔻</div><canvas class="wheel" data-wheel></canvas></div>
-        <div data-wheelresult class="center-col" style="height:auto;min-height:0"></div>
-      </div>
-      <div class="row" style="justify-content:center">
-        <button class="btn primary" data-pick>Pick a student</button>
-      </div>
-      <label class="row" style="justify-content:center"><input type="checkbox" data-noRepeat checked> <span class="muted">Don't repeat until all picked</span></label>
-      <div class="muted" data-count></div>
-      <button class="btn sm ghost" data-edit>Edit class list</button>
-      <div data-editor style="display:none;width:100%">
-        <textarea class="field" data-entries placeholder="Paste names, comma-separated"></textarea>
-        <div class="row"><button class="btn primary sm" data-save>Save list</button></div>
-      </div>
-    </div>`;
-  const nm=body.querySelector('[data-name]'), cnt=body.querySelector('[data-count]');
-  const ed=body.querySelector('[data-editor]'), ta=body.querySelector('[data-entries]');
-  const classicView=body.querySelector('[data-classic]'), wheelView=body.querySelector('[data-wheelview]');
-  const cv=body.querySelector('[data-wheel]'), wheelRes=body.querySelector('[data-wheelresult]');
-  const pickBtn=body.querySelector('[data-pick]');
-  let pool=[], mode='classic', spinning=false;
-  function reset(){pool=[...STUDENTS];upd();drawPoolWheel();}
-  function upd(){cnt.textContent=STUDENTS.length?`${pool.length} of ${STUDENTS.length} remaining`:'No students yet — add some!';}
-  // the wheel shows whoever is still eligible — so no-repeat is honoured just by
-  // spinning the pool, and "everyone picked" naturally shows an empty wheel until reset
-  function drawPoolWheel(){ if(mode==='wheel') drawWheel(cv, pool.length?pool:STUDENTS); }
-  ta.value=STUDENTS.join(', '); reset();
-
-  body.querySelectorAll('[data-mode] button').forEach(b=>b.onclick=()=>{
-    if(spinning) return;
-    mode=b.dataset.m;
-    body.querySelectorAll('[data-mode] button').forEach(x=>x.classList.toggle('on',x===b));
-    classicView.style.display = mode==='classic'?'flex':'none';
-    wheelView.style.display   = mode==='wheel'?'flex':'none';
-    pickBtn.textContent = mode==='wheel'?'Spin':'Pick a student';
-    drawPoolWheel();
-  });
-
-  body.querySelector('[data-edit]').onclick=()=>{ if(MyApps.inClass()&&!demoMode){ MyApps.editStudents(); return; } ed.style.display=ed.style.display==='none'?'block':'none'; };
-  body.querySelector('[data-save]').onclick=()=>{STUDENTS=parseCSV(ta.value);Store.set('students',STUDENTS);reset();ed.style.display='none';refreshOpen(['groups','queue','points','behavior','grid','settings','seating']);};
-
+      <div class="names-foot">
+        <p data-count role="status"></p>
+        <div class="row"><button class="btn primary" data-pick></button><button class="btn" data-restart>Start over</button></div>
+        <div class="row names-opts"><div class="seg" data-mode><button data-m="classic">Shuffle</button><button data-m="wheel">Wheel</button></div>
+          <label class="opt-row"><input type="checkbox" data-noRepeat ${st.noRep?'checked':''}><b>No repeats</b></label>
+          <button class="btn sm ghost" data-edit>${I('pencil')}Edit list</button></div>
+      </div></div>`;
+  const $=s=>body.querySelector(s), stage=$('[data-stage]'), nm=$('[data-name]'), ed=$('[data-editor]'), ta=$('[data-entries]'), cv=$('[data-wheel]'), res=$('[data-wheelresult]'), pickBtn=$('[data-pick]');
+  let busy=false;
+  // who can still come up: the list, less one for each name already picked (two students can share a name)
+  const left=()=>{ const d=[...st.done]; return STUDENTS.filter(n=>{ const i=d.indexOf(n); if(i<0) return true; d.splice(i,1); return false; }); };
+  function say(el,text){ el.textContent=text; el.style.setProperty('--n',Math.max(6,text.length)); el.classList.remove('got','hit'); }
+  function upd(){
+    const n=left().length, all=STUDENTS.length;
+    $('[data-count]').textContent=!all?'':!st.noRep?`${all} students`:n?`${n} of ${all} still to be picked`:'Everyone has had a turn';
+    $('[data-restart]').disabled=!st.done.length||busy;
+    pickBtn.textContent=st.mode==='wheel'?'Spin':'Pick a name'; pickBtn.disabled=busy||!all;
+  }
+  function showMode(){
+    stage.dataset.show=st.mode;
+    body.querySelectorAll('[data-mode] button').forEach(b=>b.classList.toggle('on',b.dataset.m===st.mode));
+    if(st.mode==='wheel'){ const p=st.noRep?left():STUDENTS; drawWheel(cv,p.length?p:STUDENTS); say(res,''); } else say(nm,'Ready?');
+    upd();
+  }
+  function edit(on){ ed.hidden=!on; stage.classList.toggle('editing',on); if(on){ ta.value=STUDENTS.join(', '); ta.focus({preventScroll:true}); } }
+  function landed(el,name){
+    if(!body.contains(el)) return;                  // the class changed while it was going
+    busy=false; stage.removeAttribute('aria-busy');
+    if(st.noRep) st.done.push(name);
+    say(el,name); el.classList.add('got'); void el.offsetWidth; el.classList.add('hit');
+    tone(st.mode==='wheel'?'chime':'blip'); party(el); upd();
+  }
+  body.querySelectorAll('[data-mode] button').forEach(b=>b.onclick=()=>{ if(busy) return; st.mode=b.dataset.m; showMode(); });
+  $('[data-noRepeat]').onchange=e=>{ st.noRep=e.target.checked; upd(); };
+  $('[data-restart]').onclick=()=>{ if(busy) return; st.done=[]; showMode(); };
+  $('[data-edit]').onclick=()=>inApps?MyApps.editStudents():edit(ed.hidden);
+  $('[data-cancel]').onclick=()=>edit(false);
+  $('[data-save]').onclick=()=>{ STUDENTS=parseCSV(ta.value); Store.set('students',STUDENTS); st.done=[]; edit(!STUDENTS.length); showMode(); refreshOpen(['groups','queue','points','behavior','grid','settings','seating']); };
   pickBtn.onclick=()=>{
-    if(spinning) return;
-    if(!STUDENTS.length){ if(mode==='classic')nm.textContent='Add names first'; else wheelRes.innerHTML='<span class="muted">Add names first</span>'; return; }
-    const noRep=body.querySelector('[data-noRepeat]').checked;
-
-    if(mode==='wheel'){
-      if(noRep && !pool.length) reset();
-      const src = noRep ? pool : STUDENTS;
-      drawWheel(cv, src);
-      spinning=true; pickBtn.disabled=true; wheelRes.innerHTML='';
-      spinWheel(cv, src, w=>{
-        spinning=false; pickBtn.disabled=false;
-        if(noRep){ const i=src.indexOf(w); if(i>=0) pool.splice(i,1); }
-        wheelRes.innerHTML=`<div class="pill" style="font-size:20px">🎯 ${esc(w)}</div>`;
-        // Do NOT redraw the wheel here. The winner has just been removed from the
-        // pool, so redrawing would re-slice the wheel under a stationary pointer and
-        // the arrow would end up aimed at somebody else. The wedges stay exactly as
-        // they landed; the next spin redraws from the updated pool (see drawWheel above).
-        tone('chime'); upd();
-      });
-      return;
+    if(busy||!STUDENTS.length) return;
+    if(st.noRep&&!left().length) st.done=[];
+    const from=st.noRep?left():[...STUDENTS]; busy=true; stage.setAttribute('aria-busy','true'); upd();
+    if(st.mode==='wheel'){
+      // Drawn now, and not again when it stops: taking the winner off then would leave the arrow pointing at someone else.
+      drawWheel(cv,from); say(res,''); spinWheel(cv,from,w=>landed(res,w)); return;
     }
-
-    // classic shuffle-flash
-    let src;
-    if(noRep){ if(!pool.length)reset(); src=pool; }else src=STUDENTS;
-    const i=Math.floor(Math.random()*src.length); const pick=src[i];
-    if(noRep)pool.splice(i,1);
-    let n=0;const iv=setInterval(()=>{nm.textContent=STUDENTS[Math.floor(Math.random()*STUDENTS.length)];
-      if(++n>10){clearInterval(iv);nm.textContent=pick;tone('blip');upd();}},60);
+    const name=from[Math.floor(Math.random()*from.length)];
+    if(still()) return landed(nm,name);
+    let n=0; (function step(){
+      if(!body.contains(nm)) return;
+      if(++n>16) return landed(nm,name);
+      say(nm,STUDENTS[Math.floor(Math.random()*STUDENTS.length)]); setTimeout(step,45+n*n*1.1);   // quick, then slowing down
+    })();
   };
+  showMode(); if(!STUDENTS.length) edit(true);
 }
+
+GUIDES.names = {
+  what:'Your class list — the thing almost every other tool depends on.',
+  how:[
+    'Add names one per line (or paste them in comma-separated).',
+    'This same list feeds groups, seating, points, jobs, the queue and the name picker.',
+    'Edit it any time; every tool updates instantly.',
+    'Pick a student with <b>Shuffle</b> (a quick flicker of names) or the <b>Wheel</b>. With <b>No repeats</b> on, nobody comes up twice until everyone has had a turn.'
+  ],
+  tip:'Just testing? Two or three names is plenty to see how everything works.',
+  coach:'This list powers <b>groups, seating, points, jobs and the picker</b> — worth getting in first.'
+};

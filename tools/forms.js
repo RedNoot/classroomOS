@@ -378,3 +378,14 @@ function buildForms(body){
 
   render();
 }
+
+GUIDES.forms = {
+  what:'Ask the class something — on their devices, or with no devices at all.',
+  how:[
+    '<b>⚡ Quick poll</b> needs no internet and no devices: type a question, then tap the bars to count hands.',
+    '<b>Forms</b> build a proper questionnaire students open via a QR code (needs the Supabase setup in Settings).',
+    'Results come back live, and can be exported to CSV or pinned to the corkboard.'
+  ],
+  tip:'For a show of hands, Quick poll is almost always the right tool — it works offline and takes 10 seconds.',
+  coach:'For a fast show of hands, use <b>⚡ Quick poll</b> — no devices, no internet. Full forms need the QR setup.'
+};

@@ -1,57 +1,61 @@
 /* ============================================================
    APP: TIMER  (countdown + stopwatch)
    ============================================================ */
-function buildTimer(body){
-  body.innerHTML=`
-    <div class="center-col">
-      <div class="seg" data-mode>
-        <button data-m="count" class="on">Countdown</button>
-        <button data-m="watch">Stopwatch</button>
+function buildTimer(body, win){
+  body.innerHTML=`<div class="timer">
+      <div class="timer-main">
+        <div class="timer-face" data-face></div>
+        <button class="timer-time" data-disp title="Type a time"></button>
+        <input class="field timer-type" data-type inputmode="numeric" aria-label="Minutes, or minutes:seconds" hidden>
       </div>
-      <div class="big-num" data-disp>05:00</div>
-      <div class="row" style="justify-content:center" data-presets>
-        <button class="btn sm" data-add="60">+1m</button>
-        <button class="btn sm" data-add="300">+5m</button>
-        <button class="btn sm" data-add="600">+10m</button>
-        <button class="btn sm" data-set="0">Clear</button>
+      <div class="row timer-row">
+        <div class="seg timer-mode" data-mode><button data-m="count" class="on">Countdown</button><button data-m="watch">Stopwatch</button></div>
+        <span class="row timer-sets" data-presets>
+          <button class="btn" data-set="60">1<span> min</span></button><button class="btn" data-set="300">5<span> min</span></button><button class="btn" data-set="600">10<span> min</span></button>
+          <button class="btn" data-add="60" title="One more minute, even while it’s running">+1</button></span>
+        <span class="row timer-go"><button class="btn" data-reset>Reset</button><button class="btn primary" data-go>Start</button></span>
       </div>
-      <div class="row" style="justify-content:center">
-        <button class="btn primary" data-go>Start</button>
-        <button class="btn" data-reset>Reset</button>
-      </div>
-      <div class="row" style="justify-content:center" data-sndrow>${soundPickerHTML(toolSound('timer'),'When time\u2019s up')}</div>
     </div>`;
-  wireSoundPicker(body.querySelector('[data-sndrow]'), v=>setToolSound('timer',v));
-  let mode='count', total=300, remain=300, running=false, t0, raf, base=0;
-  const disp=body.querySelector('[data-disp]');
-  const goBtn=body.querySelector('[data-go]');
-  const presets=body.querySelector('[data-presets]');
-  const fmt=s=>{s=Math.max(0,Math.round(s));const m=Math.floor(s/60),ss=s%60;return `${String(m).padStart(2,'0')}:${String(ss).padStart(2,'0')}`};
-  function show(){ disp.textContent = mode==='count'?fmt(remain):fmt(base); }
-  function tick(){
-    if(!running)return;
-    const el=(performance.now()-t0)/1000;
-    if(mode==='count'){
-      remain=total-el;
-      if(remain<=0){remain=0;running=false;goBtn.textContent='Start';toast({emoji:'⏱️',title:'Time is up!',sound:toolSound('timer'),dismiss:false});show();return;}
-    }else{ base=el; }
-    show(); raf=requestAnimationFrame(tick);
+  const $=s=>body.querySelector(s), root=$('.timer'), disp=$('[data-disp]'), goBtn=$('[data-go]'), type=$('[data-type]');
+  // Times are kept as "when does it end" / "when did it start", so it stays right when the tab sleeps or the laptop is busy.
+  let mode='count', total=300, left=300, ran=0, mark=0, running=false, done=false, beat=0;
+  const now=()=>running?(Date.now()-mark)/1000:0;
+  const value=()=>mode==='count'?Math.max(0,left-now()):ran+now();
+  const fmt=s=>{ const h=Math.floor(s/3600), m=Math.floor(s/60)%60, p=n=>String(n).padStart(2,'0'); return (h?h+':':'')+p(m)+':'+p(Math.floor(s)%60); };
+  function show(){
+    const v=value();
+    disp.textContent = done?"Time's up":fmt(mode==='count'?Math.ceil(v-.05):v);
+    root.classList.toggle('done',done); root.classList.toggle('long',disp.textContent.length>5&&!done);
+    disp.disabled=running||mode==='watch';
+    root.style.setProperty('--p', mode==='count'?(total?v/total:0):(v%60)/60);
+    goBtn.textContent=running?'Pause':'Start'; goBtn.disabled=mode==='count'&&!running&&left<=0;
+    $('[data-presets]').hidden=mode==='watch';
   }
-  goBtn.onclick=()=>{
-    running=!running;
-    if(running){ goBtn.textContent='Pause'; t0=performance.now()-(mode==='count'?(total-remain):base)*1000; tick(); }
-    else { goBtn.textContent='Start'; cancelAnimationFrame(raf); }
-  };
-  body.querySelector('[data-reset]').onclick=()=>{running=false;goBtn.textContent='Start';cancelAnimationFrame(raf);
-    if(mode==='count'){remain=total;}else{base=0;} show();};
-  presets.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{total+=+b.dataset.add;remain=total;running=false;goBtn.textContent='Start';cancelAnimationFrame(raf);show();});
-  presets.querySelector('[data-set]').onclick=()=>{total=0;remain=0;show();};
-  body.querySelectorAll('[data-mode] button').forEach(b=>b.onclick=()=>{
-    body.querySelectorAll('[data-mode] button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
-    mode=b.dataset.m;running=false;goBtn.textContent='Start';cancelAnimationFrame(raf);
-    presets.style.display=mode==='count'?'flex':'none';
-    if(mode==='watch')base=0; else {remain=total;}
+  function tick(){
+    if(!body.isConnected) return stop();          // closed: no alarm later from a timer nobody can see
+    if(mode==='count'&&value()<=0){ stop(); left=0; done=true; toast({emoji:'⏱️',title:'Time is up!',sound:toolSound('timer'),dismiss:false}); }
     show();
+  }
+  function stop(){ if(running){ if(mode==='count') left=value(); else ran=value(); } running=false; clearInterval(beat); }
+  function set(s){ stop(); done=false; total=left=s; show(); }
+  goBtn.onclick=()=>{
+    if(running) stop(); else{ done=false; mark=Date.now(); running=true; beat=setInterval(tick,200); }
+    show();
+  };
+  $('[data-reset]').onclick=()=>{ stop(); done=false; left=total; ran=0; show(); };
+  body.querySelectorAll('[data-set]').forEach(b=>b.onclick=()=>set(+b.dataset.set));
+  $('[data-add]').onclick=()=>{ if(done){ set(60); return; } total+=60; left+=60; show(); };
+  body.querySelectorAll('[data-mode] button').forEach(b=>b.onclick=()=>{
+    stop(); done=false; left=total; ran=0; mode=b.dataset.m;
+    body.querySelectorAll('[data-mode] button').forEach(x=>x.classList.toggle('on',x===b)); show();
   });
+  // tap the time to type one: "7", or "2:30"
+  disp.onclick=()=>{ type.value=fmt(total).replace(/^0/,''); type.hidden=false; disp.hidden=true; type.select(); type.focus(); };
+  type.onblur=()=>{ type.hidden=true; disp.hidden=false;
+    const p=type.value.trim().split(':').map(Number), s=p.some(n=>!(n>=0))?0:p.length===3?p[0]*3600+p[1]*60+p[2]:p[0]*60+(p[1]||0);
+    if(s>0&&s!==total) set(Math.min(Math.round(s),86399)); };
+  type.onkeydown=e=>{ if(e.key==='Enter') type.blur(); if(e.key==='Escape'){ e.stopPropagation(); type.value=''; type.blur(); } };
+  // the sound lives in the window's menu (the three dots), so the face gets the room
+  win.moreMenu=()=>{ const d=document.createElement('div'); d.innerHTML=soundPickerHTML(toolSound('timer'),'When time’s up'); wireSoundPicker(d,v=>setToolSound('timer',v)); return d; };
   show();
 }

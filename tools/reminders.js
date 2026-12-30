@@ -121,3 +121,14 @@ function buildReminders(body){
   };
   render();
 }
+
+GUIDES.reminders = {
+  what:'Nudges that fire on the days you choose.',
+  how:[
+    'Write the reminder and pick a time.',
+    'Choose <b>which weekdays</b> it should fire on — library day, assembly, sport.',
+    'It pops up as a notification when the time comes.'
+  ],
+  tip:'Perfect for the recurring things you always forget: "send the sports notes home", "swap the readers".',
+  coach:'Set a time, then pick <b>which weekdays</b> it repeats on — not just a one-off alarm.'
+};

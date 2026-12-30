@@ -270,3 +270,15 @@ function openGridQR(board){
   ov.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>ov.remove());
   ov.addEventListener('mousedown',e=>{ if(e.target===ov)ov.remove(); });
 }
+
+GUIDES.grid = {
+  what:'Track who has finished what, live on the board.',
+  how:[
+    'Make a <b>board</b> for a task ("Fractions worksheet").',
+    'Give it <b>stages</b> — e.g. Not started → Working → Finished → Checked.',
+    'Drag students through the stages as they go. The whole class can see where everyone is at.',
+    'Add a quick <b>note</b> to a student with ✎ ("fix punctuation"). Click the note to tick it off when they\'ve done it.'
+  ],
+  tip:'Choose <b>Open another</b> from the three dots to run two boards side by side, then press <b>L</b> to tidy them up.',
+  coach:'Start by making a <b>board</b>, then give it stages. You drag students across the stages as they finish.'
+};

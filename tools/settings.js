@@ -1,97 +1,90 @@
 /* ============================================================
    APP: SETTINGS
+   A page of big cards, each opening one section. Every section is built once and then shown or hidden, so nothing typed is
+   lost on the way back. To add a setting: put a line in its section here, and its words in SETTING_CARDS so search finds it.
+   Open one from anywhere with openSettings('backup').
    ============================================================ */
-function buildSettings(body){
-  body.innerHTML=`
-    <div style="display:flex;flex-direction:column;gap:16px">
-      <div>
-        <div style="font-weight:900;margin-bottom:8px">Class list</div>
-        <textarea class="field" data-class placeholder="Paste your students — commas or one per line&#10;e.g. Ava, Ben, Chloe, Dev" style="min-height:90px"></textarea>
-        <div class="row" style="margin-top:6px">
-          <button class="btn primary sm" data-save-class>Save class list</button>
-          <button class="btn sm" data-edit-students>✎ Edit students</button>
-          <span class="hint" data-class-count></span>
-        </div>
-        <div class="hint" style="margin-top:4px">Shared by every tool — Name Picker, Groups, Points, Behaviour and the Task Grid all use this list.</div>
-      </div>
-      <div>
-        <div style="font-weight:900;margin-bottom:8px">Theme</div>
-        <div class="theme-grid" data-themes></div>
-      </div>
-      <div>
-        <div style="font-weight:900;margin-bottom:8px">Accent colour</div>
-        <div class="row">
-          <input type="color" data-accent value="#3a8dde" style="width:50px;height:38px;border:none;background:none;border-radius:10px">
-          <button class="btn sm" data-accent-reset>Use theme default</button>
-        </div>
-      </div>
-      <div>
-        <div style="font-weight:900;margin-bottom:8px">Reading &amp; accessibility</div>
-        <div class="tool-toggle"><span style="font-size:16px">🔤</span><span>Dyslexia-friendly font</span><button class="switch" data-dys></button></div>
-        <div class="hint" style="margin-top:6px">Switches the whole screen to a rounded, easier-to-track typeface with extra letter and line spacing. Uses OpenDyslexic if it's installed on this computer, otherwise a similar friendly fallback.</div>
-        <div class="row" style="margin-top:10px"><button class="btn sm" data-keys>⌨️ Keyboard shortcuts</button>
-          <span class="hint">Or press <kbd>?</kbd> any time.</span></div>
-      </div>
-      <div>
-        <div style="font-weight:900;margin-bottom:8px">Your data</div>
-        <div class="hint" data-storage-info></div>
-        <div style="font-weight:900;margin:14px 0 6px">Backup</div>
-        <div class="hint" data-bk-status></div>
-        <div class="row" style="margin-top:8px;flex-wrap:wrap">
-          <button class="btn sm" data-bk-folder></button>
-          <button class="btn sm" data-bk-now>💾 Back up now</button>
-          <button class="btn sm" data-bk-restore>📂 Restore from file…</button>
-        </div>
-        <div class="row" style="margin-top:14px"><button class="btn sm" data-rerun>🚀 Run setup again</button>
-          <button class="btn sm" data-demo>🎓 Sample classroom</button>
-          <button class="btn sm" data-bug>💬 Send feedback</button></div>
-        <div class="row ma-made" style="margin-top:12px"><a href="/privacy" target="_blank" rel="noopener">Privacy</a><a href="https://robmakes.app" target="_blank" rel="noopener" aria-label="Made by RedNut"><img src="./rednut-pill.svg" alt="made by rednut"></a></div>
-        <div class="hint" style="margin-top:10px">If something breaks, an anonymous crash report is sent automatically so it can be fixed (never includes student names).</div>
-        <div class="row" style="margin-top:8px" data-test-row>
-          <button class="btn sm ghost" data-test-hook>🧪 Send a test report</button>
-          <span class="hint" data-test-stat></span>
-        </div>
-        <div class="hint" style="margin-top:6px" data-demo-note>Loads a full example class to explore. Nothing is saved — exit any time and you'll be right back where you were.</div>
-      </div>
-      <div>
-        <div style="font-weight:900;margin-bottom:8px">Tools in the dock</div>
-        <div class="hint" style="margin:-4px 0 8px">Toggle tools on/off here. Drag the icons in the dock itself to reorder them.</div>
-        <div data-tools style="display:flex;flex-direction:column;gap:6px"></div>
-      </div>
-      <div>
-        <div style="font-weight:900;margin-bottom:8px">Daily schedule</div>
-        <div class="row" style="margin-bottom:8px">
-          <span class="muted">Rail side:</span>
-          <div class="seg" data-sched-side><button data-v="left">Left</button><button data-v="right">Right</button></div>
-          <button class="btn sm" data-edit-sched style="margin-left:auto">🗓️ Edit schedule</button>
-        </div>
-        <div class="row" style="margin-bottom:8px"><button class="btn sm" data-edit-subj>🎴 Subject cards…</button>
-          <span class="hint">Reusable subject cards you drag into sessions.</span></div>
-        <div class="hint">Set each weekday's sessions and times. The rail auto-highlights the current session.</div>
-      </div>
-      <div>
-        <div style="font-weight:900;margin-bottom:8px">Backend (sync across devices) <span data-fl-status>${liteBadge()}</span></div>
-        <div class="hint" style="margin-bottom:8px">Without this the app runs in <b>◐ Lite mode</b> — everything still works, but only on this device. Adding a backend turns on: <b>Forms & QR</b> responses, the <b>📲 task-grid iPad view</b>, and sharing a board between your laptop and a tablet. See PUBLISHING.md for the setup.</div>
-        <input class="field" data-sb-url placeholder="Supabase project URL (https://xxxx.supabase.co)" style="margin-bottom:6px">
-        <input class="field" data-sb-key placeholder="Supabase anon key" style="margin-bottom:6px">
-        <input class="field" data-form-page placeholder="Student form page URL (where form.html is hosted)" style="margin-bottom:6px">
-        <button class="btn primary sm" data-save-backend>Save backend</button>
-      </div>
-      <div>
-        <div style="font-weight:900;margin-bottom:8px">Share / transfer setup</div>
-        <div class="hint" style="margin-bottom:8px">Preload a screen, then send it to another teacher — schedule, reminders, class list and more travel in one code.</div>
-        <div class="row"><button class="btn sm" data-export>📤 Export setup</button><button class="btn sm" data-import>📥 Import setup</button></div>
-      </div>
-      <div>
-        <div style="font-weight:900;margin-bottom:8px">Data</div>
-        <button class="btn sm danger" data-wipe>Reset everything</button>
-        <div class="hint" style="margin-top:6px">Clears class list, points, reminders, themes — everything on this computer. If you’re signed in with My apps it signs you out, and what’s saved to your account stays there.</div>
-      </div>
-    </div>`;
+const SETTING_CARDS = {   // icon, the card's colour, words the search also knows
+  class: {name:'Class list', icon:'groups', c:'groups', wide:true, find:'students names edit paste add remove', sum:()=>STUDENTS.length?`${MyApps.inClass()&&!demoMode?MyApps.className()+', ':''}${STUDENTS.length} students`:'No names yet: start here'},
+  look:  {name:'Look', icon:'look', c:'names', wide:true, find:'theme colour color accent size bigger names daylight lorikeet dusk dark meadow sunset', sum:()=>`${(THEMES[SETTINGS.theme]||THEMES.daylight).name}, names ${(NAME_SIZES.find(n=>n[0]===SETTINGS.nameSize)||NAME_SIZES[0])[1].toLowerCase()}`},
+  tools: {name:'Tools', icon:'more', c:'points', find:'dock hide show turn off on order '+Object.values(APPS).map(a=>a.name).join(' '), sum:()=>{ const n=DEFAULT_ORDER.filter(toolOn).length; return n===DEFAULT_ORDER.length?`All ${n} showing`:`${n} of ${DEFAULT_ORDER.length} showing`; }},
+  day:   {name:'The day', icon:'schedule', c:'queue', find:'schedule timetable subject cards sessions rail list side left right bell times', sum:()=>{ const l=todayList(), a=activeIndex(l,hmNow()); return a>=0&&l[a]?`${l[a].label} now${l[a+1]?', '+l[a+1].label+' next':''}`:l.length?`${l.length} sessions today`:'No timetable yet'; }},
+  read:  {name:'Reading and motion', icon:'read', c:'noise', find:'accessibility dyslexia font calm animation keyboard shortcuts keys', sum:()=>[SETTINGS.dysFont&&'Dyslexia-friendly font',SETTINGS.calm&&'Calm screen'].filter(Boolean).join(', ')||'Font, calm screen, shortcuts'},
+  backup:{name:'Backup', icon:'backup', c:'timer', find:'data restore save folder storage where saved privacy', sum:()=>SETTINGS.bkMode==='folder'?'Every day, to your folder':SETTINGS.bkMode==='download'?'When you ask':'Not backed up yet'},
+  share: {name:'Share your setup', icon:'share', c:'slides', find:'transfer export import code copy another teacher computer', sum:()=>'Send it, or load one'},
+  help:  {name:'Help and about', icon:'help', c:'settle', find:'feedback sample classroom setup again privacy bug report crash guide', sum:()=>'Sample class, feedback, privacy'},
+  adv:   {name:'Advanced', icon:'wrench', c:'settings', find:'backend supabase sync reset wipe delete everything lite mode forms test report', sum:()=>'Backend, reset'},
+};
+function openSettings(sec){
+  openApp('settings');
+  const w=winsOf('settings')[0]; if(w&&w.showSection) w.showSection(sec||'');
+}
+function buildSettings(body, win){
+  const line=(label,note,control)=>`<div class="set-line"><span>${label}${note?`<small>${note}</small>`:''}</span>${control||''}</div>`;
+  const PANES={
+    class:`<textarea class="field" data-class placeholder="Paste your students: commas, or one on each line&#10;Ava, Ben, Chloe, Dev" aria-label="Class list"></textarea>
+      <div class="row"><button class="btn primary" data-save-class>Save class list</button>
+        <button class="btn" data-edit-students>${I('pencil')}Edit students</button><b data-class-count></b></div>
+      <p class="hint">Every tool uses this one list: Name picker, Groups, Points, Seating, Jobs and the rest.</p>`,
+    look:`<div class="set-pals" data-themes></div>
+      ${line('Size of names','Every list of students changes straight away',`<div class="seg" data-name-size>${NAME_SIZES.map(([v,l])=>`<button data-v="${v}">${l}</button>`).join('')}</div>`)}
+      <div class="set-names" aria-hidden="true">${(STUDENTS.length?STUDENTS:['Ava','Ben','Chloe','Dev','Ella','Finn']).slice(0,6).map(n=>`<span>${esc(n)}</span>`).join('')}</div>
+      ${line('Accent colour','The session that’s on now, and main buttons outside the tools',`<div class="row"><input type="color" data-accent value="#ffd83d" aria-label="Accent colour"><button class="btn sm" data-accent-reset>Use the theme’s</button></div>`)}`,
+    tools:`<p class="hint">Turn off the ones you never use. To change the order, drag the pictures in the bar at the bottom.</p><div class="set-tools" data-tools></div>`,
+    day:`${line('Your timetable','Each weekday’s sessions and times. The one you’re in lights up by itself',`<button class="btn primary" data-edit-sched>Edit schedule</button>`)}
+      ${line('Subject cards','Cards you make once and drag onto a session',`<button class="btn" data-edit-subj>${I('cards')}Subject cards</button>`)}
+      ${line('Show the day down the side','Or press S. On an iPad or phone it waits behind the clock',`<button class="switch" data-sched-on aria-label="Show the day down the side"></button>`)}
+      ${line('Which side','',`<div class="seg" data-sched-side><button data-v="left">Left</button><button data-v="right">Right</button></div>`)}`,
+    read:`${line('Dyslexia-friendly font','The whole screen changes to OpenDyslexic, with more space between letters and lines',`<button class="switch" data-dys aria-label="Dyslexia-friendly font"></button>`)}
+      ${line('Calm screen','No confetti, and nothing slides or shakes',`<button class="switch" data-calm-set aria-label="Calm screen"></button>`)}
+      ${line('Keyboard shortcuts','Or press <kbd>?</kbd> any time',`<button class="btn" data-keys>See them all</button>`)}`,
+    backup:`<div class="set-box" data-bk-status></div>
+      <div class="row"><button class="btn primary" data-bk-folder></button><button class="btn" data-bk-now>${I('backup')}Back up now</button><button class="btn" data-bk-restore>Restore from file…</button></div>
+      <h4>Where it’s saved</h4><div data-storage-info></div>`,
+    share:`<p>Set up one screen, then send it to another teacher or computer. The schedule, reminders, class list and more travel in one code.</p>
+      <div class="row"><button class="btn primary" data-export>${I('share')}Export setup</button><button class="btn" data-import>Import setup</button></div>`,
+    help:`${line('Sample classroom','<span data-demo-note>A full pretend class to explore. Nothing is saved, and your own setup comes back when you leave</span>',`<button class="btn primary" data-demo>Open it</button>`)}
+      ${line('Run setup again','The questions from the first time you opened this',`<button class="btn" data-rerun>Run setup</button>`)}
+      ${line('Tell us something','A problem, or an idea',`<button class="btn" data-bug>Send feedback</button>`)}
+      <p class="hint">If something breaks, an anonymous crash report is sent automatically so it can be fixed. It never includes student names.</p>
+      <div class="row ma-made"><a href="/privacy" target="_blank" rel="noopener">Privacy</a><a href="https://robmakes.app" target="_blank" rel="noopener" aria-label="Made by RedNut"><img src="./rednut-pill.svg" alt="made by rednut"></a></div>`,
+    adv:`<h4>Backend <span data-fl-status>${liteBadge()}</span></h4>
+      <p class="hint">Without this, everything still works, but only on this device. A backend turns on answers for <b>Forms &amp; QR</b>, the <b>iPad view</b> of the Task grid, and sharing a board between a laptop and a tablet. PUBLISHING.md has the steps.</p>
+      <input class="field" data-sb-url placeholder="Supabase project URL (https://xxxx.supabase.co)" aria-label="Supabase project URL">
+      <input class="field" data-sb-key placeholder="Supabase anon key" aria-label="Supabase anon key">
+      <input class="field" data-form-page placeholder="Student form page URL (where form.html is hosted)" aria-label="Student form page URL">
+      <div class="row"><button class="btn primary" data-save-backend>Save backend</button></div>
+      <div data-test-row>${line('Test the crash reports','<span data-test-stat>Sends one pretend problem</span>',`<button class="btn" data-test-hook>Send a test report</button>`)}</div>
+      ${line('Reset everything','Clears the class list, points, reminders, colours and everything else on this computer. If you’re signed in with My apps it signs you out, and what’s saved to your account stays there',`<button class="btn danger" data-wipe>Reset everything</button>`)}`,
+  };
+  body.innerHTML=`<div class="set">
+    <div class="set-home"><input class="field" type="search" placeholder="Find a setting" aria-label="Find a setting" data-find>
+      <div class="set-cards"></div></div>
+    ${Object.entries(PANES).map(([k,html])=>`<section class="set-sec" data-sec="${k}" style="--c:var(--${SETTING_CARDS[k].c})" hidden>
+      <div class="set-back"><button class="btn" data-back>${I('back')}All settings</button><h3>${SETTING_CARDS[k].name}</h3></div><div class="set-pane">${html}</div></section>`).join('')}</div>`;
+  const home=body.querySelector('.set-home'), cards=body.querySelector('.set-cards'), find=body.querySelector('[data-find]');
+  function drawCards(){
+    const q=find.value.trim().toLowerCase();
+    const hits=Object.entries(SETTING_CARDS).filter(([,c])=>!q||(c.name+' '+c.find+' '+c.sum()).toLowerCase().includes(q));
+    cards.classList.toggle('few',!!q);
+    cards.innerHTML=hits.map(([k,c])=>`<button class="set-card${c.wide&&!q?' wide':''}" data-card="${k}" style="--c:var(--${c.c})">${I(c.icon)}<b>${c.name}</b><small>${esc(c.sum())}</small></button>`).join('')
+      ||`<p>Nothing called “${esc(find.value.trim())}”. Try “timetable” or “backup”.</p>`;
+    cards.querySelectorAll('[data-card]').forEach(b=>b.onclick=()=>show(b.dataset.card));
+  }
+  function show(sec){
+    if(!PANES[sec]) sec='';
+    win.dataset.sec=sec;   // so a redraw (a class change, say) comes back to the same place
+    body.querySelectorAll('.set-sec').forEach(x=>x.hidden=x.dataset.sec!==sec);
+    home.hidden=!!sec; if(!sec) drawCards();
+  }
+  win.showSection=show; find.oninput=drawCards;
+  body.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>show(''));
   // schedule
   const setSchedSide=v=>body.querySelectorAll('[data-sched-side] button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
   setSchedSide(SCHEDULE.side||'left');
-  body.querySelectorAll('[data-sched-side] button').forEach(b=>b.onclick=()=>{ SCHEDULE.side=b.dataset.v; Store.set('schedule',SCHEDULE); setSchedSide(b.dataset.v); renderSchedule(); });
+  body.querySelectorAll('[data-sched-side] button').forEach(b=>b.onclick=()=>{ SCHEDULE.side=b.dataset.v; Store.set('schedule',SCHEDULE); setSchedSide(b.dataset.v); renderSchedule(); refitMaxed(); });
+  const flip=(sel,on,set)=>{ const b=body.querySelector(sel), paint=v=>{ b.classList.toggle('on',v); b.setAttribute('role','switch'); b.setAttribute('aria-checked',v); }; paint(!!on); b.onclick=()=>{ const v=!b.classList.contains('on'); paint(v); set(v); }; };
+  flip('[data-sched-on]', schedEnabled&&(schedLevel!=='hidden'||schedLocked), v=>{ schedEnabled=v; SETTINGS.schedEnabled=v; saveSettings(); if(v) setRail(true); else{ renderSchedule(); refitMaxed(); } renderDock(); });
   body.querySelector('[data-edit-sched]').onclick=()=>openScheduleEditor();
   body.querySelector('[data-edit-subj]').onclick=()=>openSubjectsEditor();
   body.querySelector('[data-export]').onclick=openExportSetup;
@@ -106,7 +99,7 @@ function buildSettings(body){
     SETTINGS.sbUrl=sbUrl.value.trim(); SETTINGS.sbKey=sbKey.value.trim(); SETTINGS.formPage=formPage.value.trim();
     // refresh every tool whose lite/connected state just changed
     saveSettings(); flStat(); refreshOpen(['forms','grid']);
-    body.querySelector('[data-save-backend]').textContent='Saved ✓';
+    body.querySelector('[data-save-backend]').textContent='Saved';
     setTimeout(()=>{ const b=body.querySelector('[data-save-backend]'); if(b)b.textContent='Save backend'; },1500);
   };
   // themes
@@ -120,7 +113,7 @@ function buildSettings(body){
   }
   body.querySelector('[data-save-class]').onclick=()=>{
     STUDENTS=parseCSV(cl.value); Store.set('students',STUDENTS);
-    clc.textContent=`${STUDENTS.length} students saved ✓`;
+    clc.textContent=`Saved: ${STUDENTS.length} students`;
     refreshOpen(['names','groups','queue','points','behavior','grid','seating']);
   };
   body.querySelector('[data-edit-students]').onclick=()=>{
@@ -128,35 +121,37 @@ function buildSettings(body){
       refreshOpen(['names','groups','queue','points','behavior','grid','seating']); });
   };
   Object.entries(THEMES).forEach(([key,t])=>{
-    const tile=document.createElement('div');tile.className='theme-tile'+(SETTINGS.theme===key?' on':'');
-    tile.innerHTML=`<span>${t.name}</span><div class="swatches">${t.sw.map(c=>`<span class="swatch" style="background:${c}"></span>`).join('')}</div>`;
-    tile.onclick=()=>{SETTINGS.theme=key;applyTheme();saveSettings();
-      tg.querySelectorAll('.theme-tile').forEach(x=>x.classList.remove('on'));tile.classList.add('on');};
-    tg.appendChild(tile);
+    const now=THEMES[SETTINGS.theme]?SETTINGS.theme:'daylight';
+    const b=document.createElement('button'); b.className='set-pal'; b.dataset.themeKey=key; b.setAttribute('aria-pressed',now===key);
+    b.innerHTML=`<span class="pv" data-theme="${key}">${['timer','names','queue','groups','noise'].map((c,i)=>`<i style="background:var(--${c});height:${[45,72,56,82,38][i]}%"></i>`).join('')}</span><b>${t.name}<small>${t.note}</small></b>`;
+    b.onclick=()=>{ SETTINGS.theme=key; applyTheme(); saveSettings(); tg.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b)); };
+    tg.appendChild(b);
   });
+  // size of names
+  const sizes=body.querySelectorAll('[data-name-size] button'), paintSize=()=>sizes.forEach(b=>b.classList.toggle('on',+b.dataset.v===(SETTINGS.nameSize||1)));
+  sizes.forEach(b=>b.onclick=()=>{ SETTINGS.nameSize=+b.dataset.v; saveSettings(); applyTheme(); paintSize(); }); paintSize();
   // accent
   const ac=body.querySelector('[data-accent]');
   if(SETTINGS.accent)ac.value=SETTINGS.accent;
   ac.oninput=()=>{SETTINGS.accent=ac.value;applyTheme();saveSettings();};
   body.querySelector('[data-accent-reset]').onclick=()=>{SETTINGS.accent=null;applyTheme();saveSettings();};
   // dyslexia-friendly font
-  const dys=body.querySelector('[data-dys]');
-  dys.classList.toggle('on', !!SETTINGS.dysFont);
-  dys.onclick=()=>{ SETTINGS.dysFont=!SETTINGS.dysFont; dys.classList.toggle('on', !!SETTINGS.dysFont); applyTheme(); saveSettings(); };
+  flip('[data-dys]', SETTINGS.dysFont, v=>{ SETTINGS.dysFont=v; applyTheme(); saveSettings(); });
+  flip('[data-calm-set]', SETTINGS.calm, v=>{ SETTINGS.calm=v; applyTheme(); saveSettings(); });
   body.querySelector('[data-keys]').onclick=()=>shortcutsHelp();
   // where the data actually lives — teachers need to know this, and to back it up
   const si=body.querySelector('[data-storage-info]');
   if(si){
     const kind=storageKind();
     let html = kind==='memory'
-      ? '⚠️ <b>Nothing is being saved.</b> Your browser is blocking storage (private/incognito mode, or storage disabled). Anything you set up will be lost when you close this tab. Try a normal window, or export your setup before you finish.'
+      ? '<b>Nothing is being saved.</b> Your browser is blocking storage (private/incognito mode, or storage disabled). Anything you set up will be lost when you close this tab. Try a normal window, or export your setup before you finish.'
       : (kind==='local'
         ? MyApps.signedIn() ? 'You’re signed in with <b>My apps</b>. Points, seating, jobs, task boards, your timetable and the look of things are saved to your account, so they’re on your other computers too. <b>Behaviour notes, reminders, the cork board and sticky notes stay on this computer.</b> <a href="/privacy" target="_blank" rel="noopener">Privacy</a>'
         : 'Saved in <b>this browser, on this computer only</b> — never uploaded, no account needed. It stays until you clear your browsing data. Different computer or browser = a fresh copy, so <b>export your setup</b> to move or back it up.'
         : 'Running in the preview sandbox. Download the file and open it in a browser for saving that lasts.');
     const {issues}=capsSummary();
     if(IS_FILE){
-      html += '<div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--line)">📂 Opened as a <b>file on this computer</b>. '
+      html += '<div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--line)">Opened as a <b>file on this computer</b>. '
         + (issues.length ? 'Your browser is blocking: <b>'+esc(issues.join(', '))+'</b>. ' : '')
         + 'Hosting it at a web address unlocks these.</div>';
     }
@@ -175,21 +170,22 @@ function buildSettings(body){
       if(h<1) return 'just now'; if(h<24) return h+' hour'+(h===1?'':'s')+' ago';
       const d=Math.floor(h/24); return d+' day'+(d===1?'':'s')+' ago'; })() : null;
     if(SETTINGS.bkMode==='folder'){
-      bkStat.innerHTML='✅ Backing up <b>automatically once a day</b> to your chosen folder.'
+      bkStat.innerHTML='Backing up <b>automatically once a day</b> to your chosen folder.'
         + (ago?` Last backup: <b>${ago}</b>.`:'')
         + '<br>If you picked a OneDrive or Drive folder, your setup also follows you between computers.';
     } else if(SETTINGS.bkMode==='download'){
-      bkStat.innerHTML='📁 Manual backups to your <b>Downloads</b> folder.'
+      bkStat.innerHTML='Manual backups to your <b>Downloads</b> folder.'
         + (ago?` Last backup: <b>${ago}</b>.`:' <b>No backup yet.</b>')
         + (FSA_OK?'<br>Tip: choose a folder below for hands-off daily backups.':'');
     } else {
-      bkStat.innerHTML='⚠️ <b>No backups.</b> If you clear your browsing data, your class list, schedule and seating would be <b>gone for good</b>.'
+      bkStat.innerHTML='<b>No backups yet.</b> If you clear your browsing data, your class list, schedule and seating would be <b>gone for good</b>.'
         + (FSA_OK?' Choose a backup folder to fix this in one click.':' Save a backup file to protect your setup.');
     }
     if(bkFolder){
       bkFolder.style.display = FSA_OK ? '' : 'none';
-      bkFolder.textContent = SETTINGS.bkMode==='folder' ? '📂 Change backup folder' : '📂 Choose backup folder';
+      bkFolder.textContent = SETTINGS.bkMode==='folder' ? 'Change backup folder' : 'Choose backup folder';
     }
+    bkStat.classList.toggle('bad',!SETTINGS.bkMode||SETTINGS.bkMode==='none');
     if(bkNow) bkNow.style.display = (SETTINGS.bkMode==='folder') ? 'none' : '';
   }
   if(bkFolder) bkFolder.onclick=async()=>{
@@ -215,8 +211,8 @@ function buildSettings(body){
       message:'Test report from Settings — if you can read this, reporting works.',
       context:{ where:'Settings' },
     }));
-    tStat.innerHTML = ok ? '✅ Sent — check your Discord channel.'
-                         : '❌ Failed. The webhook may be wrong, deleted, or you\'re offline.';
+    tStat.innerHTML = ok ? 'Sent. Check your Discord channel.'
+                         : 'That didn’t send. The webhook may be wrong, deleted, or you\'re offline.';
     tBtn.disabled=false;
   };
   paintBackup();
@@ -230,18 +226,16 @@ function buildSettings(body){
     if(confirm(msg)) startDemo();
   };
   const dn=body.querySelector('[data-demo-note]');
-  if(dn && demoMode) dn.innerHTML='🎓 <b>You\'re in the sample classroom.</b> Nothing here is saved — exit to return to your own setup.';
-  if(dm && demoMode) dm.textContent='↩ Exit sample';
+  if(dn && demoMode) dn.innerHTML='<b>You\'re in it now.</b> Nothing here is saved. Leave to go back to your own setup';
+  if(dm && demoMode) dm.textContent='Exit sample';
   // tools
   const tt=body.querySelector('[data-tools]');
-  fullOrder().forEach(id=>{
-    const on=SETTINGS.enabled[id]!==false;
-    const row=document.createElement('div');row.className='tool-toggle';
-    row.innerHTML=`<span style="font-size:18px">${APPS[id].emoji}</span><span>${APPS[id].name}</span>
-      <button class="switch ${on?'on':''}"></button>`;
+  DEFAULT_ORDER.forEach(id=>{
+    const on=toolOn(id), row=document.createElement('label'); row.className='set-tool'; row.dataset.tool=id;
+    row.innerHTML=`${tile(id)}<span>${esc(APPS[id].name)}</span><button class="switch ${on?'on':''}" role="switch" aria-checked="${on}" aria-label="${esc(APPS[id].name)}"></button>`;
     row.querySelector('.switch').onclick=function(){
       const nowOn=!this.classList.contains('on');
-      this.classList.toggle('on',nowOn);
+      this.classList.toggle('on',nowOn); this.setAttribute('aria-checked',nowOn);
       SETTINGS.enabled[id]=nowOn;saveSettings();renderDock();
     };
     tt.appendChild(row);
@@ -255,4 +249,5 @@ function buildSettings(body){
     await MyApps.wipe();
     location.reload();
   };
+  show(win.dataset.sec||'');
 }
