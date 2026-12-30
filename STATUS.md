@@ -5,11 +5,11 @@
 **Not checked yet on the live site:** a real sign-in since the new look, and a form scanned with a real iPad camera.
 **Checked by Rob 2026-12-28:** real Google sign-in and a real iPad.
 
-## Built 2026-12-30, NOT live yet
+## LIVE 2026-12-31 as 89-0c419bc
 - **Noise meter:** the microphone goes off when the window is put away or covered (another tool on a phone, slides full screen). Press Start to listen again; the count stays. If only the browser tab is hidden, the meter pauses but the microphone stays on.
 - **Scoreboard:** team names are sized by their real width, so "Wombats" isn't cut to "Womb...".
 - **Front page:** pictures and film retaken in the new look (made in D:\robmakes-site, `front/sync.mjs classroomos`). Task grid's picture moved to `tools/`, because sync clears anything it doesn't know from `front/`.
-- Normal deploy, no database migration.
+- Live as Cloudflare version b9c5a20e-2f9d-44be-944f-f7cb01dbc6d8. Way back: `npx wrangler rollback f27b73e2-ccc8-4a9d-9fa3-676990662342` (87-1b9bef4). No database migration. Checked live: front page on three sizes, and the microphone going off when Noise is minimised.
 - **Tests:** everything passes, but not in one go. In the full run (PC busy with another program) "no classes yet" failed (the class picker never opened) and the Forms server didn't start. Both passed when run again. A failed browser test now also prints requests that failed or were slow, so the next "no classes yet" failure should show why.
 
 ## Overhaul (LIVE 2026-12-30)
