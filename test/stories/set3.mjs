@@ -25,7 +25,7 @@ export default ({ computer, until, assert, NAMES, pair, mkClass, acctTeacher }) 
     await until('a class', async () => (await pc.students()).length > 0); if(!(await pc.chip()).includes('Blue Gum')) await pc.pick('Blue Gum'); return pc;
   };
 
-  return {
+  const stories = {
     async 'Task grid, signed in: taps, notes and undo are saved, and each class keeps its own'(){
       const pc = await signedIn('grid3'), p = pc.page; await open(p, 'grid');
       const words = n => card(p, n).locator('.tc-s').textContent();
@@ -122,4 +122,7 @@ export default ({ computer, until, assert, NAMES, pair, mkClass, acctTeacher }) 
       assert.deepEqual(bad, []);
     },
   };
+  // every story in the suite starts at once: these take turns, two at a time, so a busy computer isn't swamped
+  const lines = [Promise.resolve(), Promise.resolve()]; let i = 0;
+  return Object.fromEntries(Object.entries(stories).map(([name, fn]) => [name, () => { const n = i++ % 2, run = lines[n].then(fn); lines[n] = run.catch(() => {}); return run; }]));
 };
