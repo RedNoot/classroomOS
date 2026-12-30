@@ -30,9 +30,14 @@ export default ({ computer, assert, until, pair, mkClass, acctTeacher }) => ({
     await p.click('[data-stop]'); assert.equal(await live(p), 0, 'Stop');
     await p.click('[data-start]'); await until('listening', async () => await live(p) === 1); await p.evaluate(() => refreshOpen(['noise'])); await until('drawn again', async () => await live(p) === 0);
     assert.equal(await p.textContent('.noise [data-count]'), '1', 'the count is kept');
+    // put away: off, it says so, and it stays off when it comes back until Start
+    await p.click('[data-start]'); await until('listening once more', async () => await live(p) === 1); await p.evaluate(() => hideWin(document.querySelector('.win[data-app=noise]'))); await until('put away', async () => await live(p) === 0);
+    await p.evaluate(() => showWin(document.querySelector('.win[data-app=noise]'))); await wait(p, 300); assert.equal(await live(p), 0, 'still off when it comes back'); assert.match(await p.textContent('.noise [data-lbl]'), /went off while this was put away/); assert.ok(await p.isVisible('.noise [data-start]')); assert.equal(await p.textContent('.noise [data-count]'), '1');
+    const size = p.viewportSize(); await p.setViewportSize({ width:390, height:844 }); await p.click('.noise [data-start]'); await until('listening on a phone', async () => await live(p) === 1); await p.evaluate(() => openApp('timer')); await until('another tool covers it on a phone', async () => await live(p) === 0);
+    await p.evaluate(() => { document.querySelector('.win[data-app=timer] .close').click(); showWin(document.querySelector('.win[data-app=noise]')); }); await p.setViewportSize(size); await wait(p, 300);
     await p.click('[data-start]'); await until('listening again', async () => await live(p) === 1); await shut(p); await until('closed', async () => await live(p) === 0);
     await open(p, 'noise'); await p.evaluate(() => { window.HOLD = new Promise(r => window.LETGO = r); }); await p.click('[data-start]'); await shut(p); await p.evaluate(() => LETGO());
-    await until('the browser said yes after the window closed', async () => await p.evaluate(() => TRACKS.length) === 4); await until('and it was handed straight back', async () => await live(p) === 0);
+    await until('the browser said yes after the window closed', async () => await p.evaluate(() => TRACKS.length) === 6); await until('and it was handed straight back', async () => await live(p) === 0);
     await pc.done();
   },
   async 'Slides show behind the tools, clear of the day list and shelf'(){
@@ -84,6 +89,15 @@ export default ({ computer, assert, until, pair, mkClass, acctTeacher }) => ({
     assert.deepEqual(split, [], 'no word is split over two lines');
     a = await p.evaluate(() => ({ ...JOBASSIGN })); await p.evaluate(() => { document.querySelector('.jobs [data-clear]').click(); }); assert.equal(await p.evaluate(() => Object.keys(JOBASSIGN).length), 0);
     await p.evaluate(() => { document.querySelector('.jobs [data-clear]').click(); }); assert.deepEqual(await p.evaluate(() => ({ ...JOBASSIGN })), a, 'put back'); await pc.done();
+  },
+  async 'Scoreboard shows the whole team name'(){
+    const pc = await computer(null, { typed:{ students } }), p = pc.page; await pc.open(); await p.evaluate(() => document.fonts.ready.then(() => 1)); await open(p, 'scoreboard');
+    for(const name of ['Wombats', 'WOMBATS', 'Kookaburras', 'Mmmwww', 'Red', 'Illilli']) for(const [w, h] of [[440, 440], [560, 560], [625, 540], [900, 640]]){
+      await p.locator('.sb-name').first().fill(name); await p.evaluate(([w, h]) => { Object.assign(document.querySelector('.win[data-app=scoreboard]').style, { left:'10px', top:'10px', width:w + 'px', height:h + 'px' }); }, [w, h]); await wait(p, 60);
+      const [need, has, px] = await p.locator('.sb-name').first().evaluate(e => { const c = document.createElement('canvas').getContext('2d'), s = getComputedStyle(e); c.font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`; return [c.measureText(e.value).width, e.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight), parseFloat(s.fontSize)]; });
+      assert.ok(need <= has + 1, `${name} at ${w}x${h}: needs ${need.toFixed()} and has ${has.toFixed()}`); assert.ok(px >= 22);
+    }
+    await pc.done();
   },
   async 'Scoreboard, Dice and Spinner'(){
     const pc = await computer(null, { typed:{ students } }), p = pc.page; await pc.open(); await open(p, 'scoreboard');

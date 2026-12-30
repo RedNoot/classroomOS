@@ -12,7 +12,6 @@ fs.rmSync(out, { recursive:true, force:true }); fs.mkdirSync(out, { recursive:tr
 for(const f of ['class-data.js', 'my-apps.js', 'my-apps.css', 'front.css', 'theme.css', 'look.js', 'base.css', 'qrcode.js', 'icon.svg']) fs.copyFileSync(at(f), path.join(out, f));
 for(const d of ['tools', 'fonts']) fs.cpSync(at(d), path.join(out, d), { recursive:true, filter:f => !f.endsWith('.txt') });
 
-fs.mkdirSync(path.join(out, 'front')); fs.copyFileSync(at('front/tg-teacher.jpg'), path.join(out, 'front/tg-teacher.jpg'));   // Task grid's picture
 /* Nobody can scan this copy's code, so tapping it opens the real student page (answer.js) over the top, answering the pretend class. */
 const once = (s, pairs, f) => pairs.reduce((s, [a, b]) => { if(s.split(a).length !== 2) throw new Error(`${f}: expected one "${a}"`); return s.replace(a, () => b); }, s);
 fs.writeFileSync(path.join(out, 'tools/forms.js'), once(fs.readFileSync(at('tools/forms.js'), 'utf8'), [['This is the sample class, so the code doesn’t open anything.', 'Tap the code to see what a student sees.']], 'forms.js'));

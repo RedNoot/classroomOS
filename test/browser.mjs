@@ -9,6 +9,9 @@ let nth = 0; const acctTeacher = (pair, email, name) => teacher(pair, process.en
 
 const own = ports({ port:8845, accountsPort:8846 }), pair = await startPair(own), run = Date.now().toString(36), t0 = Date.now();
 const browser = await chromium.launch(), shots = process.env.SHOTS; if(shots) mkdirSync(shots, { recursive:true });
+/* Requests to the app's own server that failed or took over 5 seconds, printed after a failure (any story's: they run four at a time). */
+const slips = [], watch = page => { const at = () => new Date().toISOString().slice(14, 23), own = r => r.url().includes('/api/') && r.url().split('/api/')[1].split('?')[0];
+  page.on('requestfailed', r => own(r) && slips.push(`${at()} ${own(r)} ${r.failure()?.errorText}`)); page.on('requestfinished', async r => { if(!own(r)) return; const ms = r.timing().responseEnd, s = (await r.response().catch(() => null))?.status(); if(s >= 500 || ms > 5000) slips.push(`${at()} ${own(r)} ${s} ${Math.round(ms)} ms`); }); };
 const NAMES = ['Ava T', 'Ava S', 'Ben K', 'Chloe M', 'Dev P'], OS = pair.os.base;
 const until = async (what, fn, ms = 30e3) => { const end = Date.now() + ms; let last; for(;;){ try{ last = await fn(); if(last) return last; }catch(e){ last = e.message; } if(Date.now() > end) throw new Error('Never happened: ' + what + ' (' + JSON.stringify(last) + ')'); await new Promise(r => setTimeout(r, 120)); } };
 
@@ -26,7 +29,7 @@ async function computer(a, { typed, view = { width:1280, height:800 }, sw = 'blo
   // every single write of class data is watched, not just what is there at the end: a student's name must never be in one
   await cx.exposeFunction('__slip', t => errors.push('a name was saved: ' + t));
   await cx.addInitScript(() => { const set = Storage.prototype.setItem; Storage.prototype.setItem = function(k, v){ const m = /^cos_@.*:(points|seating|jobassign|grid|behavior)$/.test(k) && String(v).match(/.{0,40}["\\0](Ava|Ben|Chloe|Dev|Zed)( \w+)?["\\].{0,40}/); if(m) globalThis.__slip(k.split(':').pop() + ' ' + m[0]); return set.call(this, k, v); }; });
-  const page = await cx.newPage();
+  const page = await cx.newPage(); watch(page);
   page.on('request', r => { if(r.url().startsWith(OS + '/api/')) apis.push(r.url().slice(OS.length)); });
   page.on('pageerror', e => errors.push(e.message)); page.on('dialog', d => d.accept());
   const pc = { cx, page, apis, errors,
@@ -316,7 +319,7 @@ const stories = {
 for(const f of readdirSync(new URL('./stories/', import.meta.url)).filter(f => f.endsWith('.mjs'))) Object.assign(stories, (await import('./stories/' + f)).default({ computer, until, assert, NAMES, pair, mkClass, client, acctTeacher }));
 let bad = 0;
 /* After a failure: what was on each screen still open, so a fault that only happens when the computer is busy can be explained. */
-const screens = async () => { for(const cx of browser.contexts()) for(const p of cx.pages()) console.log('      open: ' + await Promise.race([p.evaluate(() => [location.pathname, 'note: ' + (document.querySelector('#ma-note')?.innerText || '-'), 'menu: ' + (document.querySelector('#cls-chip')?.innerText || '-'), 'dialog: ' + (document.querySelector('.modal')?.innerText.slice(0, 80) || '-')].join(' | ').replace(/\s+/g, ' ')), new Promise(r => setTimeout(r, 2000, 'no answer'))]).catch(x => x.message.split('\n')[0])); };
+const screens = async () => { for(const x of slips.splice(0)) console.log('      request: ' + x); for(const cx of browser.contexts()) for(const p of cx.pages()) console.log('      open: ' + await Promise.race([p.evaluate(() => [location.pathname, 'note: ' + (document.querySelector('#ma-note')?.innerText || '-'), 'menu: ' + (document.querySelector('#cls-chip')?.innerText || '-'), 'dialog: ' + (document.querySelector('.modal')?.innerText.slice(0, 80) || '-')].join(' | ').replace(/\s+/g, ' ')), new Promise(r => setTimeout(r, 2000, 'no answer'))]).catch(x => x.message.split('\n')[0])); };
 try{
   const todo = Array.from({ length:+process.env.REPEAT || 1 }, () => Object.entries(stories).filter(([n]) => !process.env.ONLY || n.includes(process.env.ONLY))).flat();   // four at a time: all at once, pages time out
   await Promise.all(Array.from({ length:4 }, async () => { for(let s; s = todo.shift();){ const [name, fn] = s;

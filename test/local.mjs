@@ -21,7 +21,7 @@ async function startOs(port, vars){
   let log = '';
   proc.stdout.on('data', d => { log += d; }); proc.stderr.on('data', d => { log += d; });
   const base = `http://localhost:${port}`;
-  for(let i = 0; i < 160; i++){
+  for(let i = 0; i < 160 && !log.includes('runtime failed to start'); i++){
     try{ if((await fetch(base + '/api/config')).ok) return { base, stop:() => stop(proc), log:() => log }; }catch(e){ /* not yet */ }
     await new Promise(r => setTimeout(r, 500));
   }
@@ -38,8 +38,10 @@ export async function startPair({ port, accountsPort }){
   const dev = await import(pathToFileURL(`${ACCOUNTS_DIR}/test/devserver.mjs`).href);
   const secret = 'cos-test-' + Math.random().toString(36).slice(2);
   if(!process.env.NO_BUILD) build('0-test');
-  const [acc, os] = await Promise.all([dev.startDevServer(accountsPort),
+  const up = await Promise.allSettled([dev.startDevServer(accountsPort),
     startOs(port, { DEV_TESTS:'1', ACCOUNTS_BASE:`http://localhost:${accountsPort}`, ACCOUNTS_SECRET:secret })]);
+  const down = up.find(x => x.status === 'rejected'); if(down){ for(const x of up) x.value?.stop(); throw down.reason; }   // never leave the other half running
+  const [acc, os] = up.map(x => x.value);
   const stopAll = () => { os.stop(); acc.stop(); };
   for(const a of [
     { id:'classroomos', name:'Classroom OS', uses_pictures:false, students_sign_in:false, secret, return_urls:[`${os.base}/api/accounts/return`], play_urls:[] },

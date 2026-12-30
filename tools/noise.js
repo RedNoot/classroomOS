@@ -72,6 +72,7 @@ function buildNoise(body, win){
     const tick=()=>{
       if(!stream) return;
       if(!root.isConnected) return off();
+      if(!root.getClientRects().length) return off('The microphone went off while this was put away. Press Start to listen again.');   // out of sight, it never listens
       analyser.getByteTimeDomainData(buf);
       let sum=0; for(let i=0;i<buf.length;i++){ const v=(buf[i]-128)/128; sum+=v*v; }
       smoothed=smoothed*0.82+Math.min(100,Math.sqrt(sum/buf.length)*400)*0.18;
@@ -93,5 +94,5 @@ GUIDES.noise = {
     '<b>Slide the line</b> on the meter to set the limit. Normal working noise should sit just under it.',
     'Over the line, the wombat wakes, it dings once and the count goes up by one.'
   ],
-  tip:'It only measures how loud the room is. No sound is recorded, kept or sent, and the microphone goes off when you stop it or close the window.'
+  tip:'It only measures how loud the room is. No sound is recorded, kept or sent, and the microphone goes off when you stop it, put the window away or close it.'
 };

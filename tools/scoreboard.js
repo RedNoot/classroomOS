@@ -49,7 +49,9 @@ function buildScoreboard(body, win){
       const add=d=>{ const was=t.score; t.score=Math.max(0,was+d); if(t.score===was) return; back=null; save(); refresh(); flip(p,was,t.score); };
       p.querySelector('.sb-hit').onclick=()=>{ add(1); tone('blip'); p.classList.remove('pulse'); void p.offsetWidth; p.classList.add('pulse'); };
       p.querySelector('.sb-minus').onclick=()=>add(-1);
-      const nm=p.querySelector('.sb-name'), size=()=>nm.style.setProperty('--n',Math.max(5,nm.value.length)); size();
+      const nm=p.querySelector('.sb-name'), pen=document.createElement('canvas').getContext('2d');
+      // how long the name really is: WOMBATS needs more room than Lillies
+      const size=()=>{ const cs=getComputedStyle(body); pen.font='800 100px '+cs.fontFamily; nm.style.setProperty('--n',Math.max(5,(pen.measureText(nm.value).width/100+.7)/.58/(parseFloat(cs.getPropertyValue('--wide'))||1)).toFixed(2)); }; size();
       nm.oninput=()=>{ t.name=nm.value; back=null; size(); save(); }; nm.onkeydown=e=>{ if(e.key==='Enter') nm.blur(); };
       const rm=p.querySelector('.sb-remove'); if(rm) rm.onclick=()=>{ back=SCOREBOARD; SCOREBOARD=SCOREBOARD.filter(x=>x!==t); save(); render(); };
       wrap.append(p);

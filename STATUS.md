@@ -5,6 +5,13 @@
 **Not checked yet on the live site:** a real sign-in since the new look, and a form scanned with a real iPad camera.
 **Checked by Rob 2026-12-28:** real Google sign-in and a real iPad.
 
+## Built 2026-12-30, NOT live yet
+- **Noise meter:** the microphone goes off when the window is put away or covered (another tool on a phone, slides full screen). Press Start to listen again; the count stays. If only the browser tab is hidden, the meter pauses but the microphone stays on.
+- **Scoreboard:** team names are sized by their real width, so "Wombats" isn't cut to "Womb...".
+- **Front page:** pictures and film retaken in the new look (made in D:\robmakes-site, `front/sync.mjs classroomos`). Task grid's picture moved to `tools/`, because sync clears anything it doesn't know from `front/`.
+- Normal deploy, no database migration.
+- **Tests:** everything passes, but not in one go. In the full run (PC busy with another program) "no classes yet" failed (the class picker never opened) and the Forms server didn't start. Both passed when run again. A failed browser test now also prints requests that failed or were slow, so the next "no classes yet" failure should show why.
+
 ## Overhaul (LIVE 2026-12-30)
 All four tool sets are merged, and Forms now runs on our own server. See the last commit message for the latest full test result.
 

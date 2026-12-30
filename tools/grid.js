@@ -7,7 +7,7 @@ const TASKGRID='https://taskgrid.robmakes.app';
 function buildTaskGrid(body){
   body.dataset.nofit='1';
   const old=!demoMode&&GRID.boards.some(b=>Object.values(b.status||{}).some(n=>n>0));   // a board they really used
-  body.innerHTML=`<div class="tg"><a class="tg-pic" href="${TASKGRID}" target="_blank" rel="noopener" aria-label="Open TaskGrid"><img src="./front/tg-teacher.jpg" alt="TaskGrid with a class of 28: who is on which step, and who needs you" width="891" height="557"></a>
+  body.innerHTML=`<div class="tg"><a class="tg-pic" href="${TASKGRID}" target="_blank" rel="noopener" aria-label="Open TaskGrid"><img src="./tools/tg-teacher.jpg" alt="TaskGrid with a class of 28: who is on which step, and who needs you" width="891" height="557"></a>
       <div class="tg-words"><h2>Task boards have their own app</h2>
         <p>TaskGrid shows every student’s step, and who needs help or a check. Students move themselves along on their own iPad.</p>
         <div class="row"><a class="btn primary" href="${TASKGRID}" target="_blank" rel="noopener">Open TaskGrid</a><span>Sign in with My apps. Your classes are already there.</span></div>
