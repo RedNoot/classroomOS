@@ -45,7 +45,8 @@ export default ({ computer, assert }) => {
       await p.evaluate(() => openApp('reminders')); await p.waitForSelector('.rem .next'); assert.match(await p.textContent('.rem .next'), /in 1 min/);
       await p.click('[data-new]'); await p.fill('.rem-form [data-label]', 'Return the ball'); await p.fill('.rem-form [data-time]', '08:00'); assert.match(await p.textContent('[data-say]'), /already gone/); assert.ok(await p.isDisabled('.rem-form .primary'));
       await p.click('[data-p="1,2,3,4,5"]'); assert.ok(!await p.isDisabled('.rem-form .primary'));
-      for(let i = 0; i < 75 && !await p.locator('.toast').count(); i++) await p.clock.runFor(1000); assert.equal(await p.locator('.toast').count(), 3, 'three rang together'); await pc.shot('set2-three-ring');
+      await p.evaluate(() => { const x = document.createElement('input'); x.id = 'elsewhere'; document.body.append(x); x.focus(); });
+      for(let i = 0; i < 75 && !await p.locator('.toast').count(); i++) await p.clock.runFor(1000); assert.equal(await p.locator('.toast').count(), 3, 'three rang together'); assert.equal(await p.evaluate(() => document.activeElement.id), 'elsewhere', 'typing somewhere else is left alone'); await p.evaluate(() => document.getElementById('elsewhere').remove()); await pc.shot('set2-three-ring');
       assert.equal(await p.inputValue('.rem-form [data-label]'), 'Return the ball'); assert.equal(await p.inputValue('.rem-form [data-time]'), '08:00');
       await p.evaluate(() => document.querySelector('.rem-form .primary').click()); const all = await pc.ls('reminders'), mine = all.find(r => r.label === 'Return the ball');
       assert.deepEqual({ ...mine, id:0 }, { id:0, label:'Return the ball', time:'08:00', sound:'ding', dismiss:false, days:[1, 2, 3, 4, 5], _fired:'' }); assert.equal(all.find(r => r.id === 3).dismiss, true);
@@ -58,7 +59,8 @@ export default ({ computer, assert }) => {
       await p.evaluate(() => { const w = document.querySelector('.win'); w.act.line = ACTIVITIES[0]; w.act.flip = false; refreshOpen(['activity']); }); assert.doesNotMatch(await p.textContent('.act-card'), /piano/);
       await p.click('.act [data-reveal]'); assert.equal(await txt(), 'A piano'); await p.evaluate(() => refreshOpen(['activity'])); assert.equal(await txt(), 'A piano'); await p.click('.act-card'); assert.equal(await txt(), 'What has keys?');
       await p.evaluate(() => document.querySelector('.act [data-edit]').click()); await p.fill('.act [data-entries]', deck.slice(1).join('\n') + '\n\n  New one  '); await p.click('.act [data-save]'); assert.deepEqual(await pc.ls('activities'), [...deck.slice(1), 'New one']);
-      await undo(p); assert.deepEqual(await pc.ls('activities'), deck); await pc.done();
+      await undo(p); assert.deepEqual(await pc.ls('activities'), deck);
+      const now = await p.evaluate(() => document.querySelector('.win').act.day); await p.clock.fastForward(864e5); await p.clock.runFor(31000); assert.notEqual(await p.evaluate(() => document.querySelector('.win').act.day), now, 'left on overnight, it deals the new day’s card'); await pc.done();
     },
     async 'Countdown: a link for each day, one less after midnight, and the day itself'(){
       const [pc, p] = await at('2026-05-12T23:59:30', { countdown:{ label:'Zoo', date:'2026-05-14' } }); await p.evaluate(() => openApp('countdown')); await p.waitForSelector('.cd-page');
@@ -77,15 +79,22 @@ export default ({ computer, assert }) => {
             if(id === 'form') win.querySelector('[data-new]').click(); await new Promise(r => setTimeout(r, 120)); const box = win.querySelector('.win-body').getBoundingClientRect(), out = [];
             for(const e of win.querySelectorAll('.win-body :is(button,b,input,select,.nm)')){ const r = e.getBoundingClientRect(); if(!r.width || !e.offsetParent) continue; const scrolls = e.closest('.big-list,.big-tool,.rem-form,.act-text');
               if(r.left < box.left - 1 || r.right > box.right + 1 || !scrolls && (r.top < box.top - 1 || r.bottom > box.bottom + 1)) out.push((e.className || e.tagName) + ' ' + (e.textContent || '').trim().slice(0, 30)); }
+            for(const e of win.querySelectorAll('.win-body *')) if(e.offsetParent && [...e.childNodes].some(n => n.nodeType === 3 && n.data.trim()) && parseFloat(getComputedStyle(e).fontSize) < 16) out.push('small words: ' + e.textContent.trim().slice(0, 30));
             return out;
           }, { look, id, size });
           if(bad.length) all.push(`${id} ${w}x${h} ${look.theme} ${size}: ${bad.join(" | ")}`);
         }
         for(const dys of [false, true]) for(const v of ['day', 'week', 'setup']){
           const bad = await p.evaluate(async ({ v, dys }) => { SETTINGS.dysFont = dys; applyTheme(); await document.fonts.ready; openScheduleEditor(); const o = document.querySelector('.tt-plan'); o.querySelector(`[data-v=${v}]`).click(); await new Promise(r => setTimeout(r, 60));
-            const m = o.getBoundingClientRect(), out = [...o.querySelectorAll('button,input,select')].filter(e => e.offsetParent && !e.closest('.tt-week')).filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.left < m.left - 1 || r.right > m.right + 1); }).map(e => e.outerHTML.slice(0, 80)); o.querySelector('[data-close]').click(); return out.concat(m.right > innerWidth ? 'dialog too wide' : []); }, { v, dys });
+            const m = o.getBoundingClientRect(), out = [...o.querySelectorAll('button,input,select')].filter(e => e.offsetParent && !e.closest('.tt-week')).filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.left < m.left - 1 || r.right > m.right + 1); }).map(e => e.outerHTML.slice(0, 80)); for(const e of o.querySelectorAll('*')) if(e.offsetParent && [...e.childNodes].some(n => n.nodeType === 3 && n.data.trim()) && parseFloat(getComputedStyle(e).fontSize) < 16) out.push('small words ' + getComputedStyle(e).fontSize + ': ' + e.className + ' ' + e.textContent.trim().slice(0, 30)); o.querySelector('[data-close]').click(); return out.concat(m.right > innerWidth ? 'dialog too wide' : []); }, { v, dys });
           if(bad.length) all.push(`editor ${v} ${w}x${h}${dys ? ' friendly font' : ''}: ${bad.join(" | ")}`);
         }
+      }
+      // calm mode, and a computer set to less movement: nothing is left moving
+      for(const calm of [true, false]) for(const id of ['countdown', 'activity', 'reminders']){
+        await p.emulateMedia({ reducedMotion:calm ? 'no-preference' : 'reduce' });
+        const left = await p.evaluate(async ({ calm, id }) => { SETTINGS.calm = calm; applyTheme(); document.querySelectorAll('.win .win-btn.close').forEach(b => b.click()); openApp(id); await new Promise(r => setTimeout(r, 600)); return document.querySelector('.win .win-body').getAnimations({ subtree:true }).filter(a => a.playState === 'running').map(a => a.animationName); }, { calm, id });
+        if(left.length) all.push(`${id} still moves (${calm ? 'calm' : 'reduced motion'}): ${left}`);
       }
       assert.deepEqual(all, []); await pc.done();
     },

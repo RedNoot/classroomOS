@@ -58,7 +58,7 @@
   .rem-when{flex-direction:row;align-items:baseline;gap:8px;padding-left:0}
   .rem .next .rem-bell{display:none}
   .rem-foot .btn:not(.primary) span{display:none}
-  [data-dys="1"] .dow{letter-spacing:-.05em;font-size:14px}
 }
 @container (max-width:290px){.rem-foot .primary .i{display:none}.rem-foot .btn{padding-inline:10px}}
 @container (max-height:430px){.rem-say:not(.bad){display:none}.rem-fields{gap:9px}.rem-fields :is(.rem-what,.rem-time) .field,.rem-time .btn{min-height:48px}.rem-dow{margin-top:6px}}
+@container (max-width:460px){[data-dys="1"] .rem-dow{grid-template-columns:repeat(4,1fr)}}

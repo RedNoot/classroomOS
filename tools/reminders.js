@@ -34,6 +34,7 @@ function buildReminders(body, win){
 
   /* d is the draft: {id,label,time,sound,dismiss,days} */
   function open(r, d){
+    const redrawn=!!d;
     d=win.remDraft=d||{id:r?.id??null,label:r?.label||'',time:r?.time||'',sound:r?.sound||'ding',dismiss:!!r?.dismiss,days:[...(r?.days||[])]};
     const now=new Date(), soon=n=>{ const t=new Date(now.getTime()+n*6e4); return t.getDate()===now.getDate()?t.toTimeString().slice(0,5):''; };
     root.hidden=true; form.hidden=false;
@@ -65,9 +66,13 @@ function buildReminders(body, win){
       const v={label:d.label.trim(),time:d.time,sound:d.sound,dismiss:d.dismiss,days:d.days}, was=REMINDERS.find(x=>x.id===d.id);
       if(was) Object.assign(was,v,{_fired:''}); else REMINDERS.push({id:Date.now(),...v,_fired:''});    // a changed time can ring again today
       keep(); shut(); };
-    paint(); if(!isPhone()||!d.label) label.focus({preventScroll:true});
+    paint();
+    // redrawn because another one rang: back to the box being typed in, and only if nothing else has been picked up since
+    form.querySelectorAll('input,select').forEach((el,i)=>el.addEventListener('focus',()=>win.remAt=i));
+    if(!redrawn){ win.remAt=0; label.focus({preventScroll:true}); }
+    else if(document.activeElement===document.body&&win.remAt!=null) form.querySelectorAll('input,select')[win.remAt]?.focus({preventScroll:true});
   }
-  function shut(){ win.remDraft=null; form.hidden=true; form.innerHTML=''; root.hidden=false; render(); growLists(win); }
+  function shut(){ win.remDraft=win.remAt=null; form.hidden=true; form.innerHTML=''; root.hidden=false; render(); growLists(win); }
 
   /* one volume for every sound the app makes */
   function volume(){

@@ -48,9 +48,9 @@ GUIDES.countdown = {
   what:'How many days until something worth waiting for.',
   how:[
     'Say what it is and pick the date.',
-    'The paper chain has <b>one link for each day</b> left, and a link comes off every morning.',
+    'In the last 40 days a paper chain hangs under it: <b>one link for each day</b> left, and one comes off every morning.',
     'Tap the page to change it.'
   ],
   tip:'Ask the class how many weeks it is before you look: the answer is under the number.',
-  coach:'Pick a day to look forward to. The paper chain loses <b>one link every morning</b>.'
+  coach:'Pick a day to look forward to. In the last 40 days, a paper chain loses <b>one link every morning</b>.'
 };

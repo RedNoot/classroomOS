@@ -29,7 +29,7 @@ function buildActivity(body, win){
   }
   function draw(move){
     if(!ACTIVITIES.length){ $('[data-main]').innerHTML=`<div class="empty">${I('activity')}<b>No cards in the deck</b><p>Add riddles, sums or things to draw, one on each line.</p><button class="btn primary">${I('plus')}Add cards</button></div>`; $('.empty .btn').onclick=()=>edit(true); return; }
-    if(!ACTIVITIES.includes(st.line)){ const t=new Date(); st.line=ACTIVITIES[Math.floor(Date.UTC(t.getFullYear(),t.getMonth(),t.getDate())/864e5)%ACTIVITIES.length]; st.flip=false; st.seen=[st.line]; }   // the same card all day, a new one tomorrow
+    const t=new Date(), day=t.toDateString(); if(!ACTIVITIES.includes(st.line)||st.day!==day){ st.day=day; st.line=ACTIVITIES[Math.floor(Date.UTC(t.getFullYear(),t.getMonth(),t.getDate())/864e5)%ACTIVITIES.length]; st.flip=false; st.seen=[st.line]; }   // the same card all day, a new one tomorrow
     const a=readActivity(st.line), back=st.flip&&a.answer;
     card.style.setProperty('--k',`var(--${(ACT_KINDS[a.kind]||[,'activity'])[1]})`);
     card.classList.toggle('back',!!back); card.classList.toggle('flips',!!a.answer);
@@ -55,6 +55,7 @@ function buildActivity(body, win){
   win.moreMenu=()=>{ const h=hiddenRows(body,[['[data-edit]','pencil','Edit cards']]); if(sel.offsetParent||sel.hidden||!$('[data-main]').offsetParent) return h;
     const d=h||document.createElement('div'); for(const o of sel.options){ const b=document.createElement('button'); b.className='menu-row'; b.innerHTML=`${I(o.selected?'tick':'cards')}<span>${esc(o.textContent)}</span>`; b.onclick=()=>{ closePop(); sel.value=o.value; sel.onchange(); }; d.append(b); } return d; };
   kinds(); draw(); if(st.draft!==null) edit(true);
+  const root=$('.act'), tick=setInterval(()=>{ if(!root.isConnected) return clearInterval(tick); if(ACTIVITIES.length&&!$('[data-main]').hidden&&st.day!==new Date().toDateString()) draw(); },30000);   // a board left on overnight
 }
 
 GUIDES.activity = {
