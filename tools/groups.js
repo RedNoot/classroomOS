@@ -25,7 +25,9 @@ function groupStudents(opts){
     // count specific keep-apart pairs that ended up in the same group
     for(const [a,b] of A){ if(where[a]!=null && where[b]!=null && where[a]===where[b]) apartViol++; }
     for(const [a,b] of K){ if(where[a]!=null && where[b]!=null && where[a]!==where[b]) splitViol++; }
-    return {apartViol, splitViol, total:apartViol*10+splitViol};
+    // a pair dealt last can make a five beside a three. Even sizes matter, but less than who is with whom
+    const sizes=groups.map(g=>g.length), uneven=Math.max(0,Math.max(...sizes)-Math.min(...sizes)-1);
+    return {apartViol, splitViol, total:apartViol*10+splitViol+uneven/100};
   };
   const partnersOf = s => K.filter(p=>p[0]===s.toLowerCase()||p[1]===s.toLowerCase())
                            .map(p=>p[0]===s.toLowerCase()?p[1]:p[0]);

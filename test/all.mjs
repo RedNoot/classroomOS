@@ -8,5 +8,5 @@ const run = (name, args) => new Promise(done => {
   p.stdout.on('data', d => { out += d; }); p.stderr.on('data', d => { out += d; });
   p.on('close', code => { console.log(`\n== ${name}: ${code ? 'FAILED' : 'passed'}\n` + (code ? out.slice(-6000) : out.split('\n').filter(l => /✓|pass \d|fail \d/.test(l)).join('\n'))); done(code); });
 });
-const codes = await Promise.all([run('unit', ['--test', 'test/class-data.test.mjs', 'test/files.test.mjs']), run('server', ['test/server.mjs']).then(async c => await run('forms', ['test/forms-server.mjs']) || c), run('browser', ['test/browser.mjs'])]);
+const codes = await Promise.all([run('unit', ['--test', 'test/class-data.test.mjs', 'test/groups.test.mjs', 'test/files.test.mjs']), run('server', ['test/server.mjs']).then(async c => await run('forms', ['test/forms-server.mjs']) || c), run('browser', ['test/browser.mjs'])]);
 process.exit(codes.some(Boolean) ? 1 : 0);
