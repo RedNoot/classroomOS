@@ -1,1 +1,60 @@
-/* behavior: this tool's own styles. Shared parts are in base.css. */
+/* Behaviour log: a quick form, with the log shut away behind it. Shared parts are in base.css. */
+.bh{position:relative;height:100%;display:flex;flex-direction:column;gap:10px;overflow:auto;container-type:size}
+.bh-form{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px}
+.bh-name{flex:none;height:auto;min-height:62px;font-size:calc(26px*var(--ns));font-weight:800;text-overflow:ellipsis}
+.bh-name.ask{animation:bhask .34s}
+@keyframes bhask{25%{transform:translateX(-7px)}60%{transform:translateX(6px)}}
+.bh-types{flex:1;min-height:76px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.bh-t{min-width:0;border:0;border-radius:var(--r);background:var(--c);color:var(--onc);box-shadow:0 4px 0 var(--edge);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:6px;font-size:clamp(17px,3.7cqw,30px);line-height:1.05}
+.bh-t .i{width:clamp(26px,18cqh,84px);height:clamp(26px,18cqh,84px)}
+.bh-t b{max-width:100%;font-weight:800}
+.bh-t:hover{filter:brightness(1.05)}
+.bh-t:active{transform:translateY(3px);box-shadow:0 1px 0 var(--edge)}
+.bh-t.hit{animation:bhhit .36s cubic-bezier(.3,1.9,.5,1)}
+@keyframes bhhit{40%{transform:scale(.93) rotate(-1.5deg)}}
+.bh-form>[data-note]{flex:none;min-height:50px;font-size:20px}
+
+/* no class list yet */
+.bh-form>.empty{height:auto;flex:1;min-height:0;padding:0}
+.bh-form>.empty~*{display:none}
+
+/* the log is always there, under a solid cover until it's asked for */
+.bh-log{position:relative;flex:none;height:68px;overflow:hidden;border-radius:var(--r)}
+.bh-log .big-list{height:100%;visibility:hidden}
+.bh-cover{position:absolute;inset:0;display:flex;align-items:center;gap:13px;padding:0 9px 0 15px;background:var(--tint);border-radius:var(--r)}
+.bh-cover>.i{width:27px;height:27px;flex:none}
+.bh-cover span{flex:1;min-width:0}
+.bh-cover b{display:block;font-size:20px;line-height:1.15}
+.bh-cover small{display:block;font-size:16px;line-height:1.2;color:var(--soft)}
+.bh-cover .btn{flex:none;background:var(--paper);color:var(--ink)}
+.bh-on,.bh-end,.bh-shut{display:none}
+.bh-on{--c:var(--yellow);flex:none;align-items:center;gap:13px;padding:10px 10px 10px 15px;background:var(--c);color:var(--onc);border-radius:var(--r)}
+.bh-on>span .i{width:28px;height:28px}
+.bh-on>div{flex:1;min-width:0}
+.bh-on b{font-size:21px;line-height:1.1}
+.bh-on p{font-size:17px;line-height:1.2}
+.bh-on .btn{flex:none;background:var(--ink);color:var(--paper);box-shadow:none}
+.bh.open>.bh-form,.bh.open .bh-cover{display:none}
+.bh.open>.bh-on{display:flex}
+.bh.open>.bh-end{display:flex;justify-content:flex-end;flex:none}
+.bh.open .bh-log{flex:1 0 96px;height:auto;min-height:0}
+.bh.open .big-list{position:absolute;inset:0;visibility:visible}
+.bh-item{align-items:center}
+.bh-tag{flex:none;width:44px;height:44px;display:grid;place-items:center;border-radius:var(--r);background:var(--c);color:var(--onc)}
+.bh-tag .i{width:25px;height:25px}
+.bh-item .nm small{font-size:18px;overflow-wrap:anywhere}
+.bh-item .nm i{font-style:normal;font-weight:700;color:var(--accent-text)}
+.bh-time{flex:none;text-align:right;font-size:17px;line-height:1.2;color:var(--soft);font-variant-numeric:tabular-nums}
+
+/* shut away: nothing on it but the lock */
+.bh.shut{overflow:hidden}
+.bh.shut>.bh-shut{position:absolute;inset:0;z-index:3;display:grid;place-items:center;background:var(--paper)}
+.bh-folder{--c:var(--behavior);position:relative;width:min(100%,430px);max-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;padding:26px 20px 22px;text-align:center;background:var(--tint);border-radius:0 var(--r) var(--r) var(--r);margin-top:18px}
+.bh-folder::before{content:"";position:absolute;left:0;top:-18px;width:44%;height:19px;background:var(--tint);clip-path:polygon(0 0,86% 0,100% 100%,0 100%)}
+.bh-folder>.i{width:54px;height:54px;color:var(--c);filter:drop-shadow(0 2px 0 var(--edge))}
+.bh-folder b{font-size:26px;line-height:1.1}
+.bh-folder p{color:var(--soft)}
+@container(max-width:430px){.bh-types{grid-template-columns:minmax(0,1fr);flex:1 0 auto}.bh-t{flex-direction:row;justify-content:flex-start;gap:14px;padding:4px 18px;min-height:46px}.bh-t .i{width:clamp(24px,7cqh,46px);height:clamp(24px,7cqh,46px)}.bh-cover small,.bh-on p{display:none}.bh-t b{font-size:clamp(20px,4.4cqh,28px)}.bh-on>span{display:none}}
+@container(max-width:300px){.bh-cover>.i{display:none}.bh-cover{padding-left:12px;gap:8px}.bh-cover b{font-size:17px}.bh-cover .btn{padding:0 12px}}
+@container(max-height:330px){.bh-name{min-height:50px}.bh-form{flex:1 0 auto}.bh-folder{padding:12px;gap:6px}.bh-folder>.i,.bh-folder p{display:none}}
+@container(min-width:431px){html[data-dys="1"] .bh-t{font-size:clamp(16px,2.6cqw,24px);letter-spacing:-.05em}}
