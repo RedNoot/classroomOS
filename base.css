@@ -81,6 +81,7 @@ body.has-demo-bar #sched-rail{top:62px}
 .sched-list::-webkit-scrollbar{display:none}
 .sched-item{flex:none;display:block;width:100%;border:0;text-align:left;background:var(--paper);color:var(--ink);border-radius:3px;box-shadow:var(--lift-s);padding:9px 12px;font-size:18px;font-weight:700;line-height:1.2}
 .sched-label{display:flex;align-items:center;gap:6px;overflow-wrap:anywhere}
+#sched-rail:not(.peek) .sched-item:not(.sched-empty) .sched-label{font-size:clamp(16px,calc(184px/var(--w,1)),1em)}   /* a long word shrinks a little before it breaks */
 .sched-label .i{width:15px;height:15px;margin-left:auto;color:var(--soft)}
 .sched-emoji{font-size:16px;flex:none}
 .sched-time,.sched-detail{display:block;font-size:16px;font-weight:600;color:var(--soft)}
@@ -239,7 +240,7 @@ kbd{display:inline-grid;place-items:center;min-width:34px;height:34px;padding:0 
 .toast .t-title{line-height:1.2}
 .toast .t-msg{font-size:17px;font-weight:500}
 .toast .t-close{color:var(--onc)}
-#undo-toast{position:fixed;left:50%;bottom:calc(var(--shelf) + 20px);transform:translate(-50%,10px);z-index:var(--z-toast);pointer-events:none;padding:12px 20px;opacity:0;transition:opacity .18s,transform .18s;animation:none}
+#undo-toast{position:fixed;left:50%;top:12px;transform:translate(-50%,-10px);z-index:var(--z-toast);pointer-events:none;padding:12px 20px;opacity:0;transition:opacity .18s,transform .18s;animation:none}
 #undo-toast.show{opacity:1;transform:translate(-50%,0)}
 #bars>div{display:flex;align-items:center;gap:14px;max-width:min(760px,100%);background:var(--paper);color:var(--ink);border-left:9px solid var(--c);border-radius:var(--r);box-shadow:var(--lift);padding:10px 8px 10px 16px;font-size:18px;animation:rise .2s ease-out}
 #bars>div[hidden]{display:none}

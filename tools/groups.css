@@ -19,7 +19,7 @@
 .sizing .grp-n .nm{overflow-wrap:normal}
 .grp-n:hover{background:color-mix(in srgb,var(--g) 45%,transparent)}
 .groups-list .grp-n[aria-pressed=true]{background:var(--ink);color:var(--paper)}
-.grp-n em{flex:none;font-style:normal;font-size:16px;font-weight:700;border-radius:4px;padding:2px 7px;background:var(--good);color:var(--paper)}
+.grp-n em{flex:none;width:12px;height:12px;border-radius:50%;background:var(--good)}   /* a dot, never words: the class can see this */
 .grp-n.clash em{background:var(--bad)}
 .dealt .grp-n{animation:grp-deal .36s cubic-bezier(.2,.8,.3,1.1) backwards;animation-delay:calc(var(--k)*16ms)}
 @keyframes grp-deal{from{opacity:0;transform:translateY(-22px) rotate(-3deg)}}

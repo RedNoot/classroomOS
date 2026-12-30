@@ -399,12 +399,13 @@ const HIST = {
   },
   flash(msg){
     let t=document.getElementById('undo-toast');
-    if(!t){ t=document.createElement('div'); t.id='undo-toast'; document.body.appendChild(t); }
+    if(!t){ t=document.createElement('div'); t.id='undo-toast'; }
+    (fsElement()||document.body).appendChild(t);   // in true full screen only that window shows
     t.textContent=msg; t.classList.add('show');
     clearTimeout(this._ft); this._ft=setTimeout(()=>t.classList.remove('show'),1600);
   }
 };
-/* a short message at the bottom of the screen (some tools have their own flash() inside) */
+/* a short message at the top of the screen (some tools have their own flash() inside) */
 function flash(msg){ HIST.flash(msg); }
 /* debounce so a burst of typing/dragging collapses into one undo step */
 let _histT=null;
@@ -472,7 +473,7 @@ function applySubjectToSession(sess, subj){
 const APPS = {
   timer:    {name:'Timer',       build:(b,w)=>buildTimer(b,w), w:660, h:350, nofit:true},
   names:    {name:'Name picker', short:'Picker', build:(b,w)=>buildNames(b,w), w:680, h:400, nofit:true},
-  groups:   {name:'Groups',      build:(b,w)=>buildGroups(b,w), w:760, h:480, nofit:true},
+  groups:   {name:'Groups',      build:(b,w)=>buildGroups(b,w), w:860, h:590, nofit:true},
   queue:    {name:'Queue',       build:(b,w)=>buildQueue(b,w), w:520, h:480, nofit:true},
   points:   {name:'Points',      build:(b,w)=>buildPoints(b,w), w:760, h:500, nofit:true},
   noise:    {name:'Noise meter', short:'Noise', build:(b,w)=>buildNoise(b,w), w:520, h:430},
@@ -480,7 +481,7 @@ const APPS = {
   task:     {name:'Task',        build:(b,w)=>buildTask(b,w), w:600, h:420},
   slides:   {name:'Slides',      build:(b,w)=>buildSlides(b,w), w:560, h:440},
   cork:     {name:'Corkboard',   build:(b,w)=>buildCork(b,w), w:700, h:500, nofit:true},
-  seating:  {name:'Seating',     build:(b,w)=>buildSeating(b,w), w:840, h:640, nofit:true},
+  seating:  {name:'Seating',     build:(b,w)=>buildSeating(b,w), w:900, h:640, nofit:true},
   schedule: {name:'Day list',    toggle:true},
   spinner:  {name:'Spinner',     build:(b,w)=>buildSpinner(b,w), w:520, h:480},
   dice:     {name:'Dice',        build:(b,w)=>buildDice(b,w), w:520, h:380},
@@ -1931,7 +1932,7 @@ function renderSchedule(){
     +(hasToday?'':`<button class="sched-item sched-empty"><span class="sched-label">Nothing on today</span><span class="sched-time">Tap to add sessions</span></button>`)
     +list.map((s,i)=>{ const st=i===act?'now':i<act?'done':'', links=(s.links||[]).some(l=>l&&l.url);
       return `<div class="sched-item ${st}${links?' has-links':''}" ${links?'role="button" tabindex="0"':''}>
-        <span class="sched-label">${s.emoji?`<span class="sched-emoji">${esc(s.emoji)}</span>`:''}<span>${esc(s.label)}</span>${links?I('link'):''}</span>
+        <span class="sched-label" style="--w:${Math.max(1,...String(s.label).split(/[\s-]+/).map(w=>w.length))}">${s.emoji?`<span class="sched-emoji">${esc(s.emoji)}</span>`:''}<span>${esc(s.label)}</span>${links?I('link'):''}</span>
         ${st==='done'?'':`<span class="sched-time">${st==='now'&&list[i+1]?'until '+say12(list[i+1].start):say12(s.start)}</span>`}
         ${s.detail&&st!=='done'?`<span class="sched-detail">${esc(s.detail)}</span>`:''}</div>`; }).join('')
     +`</div>
@@ -2448,9 +2449,9 @@ function showDemoBar(focusTool){
 /* --- guided tour: a few friendly prompts that walk them through the basics --- */
 const TOUR=[
   {app:'names',  emoji:'🎯', title:'Pick a name at random',
-   msg:'Your class list is loaded. Hit <b>Pick</b> and watch it shuffle — no more paddle-pop sticks.'},
+   msg:'Your class list is loaded. Hit <b>Pick a name</b> and watch it shuffle: no more paddle-pop sticks.'},
   {app:'seating',emoji:'🪑', title:'Your seating chart',
-   msg:'Drag desks to match your room, then drag names onto them. Three students are flagged 🚩 — sit two next to each other and it warns you loudly.'},
+   msg:'Drag a name to another desk to swap them. Two pairs are kept apart: sit a pair together and it tells you.'},
   {app:'points', emoji:'⭐', title:'Points and praise',
    msg:'Tap a student to award a point. Great for quiet, instant recognition on the projector.'},
   {app:'timer',  emoji:'⏱️', title:'The workhorse',

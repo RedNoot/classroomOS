@@ -198,7 +198,7 @@ function buildSeating(body, win){
     return {fs, x:Math.min(2.1*ns,Math.max(1.05,(w+7)/SEAT_W)), y:(fs*2.06+17)/SEAT_H};
   }
   function layout(){
-    const S=SEATING.seats, W=scroller.clientWidth, H=scroller.clientHeight; if(!W||!H) return;
+    const S=SEATING.seats, W=scroller.clientWidth, H=scroller.clientHeight; if(!W||!H||v.hold) return;
     const m=least(), x0=S.length?Math.min(...S.map(s=>s.x)):24, y0=S.length?Math.min(...S.map(s=>s.y)):56;
     const w=S.length?Math.max(...S.map(s=>s.x))-x0+SEAT_W:SEAT_W, h=S.length?Math.max(...S.map(s=>s.y))-y0+SEAT_H:SEAT_H, pad=12, low=22;
     v.kx=Math.max(m.x,Math.min((W-pad*2)/w,m.x*1.9)); v.ky=Math.max(m.y,Math.min((H-pad-low)/h,m.y*1.9));
@@ -236,10 +236,11 @@ function buildSeating(body, win){
     const group=(st.sel.has(s.id)?SEATING.seats.filter(x=>st.sel.has(x.id)):[s]).map(x=>({s:x,el:elOf(x.id),x:x.x,y:x.y}));
     const lim=(d,k,a,lo,hi)=>Math.max(...group.map(g=>lo-g[a]),Math.min(...group.map(g=>hi-g[a]),d/k));
     press(e,{tap,
-      lift:()=>group.forEach(g=>g.el.classList.add('dragging')),
-      move:(ev,dx,dy)=>{ const mx=lim(dx,v.kx,'x',Math.max(0,-v.ox/v.kx),(floor.clientWidth-v.ox)/v.kx-SEAT_W), my=lim(dy,v.ky,'y',Math.max(0,-v.oy/v.ky),(floor.clientHeight-v.oy-14)/v.ky-SEAT_H);
+      lift:()=>{ v.hold=true; group.forEach(g=>g.el.classList.add('dragging')); },   // nothing re-fits while a desk is held
+      move:(ev,dx,dy)=>{ const mx=lim(dx,v.kx,'x',Math.max(0,-v.ox/v.kx),(floor.clientWidth-v.ox)/v.kx-SEAT_W*.25), my=lim(dy,v.ky,'y',Math.max(0,-v.oy/v.ky),(floor.clientHeight-v.oy-14)/v.ky);
         group.forEach(g=>{ g.s.x=g.x+mx; g.s.y=g.y+my; put(g.el); }); lines(); },
-      drop:(ev,off)=>{ group.forEach(g=>{ g.el.classList.remove('dragging'); if(off){ g.s.x=g.x; g.s.y=g.y; put(g.el); } }); if(off) lines(); else{ st.note=null; save(); paintBar(); } }});
+      drop:(ev,off)=>{ v.hold=false; const out=!off&&group.some(({s})=>px(s)+SEAT_W*v.kx>floor.clientWidth||py(s)+SEAT_H*v.ky+14>floor.clientHeight);   // past the edge: the room grows to fit
+        group.forEach(g=>{ g.el.classList.remove('dragging'); if(off){ g.s.x=g.x; g.s.y=g.y; put(g.el); } }); if(off) lines(); else{ st.note=null; save(); paintBar(); if(out){ layout(); showSeat(s); } } }});
   }
   /* drag across bare floor to choose several desks, then move them as one. A finger scrolls a big room instead,
      unless Move desks is on. Holding Shift adds to what's chosen. */

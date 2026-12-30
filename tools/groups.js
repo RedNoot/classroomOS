@@ -126,7 +126,7 @@ function buildGroups(body, win){
     out.classList.toggle('dealt',!!dealt&&!still());
     out.innerHTML=st.list.map((g,gi)=>`<section class="grp" style="--g:var(--${cols[gi%6]})"><button class="grp-h" data-g="${gi}" ${held&&held[0]!==gi?`aria-label="Move ${esc(name)} to group ${gi+1}"`:'tabindex="-1"'}><span>Group</span> ${gi+1}</button>${g.map((n,i)=>{
       const clash=show&&g.some((o,j)=>j!==i&&isApart(n,o)), kept=show&&!clash&&g.some((o,j)=>j!==i&&isKept(n,o));
-      return `<button class="grp-n${clash?' clash':kept?' kept':''}" data-g="${gi}" data-i="${i}" style="--k:${k++}" aria-pressed="${!!held&&held[0]===gi&&held[1]===i}"><span class="nm">${esc(n)}</span>${clash?'<em title="These two are kept apart in Seating">apart</em>':kept?'<em title="Linked in Seating">linked</em>':''}</button>`; }).join('')}</section>`).join('');
+      return `<button class="grp-n${clash?' clash':kept?' kept':''}" data-g="${gi}" data-i="${i}" style="--k:${k++}" aria-pressed="${!!held&&held[0]===gi&&held[1]===i}"><span class="nm">${esc(n)}</span>${clash?'<em title="Kept apart from someone here, in Seating"></em>':kept?'<em title="Linked with someone here, in Seating"></em>':''}</button>`; }).join('')}</section>`).join('');
     $('[data-size]').textContent=st.by==='num'?`${st.n} group${st.n===1?'':'s'}`:st.n===2?'In pairs':`Groups of ${st.n}`;
     $('[data-less]').disabled=limit(st.n-1)===st.n; $('[data-more]').disabled=limit(st.n+1)===st.n;
     body.querySelectorAll('[data-by] button').forEach(b=>b.classList.toggle('on',b.dataset.b===st.by));
@@ -163,6 +163,6 @@ GUIDES.groups = {
     'Tap two names to <b>swap</b> them. Or tap a name, then a group’s heading, to <b>move</b> them there.',
     'If you’ve linked students or kept them apart in <b>Seating</b>, groups follow that. Untick <b>Use seating links</b> for a fully random shuffle.'
   ],
-  tip:'If flags are hidden in Seating, the “apart” and “linked” marks are hidden here too, so the class never sees them.',
+  tip:'If flags are hidden in Seating, the small coloured dots beside linked and kept-apart names are hidden here too.',
   coach:'Press <b>Shuffle</b> to deal again. Tap <b>two names</b> to swap them.'
 };

@@ -81,8 +81,11 @@ export default ({ computer, until, assert, pair, mkClass, client, acctTeacher })
     await drag(p, await mid(p.locator('.seat-chip', { hasText:'Student 3' })), await mid(desk(p, 7))); assert.equal((await at(7)).student, 'Student 3');
     await drag(p, await mid(desk(p, 7)), await mid(p.locator('.seat-chip').first())); assert.equal((await at(7)).student, '', 'dropped on the list, they are taken out');
     await p.waitForTimeout(900);   // undo treats quick changes as one
-    let b = await desk(p, 8).boundingBox(); await drag(p, await mid(desk(p, 8)), (await mid(desk(p, 8))).map((v, i) => v + [-40, 60][i])); let c = await desk(p, 8).boundingBox(); assert.ok(Math.abs(c.x - b.x + 40) < 2 && Math.abs(c.y - b.y - 60) < 2, 'the desk stays under the mouse');
+    let b = await desk(p, 8).boundingBox(); await drag(p, await mid(desk(p, 8)), (await mid(desk(p, 8))).map((v, i) => v + [-40, 15][i])); let c = await desk(p, 8).boundingBox(); assert.ok(Math.abs(c.x - b.x + 40) < 2 && Math.abs(c.y - b.y - 15) < 2, 'the desk stays under the mouse');
     await p.waitForTimeout(700); await p.click('#undo-btn'); await until('undo', async () => (await at(8)).y === was[7].y); assert.equal((await at(8)).x, was[7].x);
+    await p.waitForTimeout(700); await drag(p, await mid(desk(p, 8)), (await mid(desk(p, 8))).map((v, i) => v + [0, 110][i])); assert.ok((await at(8)).y > was[7].y + 45, 'a desk can go past the last row');
+    { const d = await desk(p, 8).boundingBox(), f = await p.locator('.seat-floor').boundingBox(); assert.ok(d.y + d.height <= f.y + f.height + 1, 'and the room grows to hold it'); }
+    await p.waitForTimeout(700); await p.click('#undo-btn'); await until('undo again', async () => (await at(8)).y === was[7].y);
     await p.locator('.seat-chip', { hasText:'Student 4' }).click(); await desk(p, 9).click(); assert.equal((await at(9)).student, 'Student 4', 'tap a name, tap a desk');
     await desk(p, 9).click(); await p.click('[data-do=apartPairs]'); await desk(p, 1).click(); assert.deepEqual(await p.evaluate(() => SEATING.apartPairs), [['Student 4', 'Student 2']]);
     await desk(p, 9).click(); await desk(p, 2).click(); assert.equal(await p.locator('.seat.clash').count(), 2); assert.match(await p.textContent('[data-warn]'), /too close/);
@@ -93,7 +96,7 @@ export default ({ computer, until, assert, pair, mkClass, client, acctTeacher })
     // a finger: swap, a cancelled drag, then a desk
     const touch = await fingers(p), x = (await at(1)).student, y = (await at(2)).student; await touch(await mid(desk(p, 1)), await mid(desk(p, 2))); assert.deepEqual([(await at(1)).student, (await at(2)).student], [y, x], 'swapped by touch');
     const before = await seats(p); await touch(await mid(desk(p, 1)), await mid(desk(p, 3)), 'touchCancel'); assert.deepEqual(await seats(p), before); assert.equal(await p.locator('.seat-ghost').count(), 0, 'no name left hanging');
-    b = await desk(p, 10).boundingBox(); await touch(await mid(desk(p, 10)), (await mid(desk(p, 10))).map((v, i) => v + [-30, 50][i])); c = await desk(p, 10).boundingBox(); assert.ok(Math.abs(c.x - b.x + 30) < 2 && Math.abs(c.y - b.y - 50) < 2);
+    b = await desk(p, 10).boundingBox(); await touch(await mid(desk(p, 10)), (await mid(desk(p, 10))).map((v, i) => v + [-30, -20][i])); c = await desk(p, 10).boundingBox(); assert.ok(Math.abs(c.x - b.x + 30) < 2 && Math.abs(c.y - b.y + 20) < 2, 'a desk stays under the finger');
     // clearing is one tap and one tap back
     const full = await seats(p); await p.evaluate(() => document.querySelector('[data-clear]').click()); assert.equal((await seats(p)).length, 0); await p.click('[data-do=back]'); assert.deepEqual(await seats(p), full);
     assert.deepEqual(Object.keys((await pc.ls('seating')).seats[0]).sort(), ['id', 'student', 'x', 'y']); await pc.done();
