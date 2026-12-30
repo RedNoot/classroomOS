@@ -1,0 +1,9 @@
+.min-launch{display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);box-shadow:var(--shadow);
+  border-radius:999px;padding:6px 12px;font-weight:800;font-size:13px;color:var(--ink);cursor:pointer}
+/* settings tiles */
+.theme-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.theme-tile{border:2px solid var(--line);border-radius:14px;padding:12px;cursor:pointer;font-weight:800;display:flex;flex-direction:column;gap:8px}
+.theme-tile.on{border-color:var(--accent)}
+.swatches{display:flex;gap:5px}
+.swatch{width:22px;height:22px;border-radius:7px;border:1px solid rgba(0,0,0,.1)}
+.tool-toggle{display:flex;align-items:center;gap:10px;background:var(--surface-2);border:1px solid var(--line);border-radius:11px;padding:9px 12px}

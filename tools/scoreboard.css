@@ -1,0 +1,19 @@
+/* scoreboard — big tappable panels */
+.sb-wrap{display:flex;gap:8px;flex:1;min-height:220px}
+.sb-panel{flex:1;border:none;border-radius:16px;color:#fff;cursor:pointer;position:relative;overflow:hidden;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+  box-shadow:0 6px 20px rgba(0,0,0,.18);transition:transform .08s;user-select:none}
+.sb-panel:active{transform:scale(.985)}
+.sb-panel.pulse{animation:sbpulse .25s ease}
+@keyframes sbpulse{0%{transform:scale(1)}45%{transform:scale(1.03)}100%{transform:scale(1)}}
+.sb-name{background:rgba(255,255,255,.18);border:none;color:#fff;font-weight:900;font-size:18px;text-align:center;
+  border-radius:10px;padding:6px 10px;width:82%;max-width:220px}
+.sb-name::placeholder{color:rgba(255,255,255,.7)}
+.sb-name:focus{outline:none;background:rgba(255,255,255,.32)}
+.sb-score{font-size:clamp(54px,15vw,120px);font-weight:900;line-height:1;font-variant-numeric:tabular-nums;text-shadow:0 3px 12px rgba(0,0,0,.22)}
+.sb-ctrls{position:absolute;bottom:10px;display:flex;gap:8px}
+.sb-minus,.sb-remove{border:none;background:rgba(0,0,0,.22);color:#fff;width:38px;height:38px;border-radius:50%;font-size:19px;font-weight:900;cursor:pointer;line-height:1}
+.sb-minus:hover,.sb-remove:hover{background:rgba(0,0,0,.38)}
+.sb-crown{position:absolute;top:8px;font-size:24px;display:none}
+.sb-panel.leading .sb-crown{display:block}
+.sb-panel.leading{box-shadow:0 0 0 4px rgba(255,255,255,.65) inset,0 6px 22px rgba(0,0,0,.25)}

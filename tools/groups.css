@@ -1,0 +1,5 @@
+.gp-names{margin-top:2px;line-height:1.7}
+.gp-names .gp-kept{color:#1f7d4f;font-weight:800;background:color-mix(in srgb,#2aa66a 14%,transparent);border-radius:6px;padding:1px 6px}
+.gp-names .gp-clash{color:#c0271e;font-weight:800;background:color-mix(in srgb,#e2362c 14%,transparent);border-radius:6px;padding:1px 6px}
+.gp-warn{padding:7px 10px;border-radius:10px;font-size:12px;font-weight:700;
+  background:color-mix(in srgb,var(--warn) 12%,var(--surface));border:1px solid color-mix(in srgb,var(--warn) 40%,var(--line));color:var(--ink)}

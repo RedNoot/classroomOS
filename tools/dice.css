@@ -1,0 +1,7 @@
+/* dice */
+.dice-tray{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;min-height:84px;flex:1}
+.die{background:#fff;border:1px solid #d8e0ec;border-radius:13px;box-shadow:0 3px 10px rgba(28,48,80,.18);width:62px;height:62px;display:grid;place-items:center}
+.die.d6{grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);padding:9px;gap:2px}
+.die.d6 .pip{width:12px;height:12px;border-radius:50%;place-self:center}
+.die.d6 .pip.on{background:#243042}
+.die.dn{font-size:28px;font-weight:900;color:#243042}

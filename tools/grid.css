@@ -1,0 +1,62 @@
+/* task grid — iPad student view */
+body.grid-student-mode>*{display:none!important}
+body.grid-student-mode>#grid-student{display:flex!important}
+#grid-student{position:fixed;inset:0;z-index:var(--z-modal-top);background:var(--bg1);
+  flex-direction:column;padding:14px;gap:12px;overflow:auto}
+#grid-student .gs-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#grid-student .gs-title{font-size:26px;font-weight:900;color:var(--ink)}
+#grid-student .gs-track{flex:1;color:var(--ink-soft);font-weight:700;font-size:14px}
+#grid-student .gs-arrow{opacity:.5}
+#grid-student .gs-full,#grid-student .gs-exit{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);
+  background:var(--surface);font-size:20px;cursor:pointer}
+#grid-student .gs-grid{flex:1;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;align-content:start}
+#grid-student .gs-card{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:16px;
+  padding:16px 12px;text-align:center;cursor:pointer;transition:transform .1s;user-select:none;box-shadow:var(--shadow)}
+#grid-student .gs-card:active{transform:scale(.96)}
+#grid-student .gs-card.done{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--surface))}
+#grid-student .gs-card.has-note{border-color:color-mix(in srgb,var(--warn) 45%,var(--line))}
+#grid-student .gs-emoji{font-size:38px;line-height:1}
+#grid-student .gs-name{font-weight:900;font-size:18px;margin-top:4px;color:var(--ink)}
+#grid-student .gs-stage{font-size:13px;color:var(--ink-soft);font-weight:700;margin-top:2px}
+#grid-student .gs-note{margin-top:8px;font-size:12px;font-weight:700;background:color-mix(in srgb,var(--warn) 14%,var(--surface));
+  border:1px solid color-mix(in srgb,var(--warn) 40%,var(--line));border-radius:9px;padding:4px 6px;color:var(--ink)}
+#grid-student .gs-back{position:absolute;top:6px;left:8px;border:none;background:transparent;font-size:18px;color:var(--ink-soft);cursor:pointer;opacity:.5}
+#grid-student .gs-back:hover{opacity:1}
+#grid-student .gs-foot{text-align:center;color:var(--ink-soft);font-weight:700;font-size:13px;padding-bottom:6px}
+#grid-student .gs-empty{grid-column:1/-1;text-align:center;color:var(--ink-soft);padding:40px}
+.grid-qr{display:flex;justify-content:center;padding:8px}
+.grid-qr img,.grid-qr canvas{border-radius:12px}
+.grid-qr-url{font-size:11px;color:var(--ink-soft);word-break:break-all;margin-top:8px;font-family:monospace}
+/* task grid */
+.grid-wrap{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px}
+.grid-card{background:var(--surface-2);border:1px solid var(--line);border-radius:13px;padding:10px 8px;text-align:center;cursor:pointer;transition:.12s;position:relative}
+.grid-card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.grid-card .gc-emoji{font-size:30px;line-height:1.1}
+.grid-card .gc-name{font-weight:800;font-size:13px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.grid-card .gc-stage{font-size:11px;color:var(--ink-soft);font-weight:700;margin-top:1px}
+.grid-card .gc-back{position:absolute;top:4px;left:5px;border:none;background:transparent;color:var(--ink-soft);font-size:13px;opacity:0;transition:.12s}
+.grid-card:hover .gc-back{opacity:.8}
+.grid-card .gc-addnote{position:absolute;top:4px;right:5px;border:none;background:transparent;color:var(--ink-soft);font-size:12px;opacity:0;transition:.12s;cursor:pointer}
+.grid-card:hover .gc-addnote{opacity:.7}
+.grid-card .gc-addnote:hover{opacity:1;color:var(--accent)}
+/* touch devices have no hover: reveal the card controls permanently, otherwise
+   ↺ and ✎ are invisible and unusable on a tablet */
+@media (hover:none){
+  .grid-card .gc-back,.grid-card .gc-addnote{opacity:.55}
+}
+.grid-card .gc-note{display:block;width:100%;margin-top:7px;border:1px solid color-mix(in srgb,var(--warn) 45%,var(--line));
+  background:color-mix(in srgb,var(--warn) 14%,var(--surface));color:var(--ink);border-radius:9px;padding:4px 6px;
+  font-size:10.5px;font-weight:700;line-height:1.25;cursor:pointer;text-align:left;transition:.12s;position:relative}
+.grid-card .gc-note:hover{border-color:var(--good);background:color-mix(in srgb,var(--good) 16%,var(--surface))}
+.grid-card .gc-note .gc-note-tick{float:right;font-weight:900;color:var(--good);opacity:.5}
+.grid-card .gc-note:hover .gc-note-tick{opacity:1}
+.grid-card.has-note{border-color:color-mix(in srgb,var(--warn) 40%,var(--line))}
+.grid-card.done.has-note{border-color:var(--accent)}
+.grid-card .gc-note-edit{margin-top:7px}
+.grid-card .gc-note-edit input{width:100%;font-size:11px;padding:4px 6px;border:1px solid var(--accent);border-radius:9px;
+  background:var(--surface);color:var(--ink);font-weight:600;box-sizing:border-box}
+.grid-card.done{background:var(--accent);border-color:var(--accent)}
+.grid-card.done .gc-name,.grid-card.done .gc-stage{color:var(--accent-ink)}
+.stage-track{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px}
+.stage-chip{display:inline-flex;align-items:center;gap:5px;background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-weight:800;font-size:12px}
+.stage-arrow{color:var(--ink-soft);align-self:center}

@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "node test/local.mjs",
     "test": "node test/all.mjs",
-    "test:unit": "node --test test/class-data.test.mjs",
+    "test:unit": "node --test test/class-data.test.mjs test/files.test.mjs",
     "test:server": "node test/server.mjs",
     "test:browser": "node test/browser.mjs",
     "deploy": "node scripts/deploy.mjs"

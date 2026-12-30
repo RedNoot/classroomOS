@@ -1,0 +1,8 @@
+.rm-vol{display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--surface-2);
+  border:1px solid var(--line);border-radius:10px}
+.rm-vol input[type=range]{accent-color:var(--accent)}
+/* weekday picker */
+.dow-row{display:flex;gap:4px;flex-wrap:wrap}
+.dow{width:34px;height:34px;border-radius:9px;border:1px solid var(--line);background:var(--surface-2);
+  color:var(--ink-soft);font-weight:900;font-size:12px;display:grid;place-items:center;padding:0}
+.dow.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}

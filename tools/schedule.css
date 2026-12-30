@@ -1,0 +1,128 @@
+/* ===== Subject cards ("velcro" library) ===== */
+.subj-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;cursor:grab;user-select:none;
+  background:color-mix(in srgb, var(--sc) 15%, var(--surface));border:1.5px solid var(--sc);color:var(--ink);
+  font-weight:800;font-size:13px;white-space:nowrap;transition:.12s}
+.subj-chip:hover{transform:translateY(-1px);box-shadow:0 3px 10px color-mix(in srgb,var(--sc) 40%,transparent)}
+.subj-chip.dragging{opacity:.45}
+.subj-chip .subj-emoji{font-size:15px}
+.subj-chip .subj-links{font-size:10px;font-weight:900;color:var(--sc)}
+.subj-chip.subj-clear{--sc:#9aa5b1;border-style:dashed;color:var(--ink-soft)}
+.sched-tools{padding:5px 9px;border-bottom:1px solid var(--line);background:var(--surface-2)}
+.subj-tray{display:flex;flex-wrap:wrap;gap:5px;margin:2px 0 6px;max-height:104px;overflow:auto;
+  padding:6px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2)}
+.subj-tray[hidden]{display:none}
+.nav-cards.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.subj-list{display:flex;flex-direction:column;gap:7px}
+.subj-row{display:flex;align-items:center;gap:8px;padding:6px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.subj-row.editing{display:block;background:var(--surface-2)}
+.subj-edit .row{gap:6px}
+.subj-in-emoji{width:52px;text-align:center;font-size:15px}
+.subj-links-ed{display:flex;flex-direction:column;gap:5px;margin-top:7px}
+/* drop feedback */
+.subj-over{outline:2px dashed var(--accent)!important;outline-offset:2px;background:color-mix(in srgb,var(--accent) 9%,transparent)!important}
+/* schedule editor */
+.sched-row{display:flex;gap:6px;align-items:center;margin-bottom:6px}
+.sched-detail-in{width:100%;border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:12.5px;background:var(--surface);color:var(--ink);margin:-2px 0 8px 54px;box-sizing:border-box}
+.sched-row input[type=time]{width:auto}
+.sched-row .emoji-in{width:48px;text-align:center;font-size:18px;padding:8px 4px}
+.sched-row .x{border:none;background:transparent;color:var(--ink-soft);font-size:17px;cursor:pointer;width:30px;height:30px;border-radius:8px}
+.sched-row .x:hover{background:var(--bad);color:#fff}
+.day-tabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:10px}
+.day-tab{border:1px solid var(--line);background:var(--surface-2);color:var(--ink-soft);border-radius:9px;padding:6px 10px;font-weight:800;font-size:12px;cursor:pointer}
+.day-tab.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+/* ---- schedule nav bar: Term ▾  Week ▾  S M T W T F S  ---- */
+.nav-bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.nav-term{max-width:150px}
+.nav-week{max-width:132px}
+.nav-days{display:flex;gap:3px;margin-left:2px}
+.nav-day{position:relative;width:25px;height:25px;border:1px solid var(--line);background:var(--surface);
+  color:var(--ink-soft);border-radius:8px;font-weight:900;font-size:12px;cursor:pointer;display:grid;place-items:center;padding:0}
+.nav-day:hover{border-color:var(--accent);color:var(--accent)}
+.nav-day.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.nav-day.today{box-shadow:inset 0 0 0 2px var(--good)}
+.nav-day.diff::after{content:'';position:absolute;bottom:3px;left:50%;transform:translateX(-50%);
+  width:4px;height:4px;border-radius:50%;background:var(--warn)}
+.nav-day.on.diff::after{background:var(--accent-ink)}
+.nav-when{flex:1;min-width:120px;font-size:11.5px;color:var(--ink-soft);font-weight:700}
+.nav-when .nav-diff{color:var(--warn);font-weight:900}
+.linkbtn{border:none;background:transparent;color:var(--accent);font:inherit;font-size:11px;font-weight:800;cursor:pointer;padding:0 2px;text-decoration:underline}
+.wk-banner{display:flex;align-items:center;gap:7px;padding:4px 8px;margin-bottom:5px;border-radius:10px;font-size:12px;font-weight:700;
+  background:color-mix(in srgb,var(--warn) 12%,var(--surface));border:1px solid color-mix(in srgb,var(--warn) 40%,var(--line));color:var(--ink)}
+/* ---- set up pane ---- */
+.setup-sec{padding:12px 0;border-bottom:1px solid var(--line)}
+.setup-sec:last-child{border-bottom:none}
+.setup-h{font-weight:900;font-size:13px;margin-bottom:4px}
+/* term date setup */
+.term-row{display:grid;grid-template-columns:56px 1fr 1fr 62px 28px;gap:6px;align-items:center;margin-bottom:6px}
+.term-row .tr-n{font-weight:900;font-size:13px;color:var(--ink)}
+.term-row .tr-wk{font-size:11px;color:var(--ink-soft);font-weight:700;text-align:right}
+.term-row input{width:100%}
+.term-row.bad input[type=date]{border-color:var(--bad)}
+.links-area{margin:-2px 0 8px 8px;padding:8px;border-left:2px solid var(--line)}
+.link-row{display:flex;gap:6px;margin-bottom:6px}
+/* weekly planner grid */
+/* The planner is the one dialog that genuinely needs width: seven days side by
+   side in a 640px box is unreadable. Everything inside is deliberately dense so
+   a full week clears a laptop screen without scrolling. */
+.modal.planner{width:min(1280px,98vw)}
+.week-hint{font-size:10px;color:var(--ink-soft);margin-bottom:4px;display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.week-grid{display:flex;gap:4px;align-items:flex-start}
+.week-col{flex:1 1 0;min-width:0;border:1px solid var(--line);border-radius:7px;overflow:hidden;background:var(--surface-2)}
+.week-col-head{font-weight:900;font-size:11px;text-align:center;padding:3px 2px;background:var(--surface);border-bottom:1px solid var(--line);cursor:pointer;line-height:1.25}
+.week-col-head:hover{color:var(--accent)}
+.week-col-head.today{background:var(--accent);color:var(--accent-ink)}
+.dt-date{display:block;font-size:9px;font-weight:700;opacity:.75;line-height:1.1}
+.dt-star{font-size:9px;opacity:.8}
+.week-body{padding:3px;display:flex;flex-direction:column;gap:3px;min-height:22px}
+/* compact editable session card: two short rows, detail+links behind icon buttons */
+.wc{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:2px 3px}
+.wc-r1{display:flex;align-items:center;gap:2px;margin-bottom:2px}
+.wc-time{flex:1 1 auto;min-width:0;border:1px solid var(--line);border-radius:5px;padding:1px 2px;font-size:10px;font-weight:700;background:var(--surface);color:var(--ink);font-variant-numeric:tabular-nums}
+.wc-emoji{flex:0 0 auto;width:21px;text-align:center;border:1px solid var(--line);border-radius:5px;padding:1px;font-size:12px;background:var(--surface);color:var(--ink)}
+.wc-fold,.wc-x{flex:0 0 auto;border:none;background:transparent;color:var(--ink-soft);cursor:pointer;font-size:11px;width:16px;height:16px;border-radius:4px;line-height:1;padding:0}
+.wc-fold:hover{background:var(--surface-2);color:var(--accent)}
+.wc-x:hover{background:var(--bad);color:#fff}
+.wc-r2{display:flex;align-items:center;gap:2px}
+.wc-name{flex:1 1 0;min-width:0;border:1px solid var(--line);border-radius:5px;padding:2px 4px;font-size:11px;font-weight:700;background:var(--surface);color:var(--ink)}
+.wc-ic{position:relative;flex:0 0 auto;border:1px solid var(--line);background:var(--surface-2);color:var(--ink-soft);border-radius:5px;width:19px;height:19px;font-size:10px;cursor:pointer;display:grid;place-items:center;padding:0}
+.wc-ic:hover{border-color:var(--accent);color:var(--ink)}
+.wc-ic.has{background:color-mix(in srgb,var(--accent) 18%,var(--surface));border-color:var(--accent);color:var(--accent)}
+.wc-ic.open{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.wc-badge{position:absolute;top:-4px;right:-4px;min-width:12px;height:12px;border-radius:6px;background:var(--accent);color:var(--accent-ink);font-size:8px;font-weight:900;display:none;align-items:center;justify-content:center;padding:0 2px;line-height:1;box-shadow:0 0 0 1.5px var(--surface)}
+.wc-badge.show{display:flex}
+.wc-exp{margin-top:3px;border-top:1px dashed var(--line);padding-top:3px}
+.wc-detin{width:100%;border:1px solid var(--line);border-radius:5px;padding:4px 5px;font-size:11px;background:var(--surface);color:var(--ink);resize:vertical;min-height:38px;font-family:inherit;line-height:1.3}
+.wc-reslist{display:flex;flex-direction:column;gap:2px}
+.res-chip{display:flex;align-items:center;gap:2px;background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:1px 3px}
+.res-open{flex:1;cursor:pointer;color:var(--accent);font-weight:800;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:none;border:none;text-align:left;padding:1px 2px}
+.res-open:hover{text-decoration:underline}
+.res-mini{border:none;background:transparent;cursor:pointer;color:var(--ink-soft);font-size:10px;padding:0 1px}
+.res-mini:hover{color:var(--ink)}
+.res-add{border:1px dashed var(--line);background:transparent;color:var(--ink-soft);border-radius:6px;padding:2px;font-size:10px;cursor:pointer;font-weight:800}
+.res-add:hover{border-color:var(--accent);color:var(--accent)}
+.res-edit-box{display:flex;flex-direction:column;gap:3px;background:var(--surface-2);border:1px solid var(--line);border-radius:7px;padding:4px}
+.res-edit-box input{padding:3px 5px;font-size:10px;border:1px solid var(--line);border-radius:5px;background:var(--surface);color:var(--ink)}
+.wc-addsession{border:1px dashed var(--line);background:transparent;color:var(--ink-soft);border-radius:6px;padding:2px;font-size:10px;font-weight:800;cursor:pointer}
+.wc-addsession:hover{border-color:var(--accent);color:var(--accent)}
+/* COLLAPSED session — lunch, recess, the morning routine. Things that never change
+   and carry no resources shouldn't cost a full card. One thin line, click to restore. */
+.wc-min{display:flex;align-items:center;gap:4px;background:var(--surface-2);border:1px dashed var(--line);
+  border-radius:5px;padding:1px 4px;cursor:pointer;font-size:10px;color:var(--ink-soft);line-height:1.6}
+.wc-min:hover{border-color:var(--accent);color:var(--ink)}
+.wcm-time{flex:0 0 auto;font-weight:800;font-variant-numeric:tabular-nums;opacity:.85}
+.wcm-name{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+.wk-foldchip{border:1px solid var(--line);background:var(--surface-2);color:var(--ink-soft);border-radius:6px;
+  padding:1px 6px;font-size:10px;font-weight:800;cursor:pointer}
+.wk-foldchip:hover{border-color:var(--accent);color:var(--accent)}
+.wk-orient{flex:0 0 auto}
+/* week view — days as rows, sessions side by side */
+.week-rows{display:flex;flex-direction:column;gap:4px}
+.week-drow{display:flex;align-items:stretch;border:1px solid var(--line);border-radius:7px;background:var(--surface-2);overflow:hidden}
+.week-drow-head{flex:0 0 46px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:900;font-size:11px;
+  background:var(--surface);border-right:1px solid var(--line);cursor:pointer;padding:2px;text-align:center;line-height:1.2}
+.week-drow-head:hover{color:var(--accent)}
+.week-drow-head.today{background:var(--accent);color:var(--accent-ink)}
+.week-drow-body{flex:1 1 0;min-width:0;display:flex;gap:3px;align-items:stretch;overflow-x:auto;padding:3px}
+.week-drow-body .wc{flex:0 0 132px;align-self:flex-start}
+.week-drow-body .wc-min{flex:0 0 auto;max-width:120px;align-self:flex-start}
+.wc-addh{flex:0 0 30px;align-self:stretch;min-height:38px;display:flex;align-items:center;justify-content:center;font-size:13px}

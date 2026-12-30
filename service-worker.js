@@ -15,7 +15,9 @@
  */
 const VERSION = '0-dev';
 const CACHE = 'classroomos-' + VERSION;
-const CORE = ['./', './class-data.js', './my-apps.js', './my-apps.css', './front.js', './front.css', './rednut-pill.svg', './app-reporter.js', './manifest.json', './icon.svg', './icon-192.png', './apple-touch-icon-180.png', './favicon.ico'];
+// one .js and one .css per tool, in tools/
+const TOOLS = ['schedule', 'slides', 'timer', 'noise', 'task', 'spinner', 'names', 'groups', 'queue', 'jobs', 'points', 'behavior', 'pomodoro', 'countdown', 'activity', 'reminders', 'grid', 'forms', 'dice', 'scoreboard', 'settle', 'cork', 'seating', 'settings'];
+const CORE = ['./', './base.css', ...TOOLS.flatMap(t => [`./tools/${t}.js`, `./tools/${t}.css`]), './class-data.js', './my-apps.js', './my-apps.css', './front.js', './front.css', './rednut-pill.svg', './app-reporter.js', './manifest.json', './icon.svg', './icon-192.png', './apple-touch-icon-180.png', './favicon.ico'];
 const CDN = 'https://cdnjs.cloudflare.com/';
 
 self.addEventListener('install', event => {
