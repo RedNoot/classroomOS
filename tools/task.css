@@ -1,1 +1,33 @@
-/* task: this tool's own styles. Shared parts are in base.css. */
+/* Task: what the class should do, as big as it fits. Shared parts are in base.css. */
+.tk{--ts:28px;height:100%;container-type:size}
+.tk [hidden]{display:none!important}
+.tk-show,.tk-edit{height:100%;display:flex;flex-direction:column;gap:12px}
+.tk.editing .tk-show,.tk:not(.editing) .tk-edit{display:none}
+.tk-head{flex:none;align-self:flex-start;max-width:100%;background:var(--c);color:var(--onc);padding:.24em .85em .28em .55em;margin-left:calc(-1*var(--pad,14px));padding-left:calc(.4em + var(--pad,14px));font-size:clamp(24px,min(6.4cqw,11cqh),92px);font-weight:800;line-height:1.05;letter-spacing:-.01em;overflow-wrap:anywhere;clip-path:polygon(0 0,100% 0,calc(100% - .5em) 50%,100% 100%,0 100%);max-height:40%;overflow:hidden}
+.tk-steps{flex:1;min-height:0;overflow:auto;list-style:none;margin:0;padding:0 0 3px;display:grid;grid-auto-flow:column;grid-template-columns:repeat(var(--cols,1),minmax(0,1fr));grid-template-rows:repeat(var(--rows,1),minmax(max-content,1fr));gap:clamp(6px,1.4cqh,14px)}
+.tk-steps li{min-width:0;display:flex}
+.tk-steps :is(button,div){flex:1;min-width:0;display:flex;align-items:center;gap:.5em;border:0;border-radius:var(--r);background:var(--tint);color:var(--ink);padding:.24em .5em;font-size:var(--ts);font-weight:700;line-height:1.16;text-align:left}
+.tk-steps button{min-height:44px;box-shadow:var(--lift-s);transition:background .15s,opacity .15s}
+.tk-steps button:focus-visible{outline-offset:-4px}
+.tk-steps span{flex:1;min-width:0;overflow-wrap:anywhere}
+.tk.sizing .tk-steps span{overflow-wrap:normal}
+.tk-n{flex:none;min-width:1.45em;height:1.45em;padding:0 .2em;display:grid;place-items:center;border-radius:var(--r);background:var(--c);color:var(--onc);font-size:.92em;font-weight:800;font-variant-numeric:tabular-nums}
+.tk-n .i{width:.8em;height:.8em}
+.tk-steps .now button{background:var(--c);color:var(--onc);animation:tknow .36s cubic-bezier(.3,1.9,.5,1)}
+.tk-steps .now .tk-n{background:var(--onc);color:var(--c)}
+.tk-steps .was button{opacity:.55;box-shadow:none}
+@keyframes tknow{from{transform:translateX(-16px)}}
+/* one thing to do: a message, not a list */
+.tk-steps.one div{justify-content:center;text-align:center;font-weight:800;padding:.3em .6em}
+.tk-bar{flex:none;flex-wrap:nowrap}
+.tk-bar .sp{flex:1}
+.tk-edit label{flex:none;font-weight:700}
+.tk-edit .field{margin-top:5px;font-size:22px}
+.tk-edit [data-title]{font-size:26px;font-weight:800}
+.tk-write{flex:1!important;min-height:0;display:flex;flex-direction:column}
+.tk-write textarea{flex:1;min-height:0;resize:none;line-height:1.4}
+.tk-edit>.row{flex:none}
+.tk-tip{font-size:16px;color:var(--soft)}
+@container(max-width:460px){.tk-tip{display:none}.tk-bar [data-edit]{font-size:0;gap:0;width:50px;padding:0}.tk-bar [data-edit] .i{width:22px;height:22px}}
+@container(max-width:380px){.tk-bar [data-fs]{display:none}}
+@container(max-height:260px){.tk-head{font-size:20px;white-space:nowrap;text-overflow:ellipsis;padding-top:.2em;padding-bottom:.25em}.tk-bar{display:none}.tk-show,.tk-edit{gap:7px}.tk-edit label{font-size:0}.tk-edit .field{margin-top:0}.tk-edit [data-title]{min-height:44px;height:44px}}
