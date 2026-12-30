@@ -1,19 +1,49 @@
-/* scoreboard — big tappable panels */
-.sb-wrap{display:flex;gap:8px;flex:1;min-height:220px}
-.sb-panel{flex:1;border:none;border-radius:16px;color:#fff;cursor:pointer;position:relative;overflow:hidden;
-  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
-  box-shadow:0 6px 20px rgba(0,0,0,.18);transition:transform .08s;user-select:none}
-.sb-panel:active{transform:scale(.985)}
+/* Scoreboard: flip cards on rings, one for each team, sharing the window between them. Shared parts are in base.css. */
+.sb{height:100%;display:flex;flex-direction:column;gap:12px;container-type:size}
+.sb-wrap{flex:1;min-height:0;display:grid;grid-template-columns:repeat(var(--cols,2),minmax(0,1fr));grid-auto-rows:minmax(150px,1fr);gap:10px;overflow:auto}
+/* the team's own colour, lightened so dark words read on it */
+.sb-panel{position:relative;container-type:size;min-width:0;border-radius:var(--r);overflow:hidden;background:color-mix(in srgb,var(--team) 74%,#fff);color:var(--onc);user-select:none}
+.sb-panel::before{content:"";position:absolute;inset:auto 0 0;height:34%;background:color-mix(in srgb,var(--team) 88%,var(--onc));clip-path:polygon(0 38%,30% 12%,62% 34%,100% 0,100% 100%,0 100%);opacity:.42}
+.sb-in{position:relative;height:100%;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:3cqh;padding:min(12px,4cqh) 12px;pointer-events:none}
+.sb-in :is(input,button){pointer-events:auto}
+.sb-hit{position:absolute;inset:0;border:0;background:none;border-radius:var(--r)}
+.sb-hit:hover{background:#ffffff26}
+.sb-hit:focus-visible{outline-offset:-5px}
+.sb-name{position:relative;flex:none;border:0;border-radius:4px;background:none;color:inherit;font-weight:800;font-size:clamp(22px,min(calc(150cqw/var(--n)/var(--wide,1)),15cqh),72px);line-height:1.1;height:1.35em;text-align:center;padding:0 .2em;width:min(100%,calc(var(--n)*.66em*var(--wide,1) + 1em));text-overflow:ellipsis}
+.sb-name:hover{background:#ffffff40}
+.sb-name:focus{outline:3px solid var(--ink);background:var(--paper);color:var(--ink)}
+.sb-name::placeholder{color:inherit;opacity:.6}
+.sb-flip{position:relative;flex:1;min-height:0;width:min(86cqw,120cqh);container-type:size;pointer-events:none;filter:drop-shadow(0 5px 5px #0003)}
+.sb-flip>i{position:absolute;z-index:3;top:-9px;left:28%;width:min(12px,5cqw);height:26px;margin-left:-6px;border-radius:9px;background:var(--onc)}
+.sb-flip>i+i{left:72%}
+.sb-score{position:absolute;inset:0;perspective:900px;border-radius:6px;background:var(--paper);color:var(--ink)}
+.sb-score b{position:absolute;inset:0;display:grid;place-items:center;font-size:min(calc(118cqw/max(var(--n),1.4)/var(--num,1)),92cqh);font-weight:800;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.sb-score::after{content:"";position:absolute;z-index:2;left:0;right:0;top:50%;height:3px;margin-top:-1px;background:color-mix(in srgb,var(--ink) 16%,var(--paper))}
+.sb-half{position:absolute;inset:0;border-radius:6px;background:var(--paper)}
+.sb-half.top{clip-path:inset(0 0 50% 0)}.sb-half.low{clip-path:inset(50% 0 0 0)}
+.sb-half.fall{animation:fall .2s ease-in forwards}
+.sb-half.land{animation:land .2s .2s cubic-bezier(.3,1.5,.6,1) backwards}
+@keyframes fall{to{transform:rotateX(-90deg)}}
+@keyframes land{from{transform:rotateX(90deg)}}
 .sb-panel.pulse{animation:sbpulse .25s ease}
-@keyframes sbpulse{0%{transform:scale(1)}45%{transform:scale(1.03)}100%{transform:scale(1)}}
-.sb-name{background:rgba(255,255,255,.18);border:none;color:#fff;font-weight:900;font-size:18px;text-align:center;
-  border-radius:10px;padding:6px 10px;width:82%;max-width:220px}
-.sb-name::placeholder{color:rgba(255,255,255,.7)}
-.sb-name:focus{outline:none;background:rgba(255,255,255,.32)}
-.sb-score{font-size:clamp(54px,15vw,120px);font-weight:900;line-height:1;font-variant-numeric:tabular-nums;text-shadow:0 3px 12px rgba(0,0,0,.22)}
-.sb-ctrls{position:absolute;bottom:10px;display:flex;gap:8px}
-.sb-minus,.sb-remove{border:none;background:rgba(0,0,0,.22);color:#fff;width:38px;height:38px;border-radius:50%;font-size:19px;font-weight:900;cursor:pointer;line-height:1}
-.sb-minus:hover,.sb-remove:hover{background:rgba(0,0,0,.38)}
-.sb-crown{position:absolute;top:8px;font-size:24px;display:none}
-.sb-panel.leading .sb-crown{display:block}
-.sb-panel.leading{box-shadow:0 0 0 4px rgba(255,255,255,.65) inset,0 6px 22px rgba(0,0,0,.25)}
+@keyframes sbpulse{45%{transform:scale(1.015)}}
+.sb-crown{position:absolute;z-index:4;right:-6px;top:-6px;display:none;align-items:center;gap:6px;padding:4px 10px 4px 8px;border-radius:4px;background:var(--yellow);color:var(--onc);font-size:clamp(16px,7cqw,24px);font-weight:800;transform:rotate(4deg);box-shadow:var(--lift-s)}
+.leading .sb-crown{display:flex;animation:crown .4s cubic-bezier(.3,1.8,.5,1)}
+@keyframes crown{from{transform:rotate(-20deg) scale(0)}}
+.sb-ctrls{position:relative;flex:none;display:flex;gap:10px}
+.sb-ctrls button{width:56px;height:44px;border:0;border-radius:var(--r);display:grid;place-items:center;background:#ffffff80;color:inherit}
+.sb-crown u{text-decoration:none}
+.sb-ctrls button:hover:not(:disabled){background:var(--paper);color:var(--ink)}
+.sb-ctrls button:disabled{opacity:.4;cursor:default}
+.sb-foot{flex:none;flex-wrap:nowrap}
+.sb-tip{margin-left:auto;font-size:18px;font-weight:600;color:var(--soft)}
+/* many teams: the name goes across the top, and the buttons stand beside the card instead of under it */
+@container(max-height:230px){
+  .sb-in{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) 44px;gap:8px 8px;padding:6px 8px 9px}
+  .sb-name{grid-column:1/-1;justify-self:center;height:44px;max-width:100%;font-size:clamp(22px,min(calc(150cqw/var(--n)/var(--wide,1)),20cqh),40px)}
+  .sb-flip{width:100%;height:100%}.sb-flip>i{width:7px;height:18px}
+  .sb-ctrls{flex-direction:column;justify-content:center;gap:6px}.sb-ctrls button{width:44px;height:44px}
+}
+@container(max-width:230px){.sb-crown{padding:5px 7px}.sb-crown u{display:none}}
+@container(max-width:520px){.sb-tip{display:none}.sb-foot{justify-content:center}}
+@container(max-height:270px){.sb-foot{display:none}}
