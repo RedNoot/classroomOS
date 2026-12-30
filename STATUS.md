@@ -1,7 +1,7 @@
 # Classroom OS: STATUS
 
-**Live:** 87-1b9bef4 at https://classroomos.robmakes.app since 2026-12-30: the new look, and Forms on our own server (Cloudflare version `f27b73e2-ccc8-4a9d-9fa3-676990662342`).
-**Way back:** `7cdafb00-a091-44e3-bf47-4f717077d93d` = 22-9bb5245, the old look. Saved forms and class data stay on the server. Never further back than the set-up release 13-fff927a (`477f9f2f-f21b-4668-9d02-dbab4b62b960`).
+**Live:** 89-0c419bc at https://classroomos.robmakes.app since 2026-12-31 (Cloudflare version `b9c5a20e-2f9d-44be-944f-f7cb01dbc6d8`). The new look and Forms on our own server have been live since 2026-12-30.
+**Way back:** `f27b73e2-ccc8-4a9d-9fa3-676990662342` = 87-1b9bef4 (new look). Before that, `7cdafb00-a091-44e3-bf47-4f717077d93d` = 22-9bb5245, the old look. Saved forms and class data stay on the server. Never further back than the set-up release 13-fff927a (`477f9f2f-f21b-4668-9d02-dbab4b62b960`).
 **Not checked yet on the live site:** a real sign-in since the new look, and a form scanned with a real iPad camera.
 **Checked by Rob 2026-12-28:** real Google sign-in and a real iPad.
 
