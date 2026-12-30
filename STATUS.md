@@ -4,6 +4,14 @@
 **Way back:** `6260dabd-12b5-4b83-bce1-055244c705da` = 17-243a645, or `477f9f2f-f21b-4668-9d02-dbab4b62b960` = the set-up release 13-fff927a (the old page, no sign-in, plus the empty storage class). Saved class data stays on the server. Can't go back further than that.
 **Checked by Rob 2026-12-28:** real Google sign-in and a real iPad.
 
+## Overhaul (branch `overhaul`, NOT live: Rob plays with it first)
+All four tool sets are merged. See the last commit message for the latest full test result.
+Left to do:
+1. Shared fixes: DevNotes off the student iPad page (index.html, the devnotes.js tag; check the kit still finds data-app and scripts/playable.mjs still strips it); class list reminder covers a maximised window's bottom bar; "Show the tips again" shows for tools with no tips; qrFallback still has the old look; phone shelf labels touch in the dyslexia font; card tray "Clear"; Undo doesn't reach Countdown.
+2. Flaky tests to settle: "windows as they open" (Points/Seating scroll), and the names-never-saved test that failed once in phase 1.
+3. Independent check: student iPad page, no feedback button for students, saved settings, offline.
+4. Rebuild the playable copy (`node scripts/playable.mjs`), re-check its seating patch, publish to the existing artifact, send Rob the link and things to try. Deploy only on Rob's yes.
+
 ## Overhaul, phase 1 (branch `overhaul`, folder D:\classroomOS-overhaul, NOT live, NOT merged)
 Cut paper look, Lorikeet colours, Settings as big cards. How to restyle a tool: `docs/design/overhaul/GUIDE.md`.
 - **Done:** the desktop, bottom bar and "All tools" tray, day list, windows, menus, dialogs, messages, Settings, Name picker, Timer. Each tool is now its own file in `tools/`, colours in `theme.css`, shared parts in `base.css`, icons in `look.js`, fonts in `fonts/`.

@@ -313,8 +313,9 @@ const stories = {
 for(const f of readdirSync(new URL('./stories/', import.meta.url)).filter(f => f.endsWith('.mjs'))) Object.assign(stories, (await import('./stories/' + f)).default({ computer, until, assert, NAMES, pair, mkClass, client, acctTeacher }));
 let bad = 0;
 try{
-  await Promise.all(Object.entries(stories).filter(([n]) => !process.env.ONLY || n.includes(process.env.ONLY)).map(async ([name, fn]) => {
+  const todo = Object.entries(stories).filter(([n]) => !process.env.ONLY || n.includes(process.env.ONLY));   // four at a time: all at once, pages time out
+  await Promise.all(Array.from({ length:4 }, async () => { for(let s; s = todo.shift();){ const [name, fn] = s;
     try{ await fn(); console.log(`  ✓ ${name} (${((Date.now() - t0) / 1000).toFixed(1)}s)`); }catch(e){ bad++; console.log(`  ✗ ${name}\n    ${String(e.stack || e).split('\n').slice(0, 9).join('\n    ')}`); }
-  }));
+  } }));
 }finally{ await browser.close(); pair.stop(); }
 console.log(bad ? `\nBrowser: ${bad} failed.` : '\nBrowser: all good.'); process.exit(bad ? 1 : 0);
