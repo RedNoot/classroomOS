@@ -1,77 +1,86 @@
 /* ============================================================
-   APP: CORKBOARD  (draggable sticky notes — fun & visual)
+   APP: CORKBOARD
+   Sticky notes on a cork board. The whole board grows and shrinks with its window, so no note is ever off the edge.
    ============================================================ */
 const CORK_COLORS=['#fff3a8','#ffc7da','#bfe1ff','#c9f0c4','#ffd6a5','#e3d4ff','#b8f2e6'];
 function buildCork(body, win){
-  body.style.padding='0';
-  body.innerHTML=`
-    <div class="cork-wrap">
-      <div class="cork-toolbar">
-        <button class="btn sm primary" data-add>＋ Add note</button>
-        <span class="hint" style="flex:1">Drag the pin strip to move · tap the pin to recolour · type on the note</span>
-        <button class="btn sm danger ghost" data-clear>Clear all</button>
-      </div>
-      <div class="cork-board" data-board><div class="cork-empty" data-empty>📌 Tap “＋ Add note” to pin one up.</div></div>
+  body.dataset.nofit='1';
+  body.innerHTML=`<div class="cork">
+      <div class="cork-board" data-board><div class="cork-sheet" data-sheet></div><div class="cork-empty" data-empty>${I('cork')}<b>Nothing pinned up yet</b><p>Add a note, then type on it.</p></div></div>
+      <div class="row cork-foot"><button class="btn primary" data-add></button><button class="btn ghost" data-clear></button><span class="cork-tip">Drag a note by its top. Tap the pin to change colour.</span></div>
     </div>`;
-  const board=body.querySelector('[data-board]');
+  const $=s=>body.querySelector(s), board=$('[data-board]'), sheet=$('[data-sheet]'), W=170, H=172, MAX=40;
   const save=()=>Store.set('cork',CORK);
-  function makeNote(note){
-    const el=document.createElement('div'); el.className='cork-note'; el.dataset.id=note.id;
-    el.style.left=note.x+'px'; el.style.top=note.y+'px'; el.style.transform='rotate('+(note.rot||0)+'deg)';
-    el.style.setProperty('--paper', note.color||CORK_COLORS[0]);
-    el.innerHTML=`<div class="cork-grip"><span class="cork-pin" title="Change colour"></span><button class="cork-del" title="Remove note">✕</button></div>
-      <textarea class="cork-text" placeholder="Write here…" spellcheck="false">${esc(note.text||'')}</textarea>`;
-    const ta=el.querySelector('.cork-text');
-    ta.oninput=e=>{ note.text=e.target.value; save(); };
-    el.querySelector('.cork-pin').onclick=()=>{ const i=CORK_COLORS.indexOf(note.color); note.color=CORK_COLORS[(i+1)%CORK_COLORS.length]; el.style.setProperty('--paper',note.color); save(); };
-    el.querySelector('.cork-del').onclick=()=>{ CORK=CORK.filter(n=>n.id!==note.id); el.remove(); save(); toggleEmpty(); };
-    // pointer drag via the grip strip
-    const grip=el.querySelector('.cork-grip');
-    grip.addEventListener('pointerdown',e=>{
-      if(e.target.closest('.cork-del'))return;
-      e.preventDefault(); grip.setPointerCapture(e.pointerId);
-      const sx=e.clientX, sy=e.clientY, ox=note.x, oy=note.y;
-      el.classList.add('dragging'); board.appendChild(el);
-      const move=ev=>{ const b=board.getBoundingClientRect();
-        let nx=Math.max(0,Math.min(b.width-el.offsetWidth, ox+ev.clientX-sx));
-        let ny=Math.max(0,Math.min(b.height-el.offsetHeight, oy+ev.clientY-sy));
-        note.x=nx; note.y=ny; el.style.left=nx+'px'; el.style.top=ny+'px'; };
-      const up=()=>{ grip.releasePointerCapture(e.pointerId); grip.removeEventListener('pointermove',move); grip.removeEventListener('pointerup',up); el.classList.remove('dragging'); save(); };
-      grip.addEventListener('pointermove',move); grip.addEventListener('pointerup',up);
-    });
+  let back=null, scale=1, flow=false, top=1;       // back: what "Clear" or a note's cross took down, until something else changes
+  function foot(){
+    const full=CORK.length>=MAX; $('[data-add]').innerHTML=full?'Board is full':I('plus')+'Add note'; $('[data-add]').disabled=full;
+    $('[data-clear]').innerHTML=back?I('undo')+'Put back':'Clear all'; $('[data-clear]').disabled=!back&&!CORK.length; $('[data-empty]').hidden=!!CORK.length;
+  }
+  /* Notes keep the places they were saved with. The board is scaled so the furthest one still fits; too small to read, and they line up instead. */
+  function lay(){
+    const w=board.clientWidth, h=board.clientHeight; if(!w||!h) return;
+    const ew=Math.max(600,...CORK.map(n=>n.x+W+8)), eh=Math.max(380,...CORK.map(n=>n.y+H+8));
+    scale=Math.min(2.2,w/ew,h/eh); flow=scale<.7; board.classList.toggle('flow',flow);
+    sheet.style.cssText=flow?'':`width:${w/scale}px;height:${h/scale}px;transform:scale(${scale})`;
+    sheet.querySelectorAll('textarea').forEach(fit);
+  }
+  /* few words big, many words smaller */
+  function fit(ta){
+    const el=ta.closest('.cork-note'); el.style.height=''; let f=30; do{ ta.style.fontSize=f+'px'; }while(ta.scrollHeight>ta.clientHeight+1&&(f-=2)>=16);
+    if(f<16) el.style.height=Math.min(260,H+ta.scrollHeight-ta.clientHeight)+'px';     // a long message gets a longer note
+  }
+  function makeNote(note, fresh){
+    const el=document.createElement('div'); el.className='cork-note'+(fresh?' drop':''); el.dataset.id=note.id;
+    el.style.left=note.x+'px'; el.style.top=note.y+'px'; el.style.setProperty('--rot',(note.rot||0)+'deg'); el.style.setProperty('--note',note.color||CORK_COLORS[0]);
+    el.innerHTML=`<div class="cork-grip"><button class="cork-pin" title="Change colour" aria-label="Change colour"><i></i></button><button class="cork-del" title="Take this note down" aria-label="Take this note down">${I('x')}</button></div>
+      <textarea class="cork-text" placeholder="Write here…" aria-label="Note" spellcheck="false">${esc(note.text||'')}</textarea>`;
+    const ta=el.querySelector('textarea'), grip=el.querySelector('.cork-grip');
+    const recolour=()=>{ note.color=CORK_COLORS[(CORK_COLORS.indexOf(note.color)+1)%CORK_COLORS.length]; el.style.setProperty('--note',note.color); save(); };
+    ta.oninput=()=>{ note.text=ta.value; back=null; save(); fit(ta); foot(); };
+    ta.onfocus=()=>{ el.style.zIndex=++top; };
+    el.querySelector('.cork-del').onclick=()=>{ back=CORK; CORK=CORK.filter(n=>n!==note); save(); el.remove(); foot(); };
+    let drag=null, moved=false;
+    el.querySelector('.cork-pin').onclick=()=>{ if(!moved) recolour(); moved=false; };
+    grip.onpointerdown=e=>{
+      moved=false; if(e.button||e.target.closest('.cork-del')) return;
+      el.style.zIndex=++top; if(!flow) drag={id:e.pointerId,sx:e.clientX,sy:e.clientY,x:note.x,y:note.y};
+    };
+    grip.onpointermove=e=>{
+      if(!drag||e.pointerId!==drag.id) return;
+      const dx=(e.clientX-drag.sx), dy=(e.clientY-drag.sy);
+      if(!moved){ if(Math.hypot(dx,dy)<5) return; moved=true; grip.setPointerCapture(e.pointerId); el.classList.add('dragging'); }   // only a real drag takes hold, so a tap still reaches the pin
+      note.x=Math.max(0,Math.min(sheet.offsetWidth-W,drag.x+dx/scale)); note.y=Math.max(0,Math.min(sheet.offsetHeight-H,drag.y+dy/scale));
+      el.style.left=note.x+'px'; el.style.top=note.y+'px';
+    };
+    grip.onpointerup=grip.onpointercancel=()=>{ if(drag&&moved){ el.classList.remove('dragging'); back=null; save(); foot(); setTimeout(()=>moved=false); } drag=null; };
     return el;
   }
-  function toggleEmpty(){ const e=board.querySelector('[data-empty]'); if(e) e.style.display=CORK.length?'none':''; }
-  function render(){
-    [...board.querySelectorAll('.cork-note')].forEach(n=>n.remove());
-    CORK.forEach(n=>board.appendChild(makeNote(n)));
-    toggleEmpty();
+  /* the emptiest place on the board for a new note */
+  function space(){
+    const w=flow?600:sheet.offsetWidth, h=flow?380:sheet.offsetHeight; let best={x:20,y:16}, least=Infinity;
+    for(let y=16;y<=h-H;y+=30) for(let x=20;x<=w-W;x+=30){
+      const over=CORK.reduce((s,n)=>s+Math.max(0,W+10-Math.abs(n.x-x))*Math.max(0,H+6-Math.abs(n.y-y)),0); if(over<least-1){ least=over; best={x,y}; } }
+    return best;
   }
-  body.querySelector('[data-add]').onclick=()=>{
-    if(CORK.length>=40){ return; }
-    const b=board.getBoundingClientRect(), n=CORK.length;
-    const x=Math.max(10,Math.min((b.width||600)-180, 26+(n%6)*36));
-    const y=Math.max(10,Math.min((b.height||400)-180, 26+(n%6)*28));
-    const note={id:Date.now()+Math.floor(Math.random()*99), text:'', color:CORK_COLORS[n%CORK_COLORS.length], x, y, rot:(Math.random()*8-4)};
-    CORK.push(note); save();
-    const el=makeNote(note); board.appendChild(el); toggleEmpty();
-    const ta=el.querySelector('.cork-text'); if(ta) ta.focus();
+  function render(){ sheet.innerHTML=''; CORK.forEach(n=>sheet.append(makeNote(n))); foot(); lay(); }
+  $('[data-add]').onclick=()=>{
+    if(CORK.length>=MAX) return;
+    const note={id:Date.now()+Math.floor(Math.random()*99),text:'',color:CORK_COLORS[CORK.length%CORK_COLORS.length],...space(),rot:Math.random()*6-3};
+    CORK.push(note); back=null; save(); const el=makeNote(note,true); el.style.zIndex=++top; sheet.append(el); foot(); if(flow) el.scrollIntoView({block:'nearest'});
+    fit(el.querySelector('textarea')); el.querySelector('textarea').focus({preventScroll:!flow});
   };
-  body.querySelector('[data-clear]').onclick=e=>{
-    const btn=e.currentTarget;
-    if(btn.dataset.armed){ CORK=[]; save(); render(); }
-    else { btn.dataset.armed='1'; btn.textContent='Clear all?'; setTimeout(()=>{ if(btn){btn.textContent='Clear all'; delete btn.dataset.armed;} },2200); }
-  };
-  render();
+  $('[data-clear]').onclick=()=>{ if(back){ CORK=back; back=null; }else{ back=CORK; CORK=[]; } save(); render(); };
+  win.moreMenu=()=>hiddenRows(body,[['[data-add]','plus','Add note'],['[data-clear]',back?'undo':'trash',back?'Put back':'Clear all']]);
+  render(); new ResizeObserver(lay).observe(board);
 }
 
 GUIDES.cork = {
   what:'A sticky-note board for reminders, brainstorms and messages to the class.',
   how:[
-    'Add a note, then <b>type straight onto it</b>.',
-    '<b>Drag the pin strip</b> at the top of a note to move it around.',
-    '<b>Tap the pin itself</b> to cycle its colour.'
+    'Add a note, then <b>type straight onto it</b>. A few words show big; more words get smaller to fit.',
+    '<b>Drag a note by its top</b> to move it around.',
+    '<b>Tap the pin</b> to change its colour. Took one down by mistake? Press <b>Put back</b>.'
   ],
-  tip:'Poll results can be pinned straight to the board from Forms → Quick poll → 📌 Pin to board.',
-  coach:'Drag notes by the <b>pin strip</b> at the top. <b>Tap the pin</b> to change colour, and type anywhere on the note.'
+  tip:'Poll results can be pinned straight to the board from Forms → Quick poll → Pin to board.',
+  coach:'Drag notes by the <b>top strip</b>. <b>Tap the pin</b> to change colour, and type anywhere on the note.'
 };
