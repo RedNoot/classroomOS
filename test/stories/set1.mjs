@@ -18,8 +18,9 @@ export default ({ computer, until, assert, pair, mkClass, client, acctTeacher })
       const pc = await computer(null, { typed:{ coach_seen:SEEN, students, seating:{ seats:students.length ? rowsOf(28) : [], pairs:students.length ? [[KIDS[0], KIDS[1]]] : [], apartPairs:[], prefs:{} } } }), p = pc.page; await p.emulateMedia({ reducedMotion:'reduce' }); await pc.open();
       for(const [w, h] of [[1536, 695], [1920, 1080], [820, 1180], [1180, 820], [390, 844]]){
         await p.setViewportSize({ width:w, height:h });
-        for(const look of [{ theme:'daylight' }, { theme:'dusk', dysFont:true, nameSize:1.3 }]) for(const id of TOOLS) for(const small of w === 1536 ? [false, true] : [false]){
-          const bad = await p.evaluate(async ({ look, id, small }) => {
+        for(const look of [{ theme:'daylight' }, { theme:'dusk', dysFont:true, nameSize:1.3 }]) for(const each of [...TOOLS, 'points each']) for(const small of w === 1536 ? [false, true] : [false]){
+          const id = each.split(' ')[0], bad = await p.evaluate(async ({ look, id, small, each }) => {
+            POINTS.mode = each === 'points each' ? 'students' : 'class';
             Object.assign(SETTINGS, { theme:'daylight', dysFont:false, nameSize:1 }, look); applyTheme(); await document.fonts.load('700 20px OpenDyslexic'); await document.fonts.ready;
             document.querySelectorAll('.win .win-btn.close').forEach(b => b.click()); openApp(id); const win = document.querySelector('.win'); if(small){ win.style.width = '300px'; win.style.height = '260px'; }
             for(const k of id === 'queue' ? ['[data-all]'] : id === 'seating' ? ['[data-fill]'] : []){ const b = win.querySelector(k); if(b && !b.disabled) b.click(); }
@@ -30,9 +31,9 @@ export default ({ computer, until, assert, pair, mkClass, client, acctTeacher })
             for(const e of win.querySelectorAll('.win-body .nm, .win-body .filled .seat-name, .win-body .seat-chip')){ if(!e.offsetParent) continue; const f = parseFloat(getComputedStyle(e).fontSize); if(f < 22 * (look.nameSize || 1) - .1) out.push(`small ${f}: ${e.textContent}`);
               if(e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 11 && e.matches('.seat-name')) out.push(`cut off ${e.scrollWidth}/${e.clientWidth} ${e.scrollHeight}/${e.clientHeight}: ${e.textContent}`); }
             return out;
-          }, { look, id, small });
-          assert.deepEqual(bad, [], `${id} ${w}x${h} ${look.theme}${small ? ' small' : ''} ${students.length} students`);
-          await pc.shot(`set1-${id}-${w}-${look.theme}${small ? '-small' : ''}-${students.length}`);
+          }, { look, id, small, each });
+          assert.deepEqual(bad, [], `${each} ${w}x${h} ${look.theme}${small ? ' small' : ''} ${students.length} students`);
+          await pc.shot(`set1-${each.replace(' ', '-')}-${w}-${look.theme}${small ? '-small' : ''}-${students.length}`);
         }
       }
       await pc.done();
