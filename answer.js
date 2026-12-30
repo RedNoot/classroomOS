@@ -53,7 +53,7 @@
   }
   function ask(me){
     const sent = newId(); let asked = false;
-    show(`<header class="an-card an-top"><h1>${e(form.title)}</h1>${me ? `<div class="an-who"><span>${e(me.name)}</span><button class="an-btn" data-back data-report="not me">Not me</button></div><p>Your teacher sees your name with your answers.</p>` : '<p>Your name isn’t asked for or sent.</p>'}</header>
+    show(`<header class="an-card an-top"><h1>${e(form.title)}</h1>${me ? `<div class="an-who"><span>${e(me.name)}</span><button class="an-btn" data-back data-report="not me">Not me</button></div><p>Your teacher sees your name with your answers, and might show them to the class.</p>` : '<p>Your name isn’t asked for or sent. Answers might go up on the board.</p>'}</header>
       ${form.fields.map((q, i) => `<section class="an-card an-q" data-q="${q.id}" role="group" aria-labelledby="${q.id}"><h2 id="${q.id}"><i>${i + 1}</i><span>${e(q.label)}</span></h2>${box(q)}</section>`).join('')}
       <p class="an-say" role="alert" hidden></p><button class="an-btn an-go" data-report="send">Send</button>`);
     const say = page.querySelector('.an-say'), go = page.querySelector('.an-go'), tell = t => { say.textContent = t; say.hidden = false; say.scrollIntoView({ block:'center' }); };

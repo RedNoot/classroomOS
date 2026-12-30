@@ -23,6 +23,7 @@ try{
 
   const making = async () => {
     is(await F(client(base), 'list'), 401, 'not signed in');
+    assert.equal((await fetch(base + '/answer')).headers.get('vary'), '*', 'an older offline helper must not keep the student page');
     for(const bad of [{ title:'' }, { fields:[] }, { fields:[{ type:'odd', label:'x' }] }, { fields:[{ type:'choice', label:'x', options:[] }] }, { fields:Array(31).fill(Q[0]) }, { fields:[{ type:'short', label:' ' }] }]) no(await F(ann.t, 'save', { form:form(bad) }), 400, 'bad-form', JSON.stringify(bad).slice(0, 60));
     const id = await make(ann.t), list = is(await F(ann.t, 'list'), 200, 'list').forms;
     assert.deepEqual(list.find(f => f.id === id).fields.map(q => q.id), ['q1', 'q2', 'q3', 'q4', 'q5', 'q6']);

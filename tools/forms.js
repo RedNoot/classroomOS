@@ -162,7 +162,7 @@ function buildForms(body, win){
       </div>`;
     body.querySelector('[data-back]').onclick=back;
     const seg=(sel,key)=>{ const bs=[...body.querySelectorAll(sel+' button')], paint=()=>{ bs.forEach(b=>{ const on=!!b.dataset.v===!!draft[key]; b.classList.toggle('on',on); b.setAttribute('aria-pressed',on); });
-        body.querySelector('[data-names]').textContent=draft.named?(FormsAPI.classId()?'Students tap their name from your class list, and you see who said what. One answer each.':'This needs a class from My apps. Pick one from the class menu before you show the code.'):'Nobody’s name is asked for or saved, so you can’t tell who said what.'; };
+        body.querySelector('[data-names]').textContent=draft.named?(FormsAPI.classId()?'Students tap their name from your class list, and names show with what they typed. Choose Hide to keep answers off the board. One answer each.':'This needs a class from My apps. Pick one from the class menu before you show the code.'):'Nobody’s name is asked for or saved, so you can’t tell who said what.'; };
       bs.forEach(b=>b.onclick=()=>{ draft[key]=!!b.dataset.v; paint(); }); paint(); };
     seg('[data-named]','named'); seg('[data-hide]','hide');
     body.querySelector('[data-title]').oninput=e=>draft.title=e.target.value;

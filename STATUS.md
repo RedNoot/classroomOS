@@ -17,10 +17,17 @@ All four tool sets are merged, and Forms now runs on our own server. See the las
 - **Deploy:** adds the `FORM_LIMIT` limiter in wrangler.toml. No database migration.
 
 Left to do:
-1. Shared fixes: class list reminder covers a maximised window's bottom bar; "Show the tips again" shows for tools with no tips; phone shelf labels touch in the dyslexia font; card tray "Clear" wording; Undo doesn't reach Countdown.
-2. To explain before going live: names-never-saved test failed once in phase 1; "no classes yet" failed once when the PC was busy. ("windows as they open" is settled: the test browser scrolled the list, not the app.) A failed test now prints what was on screen.
-3. Independent check: saved settings, offline, no feedback button for students.
-4. Publish the playable copy to the existing artifact, then Rob plays with it. Deploy only on his yes.
+1. **Rob plays with it.** Playable copy (all pretend, saves nothing; downloads don't work in it): artifact G4r2HqRSicuePE2NHGVcNp, rebuilt with `node scripts/playable.mjs`. Deploy only on his yes.
+2. Before going live: a real scan with an iPad camera on the deployed copy, and a real sign-in. "no classes yet" failed once when the PC was overloaded and passes otherwise (if the class list can't load, a message shows and "Manage classes" tries again).
+3. Small shared fixes: phone shelf labels touch in the dyslexia font; card tray "Clear" wording; Undo doesn't reach Countdown; the class list reminder covers a maximised window's bottom bar until it closes itself.
+
+Settled 2026-12-30:
+- Names never saved to the server: failed once in phase 1, never since. 12 repeats on a busy PC were clean, and every student goes through a look-up that turns a name into an id or drops it (`toIds` in class-data.js).
+- "windows as they open": the test browser scrolled the list, not the app.
+- Groups could deal a five beside threes when friends are kept together. Fixed. **This bug is in the live version too.**
+- A student page opened on a teacher's computer that still has the older offline helper would have taken the app's place with no internet. `_headers` (`Vary: *` on /answer) stops it; `test/offline.mjs` covers it.
+- Scanning limit: 1,200 a minute from one internet address, so about 20 classes opening and sending in the same minute.
+- `REPEAT=9 ONLY="words" node test/browser.mjs` runs a story over and over.
 
 ## Overhaul, phase 1 (branch `overhaul`, folder D:\classroomOS-overhaul, NOT live, NOT merged)
 Cut paper look, Lorikeet colours, Settings as big cards. How to restyle a tool: `docs/design/overhaul/GUIDE.md`.

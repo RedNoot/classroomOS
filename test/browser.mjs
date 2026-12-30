@@ -1,9 +1,11 @@
 /* Classroom OS in a real browser against a local My apps. Each story has its own teacher and browser window, so they run
-   side by side. `npm run dev` in one window and PAIR=1 for quick reruns; SHOTS=folder saves pictures; ONLY=word picks stories. */
+   side by side. `npm run dev` in one window and PAIR=1 for quick reruns; SHOTS=folder saves pictures; ONLY=word picks stories; REPEAT=9 runs them over and over,
+   for a fault that comes and goes. */
 import assert from 'node:assert/strict';
 import { mkdirSync, readdirSync } from 'node:fs';
 import { chromium } from 'playwright';
-import { startPair, ports, client, acctTeacher, inAccountsDb } from './local.mjs';
+import { startPair, ports, client, acctTeacher as teacher, inAccountsDb } from './local.mjs';
+let nth = 0; const acctTeacher = (pair, email, name) => teacher(pair, process.env.REPEAT ? `${++nth}.${email}` : email, name);   // a new teacher each time round
 
 const own = ports({ port:8845, accountsPort:8846 }), pair = await startPair(own), run = Date.now().toString(36), t0 = Date.now();
 const browser = await chromium.launch(), shots = process.env.SHOTS; if(shots) mkdirSync(shots, { recursive:true });
@@ -316,7 +318,7 @@ let bad = 0;
 /* After a failure: what was on each screen still open, so a fault that only happens when the computer is busy can be explained. */
 const screens = async () => { for(const cx of browser.contexts()) for(const p of cx.pages()) console.log('      open: ' + await Promise.race([p.evaluate(() => [location.pathname, 'note: ' + (document.querySelector('#ma-note')?.innerText || '-'), 'menu: ' + (document.querySelector('#cls-chip')?.innerText || '-'), 'dialog: ' + (document.querySelector('.modal')?.innerText.slice(0, 80) || '-')].join(' | ').replace(/\s+/g, ' ')), new Promise(r => setTimeout(r, 2000, 'no answer'))]).catch(x => x.message.split('\n')[0])); };
 try{
-  const todo = Object.entries(stories).filter(([n]) => !process.env.ONLY || n.includes(process.env.ONLY));   // four at a time: all at once, pages time out
+  const todo = Array.from({ length:+process.env.REPEAT || 1 }, () => Object.entries(stories).filter(([n]) => !process.env.ONLY || n.includes(process.env.ONLY))).flat();   // four at a time: all at once, pages time out
   await Promise.all(Array.from({ length:4 }, async () => { for(let s; s = todo.shift();){ const [name, fn] = s;
     try{ await fn(); console.log(`  ✓ ${name} (${((Date.now() - t0) / 1000).toFixed(1)}s)`); }catch(e){ bad++; console.log(`  ✗ ${name}\n    ${String(e.stack || e).split('\n').slice(0, 9).join('\n    ')}`); await screens(); }
   } }));
