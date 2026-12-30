@@ -139,7 +139,7 @@ const ROOMS={
   tables:{label:'Tables of 4', at:(n,cols)=>{ const p=Math.max(2,Math.round(cols*120/270)); return Array.from({length:n},(_,i)=>{ const t=Math.floor(i/4), c=i%4; return [24+(t%p)*270+(c%2)*110,56+Math.floor(t/p)*172+(c>1?64:0)]; }); }},
   shoe:{label:'Horseshoe', at:(n,cols)=>{ const C=Math.max(5,Math.min(7,cols)), two=n>C+8, r=two?Math.max(2,Math.ceil((n-2*C+4)/4)):Math.max(1,Math.ceil((n-C)/2)), out=[];
     const u=(x0,x1,rows)=>{ for(let y=0;y<rows;y++) out.push([x0,y]); for(let x=x0;x<=x1;x++) out.push([x,rows]); for(let y=rows-1;y>=0;y--) out.push([x1,y]); };
-    u(0,C-1,r); if(two) u(1,C-2,r-1); return out.slice(0,n).map(([x,y])=>[24+x*120,56+y*92]); }}
+    u(0,C-1,r); if(two) u(1,C-2,r-1); return out.slice(0,n).map(([x,y])=>[24+x*109,56+y*92]); }}
 };
 function buildSeating(body, win){
   const cls=(demoMode?'demo:':'')+MyApps.className();
@@ -195,12 +195,12 @@ function buildSeating(body, win){
     const cs=getComputedStyle(root), ns=parseFloat(cs.getPropertyValue('--ns'))||1, fs=22*ns, m=document.createElement('span'); m.className='seat-measure'; root.append(m);
     m.innerHTML=[...new Set(STUDENTS.flatMap(n=>n.split(/\s+|(?<=-)/)))].map(w=>`<i>${esc(w)}</i>`).join('');
     const w=Math.max(60,...[...m.children].map(i=>i.offsetWidth)); m.remove();
-    return {fs, x:Math.min(2.1*ns,Math.max(1.05,(w+14)/SEAT_W)), y:(fs*2.06+17)/SEAT_H};
+    return {fs, x:Math.min(2.1*ns,Math.max(1.05,(w+7)/SEAT_W)), y:(fs*2.06+17)/SEAT_H};
   }
   function layout(){
     const S=SEATING.seats, W=scroller.clientWidth, H=scroller.clientHeight; if(!W||!H) return;
     const m=least(), x0=S.length?Math.min(...S.map(s=>s.x)):24, y0=S.length?Math.min(...S.map(s=>s.y)):56;
-    const w=S.length?Math.max(...S.map(s=>s.x))-x0+SEAT_W:SEAT_W, h=S.length?Math.max(...S.map(s=>s.y))-y0+SEAT_H:SEAT_H, pad=16, low=22;
+    const w=S.length?Math.max(...S.map(s=>s.x))-x0+SEAT_W:SEAT_W, h=S.length?Math.max(...S.map(s=>s.y))-y0+SEAT_H:SEAT_H, pad=12, low=22;
     v.kx=Math.max(m.x,Math.min((W-pad*2)/w,m.x*1.9)); v.ky=Math.max(m.y,Math.min((H-pad-low)/h,m.y*1.9));
     const grow=Math.min(v.kx/m.x,v.ky/m.y); v.kx=Math.min(v.kx,m.x*grow*1.25); v.ky=Math.min(v.ky,m.y*grow*1.35);
     const rw=w*v.kx, rh=h*v.ky;

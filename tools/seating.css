@@ -17,7 +17,7 @@
 .seat-grip{position:absolute;inset:0 0 auto;height:12px;border-radius:var(--r) var(--r) 0 0}
 .seat-grip::before{content:"";position:absolute;inset:-6px 0 -3px}
 .seat.filled .seat-grip{background:color-mix(in srgb,var(--c) 72%,var(--onc))}
-.seat-name{position:absolute;inset:12px 5px 2px;display:grid;place-items:center;text-align:center;font-size:var(--sf);font-weight:700;line-height:1.02;overflow-wrap:anywhere;overflow:clip;overflow-clip-margin:8px}
+.seat-name{position:absolute;inset:12px 3px 2px;display:grid;place-items:center;text-align:center;font-size:var(--sf);font-weight:700;line-height:1.02;overflow-wrap:anywhere;overflow:clip;overflow-clip-margin:8px}
 .seat:not(.filled) .seat-name{font-size:18px;font-weight:600}
 .dealt .filled .seat-name{animation:seat-pop .34s cubic-bezier(.3,1.6,.5,1) backwards;animation-delay:calc(var(--k)*18ms)}
 @keyframes seat-pop{from{transform:scale(.3);opacity:0}}

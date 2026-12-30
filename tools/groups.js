@@ -132,7 +132,7 @@ function buildGroups(body, win){
     body.querySelectorAll('[data-by] button').forEach(b=>b.classList.toggle('on',b.dataset.b===st.by));
     let msg='Tap two names to swap them'; const where={}; st.list.forEach((g,gi)=>g.forEach(n=>{ where[n.toLowerCase()]=gi; }));
     const at=p=>[where[p[0].toLowerCase()],where[p[1].toLowerCase()]], bad=show?seatApartPairs().map(at).filter(([a,b])=>a!=null&&a===b).length:0, split=show?seatPairs().map(at).filter(([a,b])=>a!=null&&b!=null&&a!==b).length:0;
-    if(held) msg=`Now tap who swaps with ${name}, or a group’s heading to move them there`;
+    if(held) msg='Now tap a name, or a heading';
     else if(bad||split) msg=[bad&&`${bad} pair${bad>1?'s':''} who should be apart ${bad>1?'share':'shares'} a group`,split&&`${split} linked pair${split>1?'s are':' is'} split up`].filter(Boolean).join('. ');
     $('[data-tip]').textContent=msg; $('[data-tip]').classList.toggle('warn',!held&&!!bad); root.classList.toggle('holding',!!held);
     fitNames(out,{cell:'.grp',min:150});

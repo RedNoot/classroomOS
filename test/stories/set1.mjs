@@ -102,7 +102,8 @@ export default ({ computer, until, assert, pair, mkClass, client, acctTeacher })
     const pc = await computer(null, { view:{ width:1536, height:900 }, typed:{ coach_seen:SEEN, students:KIDS, seating:{ seats:[], pairs:[], apartPairs:[], prefs:{} } } }), p = pc.page; await pc.open(); await show(p, 'seating');
     for(const k of ['rows', 'pairs', 'tables', 'shoe']){
       await p.evaluate(() => { if(SEATING.seats.length) document.querySelector('[data-rooms]').click(); }); await p.click(`[data-room=${k}]`); await p.click('[data-fill]'); const s = await seats(p);
-      assert.equal(new Set(s.map(x => x.student)).size, 28, k); assert.equal(new Set(s.map(x => x.id)).size, 28); assert.ok(!s.some((a, i) => s.some((b, j) => j > i && Math.abs(a.x - b.x) < 108 && Math.abs(a.y - b.y) < 60)), k + ' overlaps'); await pc.shot('set1-room-' + k);
+      assert.equal(new Set(s.map(x => x.student)).size, 28, k); assert.equal(new Set(s.map(x => x.id)).size, 28); assert.ok(!s.some((a, i) => s.some((b, j) => j > i && Math.abs(a.x - b.x) < 108 && Math.abs(a.y - b.y) < 60)), k + ' overlaps');
+      assert.ok(await p.evaluate(() => { const e = document.querySelector('.seat-scroll'); return e.scrollWidth <= e.clientWidth + 1; }), k + ' fits across the window'); await p.waitForTimeout(1100); await pc.shot('set1-room-' + k);
     }
     for(let n = 1; n < 36; n++) assert.ok(await p.evaluate(n => Object.values(ROOMS).every(r => [4, 5, 6, 7].every(c => { const s = r.at(n, c); return s.length === n && !s.some((a, i) => s.some((b, j) => j > i && Math.abs(a[0] - b[0]) < 108 && Math.abs(a[1] - b[1]) < 60)); })), n), n + ' desks');
     await p.click('[data-who]'); await p.locator('.seat-whorow').nth(0).locator('[data-k=pairs]').click(); await p.locator('.seat-whorow').nth(4).click(); assert.equal((await pc.ls('seating')).pairs.length, 1); await pc.shot('set1-who');
