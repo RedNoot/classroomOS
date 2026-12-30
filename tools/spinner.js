@@ -32,7 +32,10 @@ function buildSpinner(body, win){
     </div>`;
   const $=s=>body.querySelector(s), root=$('.spinner'), cv=$('[data-wheel]'), res=$('[data-result]'), flap=$('[data-flap]'), ed=$('[data-editor]'), ta=$('[data-entries]'), btn=$('[data-spin]');
   let busy=false, pegs=1;
-  const say=t=>{ res.textContent=t; res.style.setProperty('--n',Math.max(5,t.length)); root.classList.toggle('won',!!t); };
+  // --w: how wide the longest word is, in letter heights (measured small, where this font is widest), so the answer is as big as it can be without splitting a word
+  const pen=document.createElement('canvas').getContext('2d');
+  const wordWidth=t=>{ pen.font='800 20px '+getComputedStyle(res).fontFamily; return Math.max(1,...t.split(/\s+/).map(w=>pen.measureText(w).width/20)); };
+  const say=t=>{ res.textContent=t; res.style.setProperty('--n',Math.max(5,t.length)); res.style.setProperty('--w',wordWidth(t).toFixed(2)); root.classList.toggle('won',!!t); };
   function render(){ pegs=drawFeteWheel(cv,SPINNER); btn.disabled=!SPINNER.length; }
   function edit(on){ ed.hidden=!on; root.classList.toggle('editing',on); if(on){ ta.value=SPINNER.join('\n'); ta.focus({preventScroll:true}); } }
   // the flapper is knocked by each peg that goes past, read from where the wheel really is

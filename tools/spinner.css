@@ -7,14 +7,14 @@
 .won .spin-wheel{width:min(48cqw,96cqh)}
 .spin-flap{position:absolute;z-index:2;top:-2.5%;left:50%;width:9%;height:12%;margin-left:-4.5%;background:var(--coral);clip-path:polygon(0 0,100% 0,62% 88%,50% 100%,38% 88%);transform-origin:50% 0;filter:none}
 .spin-wheel::before{content:"";position:absolute;z-index:3;top:-1.6%;left:50%;width:4%;aspect-ratio:1;margin-left:-2%;border-radius:50%;background:var(--onc)}
-.spin-got{display:none;font-size:min(calc(72cqw/var(--n,6)/var(--wide,1)),46cqh);font-weight:800;line-height:1.02;letter-spacing:-.02em;padding:.1em .3em .16em;border-radius:var(--r);background:var(--c);color:var(--onc);transform:rotate(-1.5deg);max-width:48cqw;overflow-wrap:break-word;text-align:center}
-.won .spin-got{display:block;font-size:max(22px,min(calc(72cqw/var(--n,6)/var(--wide,1)),46cqh));animation:won .5s cubic-bezier(.3,1.9,.5,1)}
+.spin-got{display:none;font-size:min(calc(72cqw/var(--n,6)/var(--wide,1)),calc(47cqw/(var(--w,3) + .7)),46cqh);font-weight:800;line-height:1.02;letter-spacing:-.02em;padding:.1em .3em .16em;border-radius:var(--r);background:var(--c);color:var(--onc);transform:rotate(-1.5deg);max-width:48cqw;overflow-wrap:break-word;text-align:center}
+.won .spin-got{display:block;font-size:max(22px,min(calc(72cqw/var(--n,6)/var(--wide,1)),calc(47cqw/(var(--w,3) + .7)),46cqh));animation:won .5s cubic-bezier(.3,1.9,.5,1)}
 @keyframes won{from{transform:rotate(-1.5deg) scale(.5)}}
 .spin-edit{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;font-weight:700}
 .spin-edit textarea{flex:1;min-height:0;resize:none;font-size:20px}
 .spinner.editing :is(.spin-main,.spin-foot){display:none}
 .spin-foot{flex:none;justify-content:center}
 .spin-foot .primary{min-width:170px;font-size:22px}
-@container(max-aspect-ratio:5/4){.spin-pair{flex-direction:column;gap:2cqh}.won .spin-wheel{width:min(94cqw,74cqh)}.spin-got,.won .spin-got{max-width:96cqw;font-size:max(22px,min(calc(140cqw/var(--n,6)/var(--wide,1)),17cqh))}}
+@container(max-aspect-ratio:5/4){.spin-pair{flex-direction:column;gap:2cqh}.won .spin-wheel{width:min(94cqw,74cqh)}.spin-got,.won .spin-got{max-width:96cqw;font-size:max(22px,min(calc(140cqw/var(--n,6)/var(--wide,1)),calc(94cqw/(var(--w,3) + .7)),17cqh))}}
 @container(max-width:300px){.spin-foot [data-edit]{display:none}}
 @container(max-height:230px){.spin-edit label{position:absolute;opacity:0;pointer-events:none}}

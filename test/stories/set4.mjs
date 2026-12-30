@@ -17,7 +17,7 @@ export default ({ computer, assert, until }) => ({
     await until('quiet: asleep', async () => await mood() === 'asleep');
     await p.evaluate(() => window.LOUD = .12); await until('near the line: restless', async () => await mood() === 'stirring');
     await p.evaluate(() => window.LOUD = .3); await until('over it: awake', async () => await mood() === 'awake');
-    assert.equal(await p.textContent('.noise [data-count]'), '1', 'one ding, however long it stays loud'); assert.equal(await p.textContent('.noise [data-lbl]'), 'Too loud!');
+    assert.equal(await p.textContent('.noise [data-count]'), '1', 'one ding, however long it stays loud'); await until('the plain words follow', async () => await p.textContent('.noise [data-lbl]') === 'Too loud!');
     await p.evaluate(() => window.LOUD = .02); await until('back to sleep', async () => await mood() === 'asleep');
     await p.click('[data-stop]'); assert.equal(await live(p), 0, 'Stop');
     await p.click('[data-start]'); await until('listening', async () => await live(p) === 1); await p.evaluate(() => refreshOpen(['noise'])); await until('drawn again', async () => await live(p) === 0);
@@ -81,6 +81,12 @@ export default ({ computer, assert, until }) => ({
     const d = await p.evaluate(() => ({ dice:[...document.querySelectorAll('.die')].map(x => +x.getAttribute('aria-label')), sum:+document.querySelector('.dice-sum b').textContent })); assert.equal(d.dice.length, 8); assert.equal(d.dice.reduce((x, y) => x + y), d.sum, 'the sum is right'); assert.ok(d.dice.every(v => v >= 1 && v <= 20));
     await open(p, 'spinner'); await p.click('.spinner [data-edit]'); await p.fill('.spinner textarea', 'Red\nBlue\nGreen'); await p.click('.spinner [data-save]'); await p.click('.spinner [data-spin]'); assert.equal(await p.isDisabled('.spinner [data-spin]'), true, 'one spin at a time');
     await p.waitForSelector('.spinner.won', { timeout:9000 }); const w = await p.evaluate(() => { const m = new DOMMatrix(document.querySelector('.wheel').style.transform), a = (360 - (Math.atan2(m.b, m.a) * 180 / Math.PI + 360) % 360) % 360; return [document.querySelector('.spin-got').textContent, SPINNER[Math.floor(a / 120)]]; }); assert.equal(w[0], w[1], 'the answer is the slice under the flapper');
+    await p.emulateMedia({ reducedMotion:'reduce' }); await p.evaluate(() => document.fonts.ready); for(const dys of [false, true]) for(const [ww, wh] of [[520, 500], [900, 600], [380, 620]]) for(const t of ['Heads', 'WWWWW', 'Silent reading', 'Mathematics']){
+      const lines = await p.evaluate(async ([dys, ww, wh, t]) => { SETTINGS.dysFont = dys; applyTheme(); await document.fonts.load('800 20px OpenDyslexic'); const win = document.querySelector('.win'); win.style.width = ww + 'px'; win.style.height = wh + 'px'; SPINNER = [t, t]; refreshOpen(['spinner']); document.querySelector('.spinner [data-spin]').click();
+        for(let i = 0; i < 90 && !document.querySelector('.spinner.won'); i++) await new Promise(r => setTimeout(r, 100)); await new Promise(r => setTimeout(r, 450)); const e = document.querySelector('.spinner.won .spin-got').firstChild;
+        return [...e.data.matchAll(/\S+/g)].map(m => { const r = document.createRange(); r.setStart(e, m.index); r.setEnd(e, m.index + m[0].length); return new Set([...r.getClientRects()].map(q => Math.round(q.top))).size; }); }, [dys, ww, wh, t]);
+      assert.ok(lines.every(n => n === 1), `${t} ${ww}x${wh} ${dys ? 'friendly font' : ''}: a word is split`);
+    }
     await pc.done();
   },
   async 'Focus and Settle keep going when drawn again, and stay quiet once closed'(){
