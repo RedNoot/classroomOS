@@ -9,7 +9,15 @@ const mic = p => p.evaluate(() => { window.LOUD = .02; window.TRACKS = []; windo
     setInterval(() => g.gain.value = window.LOUD * 1.414, 20); window.TRACKS.push(...d.stream.getTracks()); return d.stream; }; });
 const live = p => p.evaluate(() => TRACKS.filter(t => t.readyState === 'live').length);
 
-export default ({ computer, assert, until }) => ({
+export default ({ computer, assert, until, pair, mkClass, acctTeacher }) => ({
+  async 'Jobs: switching class after Clear names never puts the last class back'(){
+    const a = await acctTeacher(pair, `jobs.${Date.now().toString(36)}@example.com`, 'Nia'); await mkClass(a, 'Red Gum'); await mkClass(a, 'Blue Gum', ['Quinn R', 'Tilly W', 'Uma X']);
+    const pc = await computer(a), p = pc.page; await pc.open('/api/accounts/start'); await p.waitForSelector('.ma-opt'); for(const o of await p.$$('.ma-opt[aria-pressed=false]')) await o.click(); await p.click('.ma-picker [data-done]');
+    await until('a class', async () => (await pc.students()).length > 0); if(!(await pc.chip()).includes('Red Gum')) await pc.pick('Red Gum');
+    await p.evaluate(() => openApp('jobs')); await wait(p, 400); await p.click('.jobs [data-auto]'); await wait(p, 600); await p.evaluate(() => document.querySelector('.jobs [data-clear]').click()); assert.match(await p.textContent('.jobs [data-clear]'), /Put them back/);
+    await pc.pick('Blue Gum'); await until('Blue Gum in Jobs', async () => /Quinn/.test(await p.textContent('.jobs'))); assert.match(await p.textContent('.jobs [data-clear]'), /Clear names/);
+    await p.evaluate(() => document.querySelector('.jobs [data-clear]').click()); assert.doesNotMatch(await p.evaluate(() => document.querySelector('.jobs').textContent + JSON.stringify(JOBASSIGN)), /Ava|Ben|Chloe|Dev/); await pc.done();
+  },
   async 'Noise wakes the wombat over the line, and the microphone always goes off'(){
     const pc = await computer(null, { typed:{ students } }), p = pc.page; await pc.open(); await mic(p);
     const mood = () => p.evaluate(() => document.querySelector('.noise').dataset.mood);
