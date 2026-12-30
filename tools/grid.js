@@ -35,8 +35,9 @@ function openGridStudentView(boardId){
       const row=await GridSyncAPI.pull(boardId);
       if(row){ board=fromRow(row); return; }
     }
-    // a board nobody has changed yet isn't saved, so fall back to the one in memory
-    const g=await Store.get('grid', null) || GRID;
+    // a board nobody has changed yet isn't saved, so fall back to the one in memory. Never when a database is connected:
+    // if it can't be reached, a tap would send that starter board over the real one
+    const g=await Store.get('grid', null) || (GridSyncAPI.live()?null:GRID);
     if(g && g.boards) board = g.boards.find(b=>b.id===boardId) || g.boards[0] || null;
   }
   async function persist(){
