@@ -26,6 +26,6 @@
 /* side by side when it's wide; only the name and the button when it's small */
 @container(min-width:760px){.names-foot{grid-template-columns:auto 1fr;gap:10px 18px}.names-foot p{grid-column:1/-1}.names-opts{justify-self:end}}
 @container(max-width:400px){.names-foot .btn{padding:4px 14px}.names-foot .primary{min-width:130px}.names-opts .btn{display:none}}
-@container(max-aspect-ratio:4/3){.names-wheel{flex-direction:column}.names-wheel .wheel-wrap{width:min(92cqw,76cqh)}.names-wheel b{font-size:min(calc(130cqw/var(--n,6)/var(--wide,1)),17cqh)}}
+@container(max-aspect-ratio:4/3){.names-wheel{flex-direction:column}.names-wheel .wheel-wrap{width:min(92cqw,76cqh)}.names-wheel b{font-size:min(calc(130cqw/var(--n,6)/var(--wide,1)),13cqh)}}
 @container(max-height:290px){.names-foot p{display:none}}
 @container(max-height:230px){.names-opts,.names-foot [data-restart]{display:none}}
