@@ -1,6 +1,23 @@
 /* ============================================================
+   TASK GRID: the parts the board and the student iPad share.
+   Every step has its own colour: grey to start, green to finish, and one each in between. A student's card takes the
+   colour of the step they're on, so the board shows where everyone is from the back of the room. The picture and the
+   words of the step are always there too, never the colour alone. ================= */
+const STEP_COLOURS=['blue','violet','pink','orange','yellow','coral','teal'];
+const stepColour=(i,last)=>`var(--${i>=last?'green':i===0?'grey':STEP_COLOURS[(i-1)%STEP_COLOURS.length]})`;
+const gridNoteKey=(name,idx)=>name+'\u0000'+idx;
+const gridStep=(board,name)=>Math.max(0,Math.min(board.status[name]||0,board.stages.length-1));
+/* the row of steps along the top, each with how many students are on it */
+function gridTrack(board, names){
+  const last=board.stages.length-1, n=board.stages.map(()=>0); names.forEach(x=>n[gridStep(board,x)]++);
+  return board.stages.map((s,i)=>`<li style="--c:${stepColour(i,last)}" class="${n[i]?'':'none'}" title="${esc(s.label)}"><span class="ts-e">${esc(s.emoji||'•')}</span><span class="ts-l">${esc(s.label)}</span><b>${n[i]}</b></li>`).join('');
+}
+const gridLong=name=>name.split(/[\s-]+/).some(w=>w.length>8)?' long':'';
+const gridPips=(idx,last)=>last>0?`<span class="tc-pips" aria-hidden="true">${Array.from({length:last},(_,i)=>`<i${i<idx?' class="on"':''}></i>`).join('')}</span>`:'';
+
+/* ============================================================
    TASK GRID — STUDENT VIEW (single front-of-room iPad)
-   A full-screen, stripped-down board: tap a name to advance, ↺ to step back —
+   A full-screen, stripped-down board: tap a name to advance, the arrow to step back —
    the SAME interaction as the teacher's board. Teacher notes show but can't be
    edited here. Polls GridSyncAPI so the teacher's changes appear; pushes taps
    back so the laptop reflects them. Unhosted, it still works as a local mirror
@@ -8,65 +25,69 @@
 function openGridStudentView(boardId){
   document.body.classList.add('grid-student-mode');
   let host=document.getElementById('grid-student');
+  if(host&&host._cleanup) host._cleanup();
   if(!host){ host=document.createElement('div'); host.id='grid-student'; document.body.appendChild(host); }
-  let board=null, saving=false, pullTimer=null;
+  let board=null, looked=false, saving=false, pullTimer=null, shown='', moved='';
+  const fromRow=row=>({id:row.id,name:row.name,stages:row.stages||[],status:row.status||{},notes:row.notes||{}});
 
   async function loadBoard(){
     if(GridSyncAPI.live()){
       const row=await GridSyncAPI.pull(boardId);
-      if(row){ board={id:row.id,name:row.name,stages:row.stages||[],status:row.status||{},notes:row.notes||{}}; return; }
+      if(row){ board=fromRow(row); return; }
     }
-    const g=await Store.get('grid', null);
-    if(g && g.boards){ board = g.boards.find(b=>b.id===boardId) || g.boards[0]; }
+    // a board nobody has changed yet isn't saved, so fall back to the one in memory
+    const g=await Store.get('grid', null) || GRID;
+    if(g && g.boards) board = g.boards.find(b=>b.id===boardId) || g.boards[0] || null;
   }
   async function persist(){
     if(GridSyncAPI.live()){ saving=true; await GridSyncAPI.push(board); saving=false; }
     else {
-      const g=await Store.get('grid', null);
+      const g=await Store.get('grid', null) || GRID;
       if(g && g.boards){ const i=g.boards.findIndex(b=>b.id===board.id); if(i>=0){ g.boards[i]=board; await Store.set('grid', g); } }
     }
   }
-  const noteKey=(name,idx)=>name+'\u0000'+idx;
 
   function render(){
-    if(!board){ host.innerHTML='<div class="gs-empty">Loading board…</div>'; return; }
-    const last=board.stages.length-1;
-    const cards=(STUDENTS.length?studentList():Object.keys(board.status)).map(name=>{
-      const idx=Math.min(board.status[name]||0,last), stage=board.stages[idx]||{emoji:'',label:''}, done=idx>=last;
-      const note=(board.notes||{})[noteKey(name,idx)]||'';
-      return `<div class="gs-card${done?' done':''}${note?' has-note':''}" data-name="${esc(name)}">
-        <button class="gs-back" title="Step back" data-back>↺</button>
-        <div class="gs-emoji">${stage.emoji||''}</div>
-        <div class="gs-name">${esc(name)}</div>
-        <div class="gs-stage">${esc(stage.label||'')}${done?' ✓':''}</div>
-        ${note?`<div class="gs-note">✎ ${esc(note)}</div>`:''}
+    if(!board||!board.stages.length){
+      host.innerHTML=`<div class="empty">${I('grid')}<b>${!looked?'Getting the board…':board?'This board has no steps yet':'No board here yet'}</b>${looked?`<p>${board?'Your teacher can add them in the Task grid.':'Ask your teacher to show the code for the board again.'}</p>`:''}</div>`; shown=''; return;
+    }
+    const last=board.stages.length-1, names=STUDENTS.length?studentList():Object.keys(board.status), at=host.querySelector('.gs-grid')?.scrollTop||0;
+    const cards=names.map(name=>{
+      const idx=gridStep(board,name), stage=board.stages[idx], done=idx>=last, note=(board.notes||{})[gridNoteKey(name,idx)]||'';
+      return `<div class="gs-card${done?' done':''}${name===moved?' moved':''}${gridLong(name)}" data-name="${esc(name)}" style="--c:${stepColour(idx,last)}">
+        <button class="gs-go" data-go><span class="gs-emoji">${esc(stage.emoji||'•')}</span><span class="gs-words"><b class="gs-name">${esc(name)}</b><span class="gs-stage">${done?I('tick'):''}${esc(stage.label||'')}</span></span></button>
+        ${idx>0?`<button class="gs-back" title="Step back" aria-label="Step ${esc(name)} back" data-back>${I('undo')}</button>`:''}
+        ${note?`<div class="gs-note">${I('pencil')}<span>${esc(note)}</span></div>`:''}${gridPips(idx,last)}
       </div>`;
     }).join('');
     host.innerHTML=`
       <div class="gs-head">
         <div class="gs-title">${esc(board.name||'Task board')}</div>
-        <div class="gs-track">${board.stages.map(s=>`${s.emoji} ${esc(s.label)}`).join(' <span class="gs-arrow">→</span> ')}</div>
-        <button class="gs-full" title="Fullscreen" data-full>⛶</button>
-        <button class="gs-exit" title="Exit student view" data-exit>✕</button>
+        <button class="gs-full" title="Full screen" aria-label="Full screen" data-full>${I('full')}</button>
+        <button class="gs-exit" title="Leave the student board" aria-label="Leave the student board" data-exit>${I('x')}</button>
       </div>
-      <div class="gs-grid">${cards||'<div class="gs-empty">No students on this board yet.</div>'}</div>
-      <div class="gs-foot">Tap your name to move forward · ↺ to step back${GridSyncAPI.live()?'':' · <b>◐ Lite mode</b> (same device only)'}</div>`;
+      <ol class="tg-track">${gridTrack(board,names)}</ol>
+      <div class="gs-grid">${cards||`<div class="empty">${I('names')}<b>Nobody is on this board yet</b><p>Your teacher can add the class list.</p></div>`}</div>
+      <div class="gs-foot">Tap your name when you finish a step.${GridSyncAPI.live()?'':' <span class="gs-lite">This device only</span>'}</div>`;
+    host.querySelector('.gs-grid').scrollTop=at; moved=''; shown=JSON.stringify(board);
 
     host.querySelectorAll('.gs-card').forEach(card=>{
       const name=card.dataset.name;
-      card.onclick=e=>{ if(e.target.closest('[data-back]'))return;
-        const cur=board.status[name]||0; if(cur<last){ board.status[name]=cur+1; tone(board.status[name]>=last?'chime':'blip'); render(); persist(); } };
-      card.querySelector('[data-back]').onclick=e=>{ e.stopPropagation();
-        const cur=board.status[name]||0; if(cur>0){ board.status[name]=cur-1; render(); persist(); } };
+      card.querySelector('[data-go]').onclick=()=>{
+        const cur=gridStep(board,name); if(cur<last){ board.status[name]=cur+1; tone(board.status[name]>=last?'chime':'blip'); moved=name; render(); persist(); } };
+      const back=card.querySelector('[data-back]');
+      if(back) back.onclick=()=>{ const cur=gridStep(board,name); if(cur>0){ board.status[name]=cur-1; moved=name; render(); persist(); } };
     });
     host.querySelector('[data-full]').onclick=()=>requestDocFull();
-    host.querySelector('[data-exit]').onclick=()=>closeGridStudentView();
+    // two taps to leave, so a student doesn't end up on the teacher's screen by accident
+    const exit=host.querySelector('[data-exit]');
+    exit.onclick=()=>{ if(exit.dataset.sure) return closeGridStudentView(); exit.dataset.sure='1'; exit.textContent='Leave?'; setTimeout(()=>{ if(exit.isConnected){ delete exit.dataset.sure; exit.innerHTML=I('x'); } },3000); };
   }
 
-  async function refresh(){ await loadBoard(); render(); }
-  refresh();
+  async function refresh(){ await loadBoard(); looked=true; render(); }
+  render(); refresh();
   if(GridSyncAPI.live()) pullTimer=setInterval(async()=>{ if(!saving){ const row=await GridSyncAPI.pull(boardId);
-    if(row){ board={id:row.id,name:row.name,stages:row.stages||[],status:row.status||{},notes:row.notes||{}}; render(); } } }, 4000);
+    if(row&&!saving&&JSON.stringify(fromRow(row))!==shown){ board=fromRow(row); render(); } } }, 4000);
   host._cleanup=()=>{ if(pullTimer) clearInterval(pullTimer); };
 }
 function closeGridStudentView(){
@@ -81,167 +102,143 @@ function closeGridStudentView(){
    GRID = { active:id, boards:[{id,name,stages:[{emoji,label}],status:{}}] }
    ============================================================ */
 function activeBoard(){ return GRID.boards.find(b=>b.id===GRID.active) || GRID.boards[0]; }
-function buildTaskGrid(body){
-  body.innerHTML=`
-    <div style="display:flex;flex-direction:column;height:100%;gap:10px">
-      <div class="row">
-        <select class="field" data-board style="flex:1"></select>
-        <button class="btn sm" data-new title="New task board">＋</button>
-        <button class="btn sm" data-rename title="Rename">✎</button>
-        <button class="btn sm danger" data-del title="Delete board">🗑</button>
+function buildTaskGrid(body, win){
+  body.dataset.nofit='1';
+  // kept across a redraw (undo, a new name): where the list was scrolled to, on which board
+  const st=win.grid||(win.grid={}); clearInterval(st.pull);
+  body.innerHTML=`<div class="tg">
+      <div class="tg-top">
+        <select class="field tg-board" data-board aria-label="Which board"></select>
+        <button class="btn" data-new>${I('plus')}New board</button>
+        <button class="btn" data-edit>${I('pencil')}Edit board</button>
+        <button class="btn" data-ipad title="Show a QR code so an iPad at the front of the room can open this board">${I('forms')}Student iPad</button>
       </div>
-      <div data-name-panel style="display:none">
-        <div class="row"><input class="field" data-name-input placeholder="Board name (e.g. Writing, Maths)">
-          <button class="btn primary sm" data-name-ok>OK</button>
-          <button class="btn sm ghost" data-name-cancel>Cancel</button></div>
+      <ol class="tg-track" data-track aria-label="The steps, and how many students are on each"></ol>
+      <div class="tg-cards" data-grid data-grow></div>
+      <p class="tg-foot" data-foot role="status"></p>
+      <div class="tg-edit" data-editor hidden>
+        <div class="tg-fields">
+          <h3 data-ed-title></h3>
+          <label>Board name<input class="field" data-name-input maxlength="80" placeholder="Writing, Maths…"></label>
+          <label class="tg-steps">Steps, one on each line, in order. Start a line with an emoji if you like.
+            <textarea class="field" data-stages placeholder="📝 Planning&#10;✏️ Beginning&#10;📖 Middle&#10;🏁 End&#10;⭐ Publish"></textarea></label>
+          <div class="row tg-danger" data-old><button class="btn sm" data-reset-all>${I('again')}Everyone back to the start</button><button class="btn sm danger" data-del>${I('trash')}<span>Delete this board</span></button></div>
+        </div>
+        <div class="row"><button class="btn primary" data-save>Save board</button><button class="btn" data-cancel>Cancel</button></div>
       </div>
-      <div class="row" style="justify-content:space-between">
-        <div class="stage-track" data-track style="flex:1"></div>
-        <button class="btn sm" data-ipad title="Show a QR so a front-of-room iPad can open this board">📲 iPad${backendLive()?'':' <span class="lite-dot" title="Lite mode — same-device only until hosted">◐</span>'}</button>
-        <button class="btn sm" data-edit>Edit steps</button>
-      </div>
-      <div data-editor style="display:none">
-        <div class="hint" style="margin-bottom:6px">One step per line, in order. Start each line with an emoji, then the label. e.g. <b>📝 Planning</b></div>
-        <textarea class="field" data-stages placeholder="📝 Planning&#10;✏️ Beginning&#10;📖 Middle&#10;🏁 End&#10;⭐ Publish" style="min-height:120px"></textarea>
-        <div class="row" style="margin-top:6px"><button class="btn primary sm" data-save-stages>Save steps</button>
-          <button class="btn sm danger ghost" data-reset-all>Reset students on this board</button></div>
-      </div>
-      <div class="grid-wrap" data-grid style="flex:1;overflow:auto;align-content:start"></div>
-      <div class="hint">Tap a student to advance · ↺ (top-left of card) to step back. Each board remembers its own progress, saved across days.</div>
     </div>`;
-
-  const sel=body.querySelector('[data-board]');
-  const track=body.querySelector('[data-track]'), gridEl=body.querySelector('[data-grid]');
-  const ed=body.querySelector('[data-editor]'), ta=body.querySelector('[data-stages]');
-  const namePanel=body.querySelector('[data-name-panel]'), nameInput=body.querySelector('[data-name-input]');
-  let nameMode='new';
+  const $=s=>body.querySelector(s), root=$('.tg'), sel=$('[data-board]'), gridEl=$('[data-grid]'), ed=$('[data-editor]'), ta=$('[data-stages]'), nameInput=$('[data-name-input]');
+  let making=false, writing=false;   // making: the panel is for a new board. writing: a note is being typed, so nothing may redraw
 
   function save(){ Store.set('grid', GRID); if(GridSyncAPI.live()) GridSyncAPI.push(activeBoard()); }
-  function renderBoards(){
-    sel.innerHTML=GRID.boards.map(b=>`<option value="${b.id}"${b.id===GRID.active?' selected':''}>${esc(b.name)}</option>`).join('');
-  }
-  function renderTrack(){
-    const bd=activeBoard(); track.innerHTML='';
-    if(!bd.stages.length){track.innerHTML='<span class="muted">No steps yet — tap "Edit steps".</span>';return;}
-    bd.stages.forEach((s,i)=>{
-      const chip=document.createElement('span');chip.className='stage-chip';chip.innerHTML=`${s.emoji} ${esc(s.label)}`;track.appendChild(chip);
-      if(i<bd.stages.length-1){const a=document.createElement('span');a.className='stage-arrow';a.textContent='→';track.appendChild(a);}
-    });
-  }
+  function renderBoards(){ sel.innerHTML=GRID.boards.map(b=>`<option value="${esc(b.id)}"${b.id===GRID.active?' selected':''}>${esc(b.name)}</option>`).join(''); }
   /* Per-student sticky notes, keyed to the student AND their current step, so a
      "fix punctuation" note belongs to the piece they're on now and doesn't follow
      them to the next step. Stored on the board: bd.notes = { "name\u0000stageIdx": "text" }.
      Ticking a note off clears it (one click). Absent notes = no change on upgrade. */
-  const noteKey=(name,idx)=>name+'\u0000'+idx;
-  function getNote(name,idx){ const n=activeBoard().notes; return (n&&n[noteKey(name,idx)])||''; }
+  const getNote=(name,idx)=>(activeBoard().notes||{})[gridNoteKey(name,idx)]||'';
   function setNote(name,idx,txt){
     const bd=activeBoard(); if(!bd.notes) bd.notes={};
-    const k=noteKey(name,idx), t=(txt||'').trim();
+    const k=gridNoteKey(name,idx), t=(txt||'').trim(); if(t===(bd.notes[k]||'')) return;
     if(t) bd.notes[k]=t; else delete bd.notes[k];
     save();
   }
+  function renderTrack(){
+    const bd=activeBoard(), last=bd.stages.length-1, names=STUDENTS.length?studentList():[], done=names.filter(n=>gridStep(bd,n)>=last).length;
+    $('[data-track]').innerHTML=bd.stages.length?gridTrack(bd,names):'';
+    $('[data-foot]').innerHTML=!names.length||!bd.stages.length?'':done===names.length?'<b>Everyone has finished</b>':`<b>${done} of ${names.length}</b> finished<span>. Tap a student to move them on.</span>`;
+    return names.length>0&&done===names.length;
+  }
+  function card(name, moved){
+    const bd=activeBoard(), last=bd.stages.length-1, idx=gridStep(bd,name), stage=bd.stages[idx], done=idx>=last, note=getNote(name,idx);
+    const c=document.createElement('div'); c.className='tc'+(done?' done':'')+(moved?' moved':'')+gridLong(name); c.style.setProperty('--c',stepColour(idx,last));
+    c.innerHTML=`<button class="tc-go" title="${done?'Finished':'Move to the next step'}"><span class="tc-e">${esc(stage.emoji||'•')}</span><span class="tc-w"><b class="nm">${esc(name)}</b><span class="tc-s">${done?I('tick'):''}${esc(stage.label)}</span></span></button>
+      <button class="tc-b tc-back" title="Step back" aria-label="Step ${esc(name)} back"${idx?'':' disabled'}>${I('undo')}</button>
+      <button class="tc-b tc-add" title="${note?'Change the note':'Add a note'}" aria-label="${note?'Change the note':'Add a note'} for ${esc(name)}">${I('pencil')}</button>
+      ${note?`<button class="tc-note" title="Tap when it’s done, to take the note off"><span>${esc(note)}</span>${I('tick')}</button>`:''}${gridPips(idx,last)}`;
+    // swap just this card, so the list stays where it is and only this one moves
+    const redraw=(moved,focus)=>{ const n=card(name,moved); c.replaceWith(n); if(focus){ const f=n.querySelector(focus); (f&&!f.disabled?f:n.querySelector('.tc-go')).focus({preventScroll:true}); } return n; };
+    const step=(d,focus)=>{ const bd=activeBoard(), to=gridStep(bd,name)+d, end=bd.stages.length-1; if(to<0||to>end) return;
+      bd.status[name]=to; save(); redraw(true,focus); const all=renderTrack();
+      if(d>0){ tone(to>=end?'chime':'blip'); if(all) party(root); } };
+    c.querySelector('.tc-go').onclick=()=>step(1,'.tc-go');
+    c.querySelector('.tc-back').onclick=()=>step(-1,'.tc-back');
+    // tick off = clear the note, one tap
+    const nb=c.querySelector('.tc-note'); if(nb) nb.onclick=()=>{ setNote(name,idx,''); tone('blip'); redraw(false,'.tc-add'); };
+    // a note is typed right on the card: Enter or tapping away saves it, Esc doesn't
+    c.querySelector('.tc-add').onclick=()=>{
+      writing=true; nb?.remove(); const inp=document.createElement('input'); inp.className='field tc-type'; inp.maxLength=80; inp.placeholder='Quick note'; inp.setAttribute('aria-label','Note for '+name); inp.value=note;
+      c.querySelector('.tc-pips')?.before(inp)??c.append(inp); inp.focus(); inp.select(); inp.scrollIntoView({block:'nearest'});
+      let over=false; const end=(keep,focus)=>{ if(over) return; over=true; writing=false; if(keep) setNote(name,idx,inp.value); if(c.isConnected) redraw(false,focus&&'.tc-add'); };
+      inp.onkeydown=e=>{ if(e.key==='Enter'||e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); end(e.key==='Enter',true); } };
+      inp.onblur=()=>end(true);
+    };
+    return c;
+  }
   function renderGrid(){
-    const bd=activeBoard(); gridEl.innerHTML='';
-    if(!STUDENTS.length){gridEl.innerHTML='<div class="empty" style="grid-column:1/-1">Add a class list in Settings ⚙️ to use the grid.</div>';return;}
-    if(!bd.stages.length){gridEl.innerHTML='<div class="empty" style="grid-column:1/-1">Set up this board\u2019s steps first 🙂</div>';return;}
-    const last=bd.stages.length-1;
-    studentList().forEach(name=>{
-      const idx=Math.min(bd.status[name]||0,last), stage=bd.stages[idx], done=idx>=last;
-      const note=getNote(name,idx);
-      const card=document.createElement('div');card.className='grid-card'+(done?' done':'')+(note?' has-note':'');
-      card.innerHTML=`<button class="gc-back" title="Step back">↺</button>
-        <button class="gc-addnote" title="Add a note">✎</button>
-        <div class="gc-emoji">${stage.emoji}</div><div class="gc-name">${esc(name)}</div>
-        <div class="gc-stage">${esc(stage.label)}${done?' ✓':''}</div>
-        ${note?`<button class="gc-note" title="Tick off — done">${esc(note)} <span class="gc-note-tick">✓</span></button>`:''}`;
-      // advancing a step: click the card body (not the mini-buttons or the note)
-      card.onclick=e=>{ if(e.target.closest('.gc-back')||e.target.closest('.gc-addnote')||e.target.closest('.gc-note')||e.target.closest('.gc-note-edit'))return;
-        const cur=bd.status[name]||0; if(cur<last){bd.status[name]=cur+1;save();renderGrid();tone(bd.status[name]>=last?'chime':'blip');} };
-      card.querySelector('.gc-back').onclick=()=>{ const cur=bd.status[name]||0; if(cur>0){bd.status[name]=cur-1;save();renderGrid();} };
-      // tick off = clear the note, one click
-      const nb=card.querySelector('.gc-note');
-      if(nb) nb.onclick=e=>{ e.stopPropagation(); setNote(name,idx,''); tone('blip'); renderGrid(); };
-      card.querySelector('.gc-addnote').onclick=e=>{ e.stopPropagation(); openNoteInput(card,name,idx); };
-      gridEl.appendChild(card);
-    });
+    const bd=activeBoard(), at=st.board===bd.id?st.top||0:0; gridEl.innerHTML=''; gridEl.style.removeProperty('--fit');
+    const say=(icon,title,text,btn,go)=>{ gridEl.innerHTML=`<div class="empty">${I(icon)}<b>${title}</b><p>${text}</p><button class="btn primary">${btn}</button></div>`; gridEl.querySelector('button').onclick=go; };
+    if(!STUDENTS.length) say('grid','Who is working on this?','Add your class once and everyone gets a card on every board.','Add students',()=>openStudentEditor(()=>refreshOpen(['names','groups','queue','points','behavior','grid','jobs','seating'])));
+    else if(!bd.stages.length) say('grid','What are the steps?','Add the steps of this task, then tap students along as they finish each one.','Add steps',()=>edit(false));
+    else { gridEl.append(...studentList().map(n=>card(n))); growLists(win); gridEl.scrollTop=at; }
+    st.board=bd.id;
   }
-  // inline note entry — no modal. ✎ swaps in a tiny field; Enter saves, Esc/blur cancels.
-  function openNoteInput(card,name,idx){
-    if(card.querySelector('.gc-note-edit')) return;
-    const box=document.createElement('div'); box.className='gc-note-edit';
-    box.innerHTML=`<input type="text" maxlength="80" placeholder="Quick note…" value="${esc(getNote(name,idx))}">`;
-    card.appendChild(box);
-    const inp=box.querySelector('input'); inp.focus(); inp.select();
-    const commit=save=>{ if(save) setNote(name,idx,inp.value); renderGrid(); };
-    inp.onkeydown=e=>{ if(e.key==='Enter'){e.preventDefault();commit(true);} else if(e.key==='Escape'){e.preventDefault();commit(false);} };
-    inp.onblur=()=>commit(true);
-    inp.onclick=e=>e.stopPropagation();
+  gridEl.onscroll=()=>{ if(gridEl.isConnected&&gridEl.clientHeight) st.top=gridEl.scrollTop; };
+  function renderAll(){ renderBoards(); renderTrack(); renderGrid(); }
+  function pickBoard(id){ GRID.active=id; st.top=0; save(); renderAll(); }
+  sel.onchange=()=>pickBoard(sel.value);
+
+  // one panel for a new board and for changing this one: its name, its steps, and starting again
+  function edit(isNew){
+    const bd=activeBoard(); making=isNew; disarm();
+    $('[data-ed-title]').textContent=isNew?'New board':'Edit board'; $('[data-old]').hidden=isNew; $('[data-del]').disabled=GRID.boards.length<2; $('[data-del]').title=GRID.boards.length<2?'This is your only board':'';
+    nameInput.value=isNew?'':bd.name; ta.value=isNew?'':bd.stages.map(s=>`${s.emoji} ${s.label}`).join('\n');
+    ed.hidden=false; root.classList.add('editing'); nameInput.focus({preventScroll:true});
   }
-  function loadStageEditor(){ ta.value=activeBoard().stages.map(s=>`${s.emoji} ${s.label}`).join('\n'); }
-  function renderAll(){ renderBoards(); renderTrack(); renderGrid(); loadStageEditor(); }
-
-  sel.onchange=()=>{ GRID.active=sel.value; save(); renderTrack(); renderGrid(); loadStageEditor(); ed.style.display='none'; };
-
-  // new / rename via inline panel (no browser prompts)
-  function openName(mode){ nameMode=mode; namePanel.style.display='block';
-    nameInput.value=mode==='rename'?activeBoard().name:''; nameInput.focus(); }
-  body.querySelector('[data-new]').onclick=()=>openName('new');
-  body.querySelector('[data-rename]').onclick=()=>openName('rename');
-  body.querySelector('[data-name-cancel]').onclick=()=>namePanel.style.display='none';
-  body.querySelector('[data-name-ok]').onclick=()=>{
-    const v=nameInput.value.trim(); if(!v){namePanel.style.display='none';return;}
-    if(nameMode==='new'){ const id='b'+Date.now();
-      GRID.boards.push({id,name:v,stages:[],status:{}}); GRID.active=id; }
-    else { activeBoard().name=v; }
-    save(); namePanel.style.display='none'; renderAll();
-  };
-  nameInput && (nameInput.onkeydown=e=>{ if(e.key==='Enter')body.querySelector('[data-name-ok]').click(); });
-
-  // delete with two-tap confirm (no browser prompts)
-  const delBtn=body.querySelector('[data-del]'); let armed=false, armTimer;
-  delBtn.onclick=()=>{
-    if(GRID.boards.length<=1){ delBtn.textContent='⌧'; setTimeout(()=>delBtn.textContent='🗑',900); return; }
-    if(!armed){ armed=true; delBtn.textContent='Sure?'; delBtn.classList.add('primary');
-      armTimer=setTimeout(()=>{armed=false;delBtn.textContent='🗑';delBtn.classList.remove('primary');},2500); return; }
-    clearTimeout(armTimer); armed=false; delBtn.textContent='🗑'; delBtn.classList.remove('primary');
-    GRID.boards=GRID.boards.filter(b=>b.id!==GRID.active); GRID.active=GRID.boards[0].id; save(); renderAll(); ed.style.display='none';
-  };
-
-  body.querySelector('[data-edit]').onclick=()=>ed.style.display=ed.style.display==='none'?'block':'none';
-  body.querySelector('[data-save-stages]').onclick=()=>{
-    activeBoard().stages = ta.value.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{
+  function close(){ ed.hidden=true; root.classList.remove('editing'); growLists(win); }
+  $('[data-new]').onclick=()=>edit(true); $('[data-edit]').onclick=()=>edit(false); $('[data-cancel]').onclick=close;
+  nameInput.onkeydown=e=>{ if(e.key==='Enter') ta.focus(); };
+  $('[data-save]').onclick=()=>{
+    const name=nameInput.value.trim(), stages=ta.value.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{
       const m=l.match(/^(\p{Emoji}\uFE0F?(?:\u200D\p{Emoji})*)\s*(.*)$/u);
-      return (m && m[2]) ? {emoji:m[1],label:m[2]} : {emoji:'•',label:l};
+      return (m && m[2]) ? {emoji:m[1],label:m[2]} : {emoji:'•',label:l.replace(/^•\s*/,'')||l};
     });
-    save(); renderTrack(); renderGrid(); ed.style.display='none';
+    if(making){ if(!name){ nameInput.focus(); nameInput.placeholder='Give the board a name first'; return; }
+      const id='b'+Date.now(); GRID.boards.push({id,name,stages,status:{}}); GRID.active=id; st.top=0; }
+    else { const bd=activeBoard(); if(name) bd.name=name; bd.stages=stages; }
+    save(); close(); renderAll();
   };
-  body.querySelector('[data-reset-all]').onclick=()=>{ activeBoard().status={}; save(); renderGrid(); };
-
-  // 📲 iPad: show a QR + link so a single front-of-room iPad opens the student view
-  body.querySelector('[data-ipad]').onclick=()=>openGridQR(activeBoard());
+  $('[data-reset-all]').onclick=()=>{ activeBoard().status={}; save(); st.top=0; close(); renderAll(); flash('Everyone is back at the start. Undo brings it back.'); };
+  // delete takes two taps
+  const delBtn=$('[data-del]'), delWords=delBtn.querySelector('span'); let armTimer;
+  function disarm(){ clearTimeout(armTimer); delete delBtn.dataset.sure; delWords.textContent='Delete this board'; }
+  delBtn.onclick=()=>{
+    if(!delBtn.dataset.sure){ delBtn.dataset.sure='1'; delWords.textContent='Tap again to delete'; armTimer=setTimeout(disarm,3000); return; }
+    disarm(); GRID.boards=GRID.boards.filter(b=>b.id!==GRID.active); st.top=0; close(); pickBoard(GRID.boards[0].id);
+  };
+  // iPad: show a QR + link so a single front-of-room iPad opens the student view
+  $('[data-ipad]').onclick=()=>openGridQR(activeBoard());
+  // what a small window has no room for: the other boards, then the buttons
+  win.moreMenu=()=>{
+    const el=document.createElement('div'); if(root.classList.contains('editing')) return null;
+    if(!sel.offsetParent&&GRID.boards.length>1) for(const b of GRID.boards){ const r=document.createElement('button'); r.className='menu-row'; r.innerHTML=`${I(b.id===GRID.active?'tick':'grid')}<span>${esc(b.name)}</span>`; r.onclick=()=>{ closePop(); pickBoard(b.id); }; el.append(r); }
+    const rest=hiddenRows(body,[['[data-new]','plus','New board'],['[data-edit]','pencil','Edit board'],['[data-ipad]','forms','Student iPad']]); if(rest) el.append(...rest.children);
+    return el.children.length?el:null;
+  };
 
   // teacher-side sync: pull the shared board on a timer so a student's taps on the
   // iPad appear here. Only active when hosted+configured; otherwise a no-op.
-  let gridPull=null;
-  function startGridPull(){
-    if(gridPull) clearInterval(gridPull);
-    if(!GridSyncAPI.live()) return;
-    gridPull=setInterval(async()=>{
-      const bd=activeBoard(); if(!bd) return;
-      const row=await GridSyncAPI.pull(bd.id);
-      if(row && row.status){
-        // merge remote status/notes in; teacher keeps authoring notes locally too
-        bd.status=MyApps.pulled(bd.status,row.status); if(row.notes) bd.notes=row.notes;
-        Store.set('grid',GRID); renderGrid();
-      }
-    }, 4000);
-  }
-  startGridPull();
-  // stop polling when this grid window is closed/removed
-  if(typeof MutationObserver!=='undefined'){
-    const _gridObs=new MutationObserver(()=>{ if(!document.body.contains(body)){ if(gridPull)clearInterval(gridPull); _gridObs.disconnect(); } });
-    _gridObs.observe(document.body,{childList:true,subtree:true});
-  }
+  if(GridSyncAPI.live()) st.pull=setInterval(async()=>{
+    if(!body.isConnected){ clearInterval(st.pull); return; }
+    const bd=activeBoard(); if(!bd) return;
+    const row=await GridSyncAPI.pull(bd.id);
+    if(row && row.status && !writing && bd===activeBoard()){
+      // merge remote status/notes in; teacher keeps authoring notes locally too
+      const was=JSON.stringify([bd.status,bd.notes]);
+      bd.status=MyApps.pulled(bd.status,row.status); if(row.notes) bd.notes=row.notes;
+      if(JSON.stringify([bd.status,bd.notes])!==was){ Store.set('grid',GRID); renderTrack(); renderGrid(); }
+    }
+  }, 4000);
 
   renderAll();
 }
@@ -252,21 +249,20 @@ function openGridQR(board){
   const url=GridSyncAPI.studentUrl(board.id);
   const live=GridSyncAPI.live();
   const ov=document.createElement('div'); ov.className='modal-overlay';
-  ov.innerHTML=`<div class="modal" style="width:min(440px,95vw);text-align:center">
-    <div class="modal-head">📲 Open on the classroom iPad ${liteBadge()}<button class="x" data-close style="margin-left:auto">✕</button></div>
+  ov.innerHTML=`<div class="modal gq" data-c style="--c:var(--grid);width:min(520px,95vw)">
+    <div class="modal-head">${tile('grid')} Student iPad<button class="x" data-close style="margin-left:auto" aria-label="Close">✕</button></div>
     <div class="modal-body">
-      <div class="hint" style="margin-bottom:10px">Scan with the front-of-room iPad. Students tap their own name to move through <b>${esc(board.name)}</b> at their own pace.</div>
-      <div class="grid-qr" data-qr></div>
-      <div class="grid-qr-url" data-url>${esc(url)}</div>
+      <p>Scan this with the iPad at the front of the room. Students tap their own name to move through <b>${esc(board.name)}</b>.</p>
+      <div class="gq-code" data-qr></div>
+      <div class="gq-url">${esc(url)}</div>
       ${live
-        ? '<div class="wc-tip" style="margin-top:10px">✅ Connected — the iPad and this board stay in step.</div>'
-        : '<div class="lite-note" style="margin-top:10px">◐ <b>Lite mode</b> — this QR only works on the <b>same device</b> right now. Publish the app and add your backend in <b>Settings ⚙️</b> to sync a real iPad.</div>'}
-      <button class="btn sm" data-copy style="margin-top:10px">Copy link</button>
-    </div></div>`;
+        ? `<p class="gq-say">${I('tick')}<span><b>Connected.</b> The iPad and this board stay in step.</span></p>`
+        : `<p class="gq-say">${I('help')}<span><b>This computer only, for now.</b> To use a real iPad, connect a database in <b>Settings</b>. Until then the link shows the board on this computer.</span></p>`}
+    </div>
+    <div class="modal-foot"><button class="btn" data-copy>${I('link')}Copy link</button><span style="flex:1"></span><button class="btn primary" data-close>Done</button></div></div>`;
   document.body.appendChild(ov);
-  const qbox=ov.querySelector('[data-qr]');
-  renderQR(qbox, url);
-  ov.querySelector('[data-copy]').onclick=()=>{ try{ navigator.clipboard.writeText(url); flash('Link copied'); }catch(e){} };
+  renderQR(ov.querySelector('[data-qr]'), url);
+  ov.querySelector('[data-copy]').onclick=async()=>{ try{ await navigator.clipboard.writeText(url); flash('Link copied'); }catch(e){ flash('Couldn’t copy. The link is written under the code.'); } };
   ov.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>ov.remove());
   ov.addEventListener('mousedown',e=>{ if(e.target===ov)ov.remove(); });
 }
@@ -274,11 +270,11 @@ function openGridQR(board){
 GUIDES.grid = {
   what:'Track who has finished what, live on the board.',
   how:[
-    'Make a <b>board</b> for a task ("Fractions worksheet").',
-    'Give it <b>stages</b> — e.g. Not started → Working → Finished → Checked.',
-    'Drag students through the stages as they go. The whole class can see where everyone is at.',
-    'Add a quick <b>note</b> to a student with ✎ ("fix punctuation"). Click the note to tick it off when they\'ve done it.'
+    'Make a <b>board</b> for a task ("Fractions worksheet") with <b>New board</b>.',
+    'Give it <b>steps</b>, one on each line: Not started, Working, Finished, Checked.',
+    '<b>Tap a student</b> each time they finish a step. Their card changes to the colour of the next step, and turns green at the end. The curved arrow takes them back one.',
+    'Add a quick <b>note</b> to a student with the pencil ("fix punctuation"). Tap the note to take it off when they\'ve done it.'
   ],
   tip:'Choose <b>Open another</b> from the three dots to run two boards side by side, then press <b>L</b> to tidy them up.',
-  coach:'Start by making a <b>board</b>, then give it stages. You drag students across the stages as they finish.'
+  coach:'Make a <b>board</b> for a task and give it steps. Then tap a student each time they finish one.'
 };
