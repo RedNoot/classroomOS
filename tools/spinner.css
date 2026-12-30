@@ -1,5 +1,5 @@
 /* Spinner: the wheel fills the window and the answer lands beside it. Shared parts are in base.css. */
-.spinner{height:100%;display:flex;flex-direction:column;gap:12px;container-type:size}
+.spinner{height:100%;display:flex;flex-direction:column;gap:12px;container-type:size;overflow-x:clip}
 .spinner [hidden]{display:none!important}
 .spin-main{flex:1;min-height:0;container-type:size}
 .spin-pair{height:100%;display:flex;align-items:center;justify-content:center;gap:4cqw}

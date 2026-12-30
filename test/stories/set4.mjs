@@ -43,9 +43,16 @@ export default ({ computer, assert, until, pair, mkClass, acctTeacher }) => ({
     await p.setInputFiles('.slides [data-file]', files.map((f, i) => ({ name:`s${i}.png`, mimeType:'image/png', buffer:Buffer.from(f, 'base64') })));
     await p.waitForSelector('body.presenting'); const at = () => p.textContent('#slide-count'); assert.equal(await at(), '1 / 3');
     assert.equal(await p.evaluate(() => winsOf('slides').length && !winsOf('slides')[0].offsetParent), true, 'the remote is put away');
-    const clash = await p.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(), hit = (a, b) => a.right > b.left + 1 && b.right > a.left + 1 && a.bottom > b.top + 1 && b.bottom > a.top + 1, parts = ['#slide-prev', '#slide-next', '#slide-count', '#slide-controls', '#slide-img'], o = [];
-      for(const a of parts) for(const b of ['#shelf', '#schedule-rail', '#rail'].filter(s => document.querySelector(s))) if(hit(r(a), r(b))) o.push(a + ' ' + b); return o; });
-    assert.deepEqual(clash, []);
+    // the day list full of sessions, on either side or put away, in both fonts
+    await p.evaluate(() => { const t = i => String(Math.floor(i / 60)).padStart(2, '0') + ':' + String(i % 60).padStart(2, '0'), n = new Date(), m = Math.min(1380, Math.max(60, n.getHours() * 60 + n.getMinutes())); window.todayList = todayList = () => [-60, -10, 30, 60].map((d, i) => ({ id:'t' + i, start:t(m + d), label:['Reading', 'Physical education', 'Lunch', 'Science'][i], emoji:'📖', links:[] })); });
+    for(const dys of [false, true]) for(const rail of ['left', 'right', 'hidden']){
+      const got = await p.evaluate(async ([dys, rail]) => { SETTINGS.dysFont = dys; applyTheme(); await document.fonts.load('700 20px OpenDyslexic'); await document.fonts.ready; SCHEDULE.side = rail === 'right' ? 'right' : 'left'; setRail(rail !== 'hidden'); await new Promise(r => setTimeout(r, 500));
+        const box = e => e.getBoundingClientRect(), hit = (a, b) => a.right > b.left + 1 && b.right > a.left + 1 && a.bottom > b.top + 1 && b.bottom > a.top + 1, days = [...document.querySelectorAll('#sched-rail .sched-item')].filter(e => e.offsetParent), o = [];
+        for(const a of ['#slide-prev', '#slide-next', '#slide-count', '#slide-controls', '#slide-img']) for(const b of [document.querySelector('#shelf'), ...days]) if(hit(box(document.querySelector(a)), box(b))) o.push(a + ' on ' + (b.id || b.className));
+        return { days:days.length, side:days.length ? (box(days[0]).left < innerWidth / 2 ? 'left' : 'right') : 'hidden', wide:box(document.querySelector('#slide-img')).width > innerWidth * .5, o }; }, [dys, rail]);
+      assert.deepEqual(got, { days:rail === 'hidden' ? 0 : 4, side:rail, wide:true, o:[] }, `day list ${rail}${dys ? ', friendly font' : ''}`);
+    }
+    await p.evaluate(() => { SETTINGS.dysFont = false; applyTheme(); SCHEDULE.side = 'left'; setRail(true); });
     await p.click('#slide-next'); assert.equal(await at(), '2 / 3'); await p.click('#slide-img'); assert.equal(await at(), '3 / 3', 'a tap on the slide moves on'); await p.keyboard.press('ArrowLeft'); assert.equal(await at(), '2 / 3');
     await p.evaluate(() => openApp('dice')); await wait(p, 300);
     assert.equal(await p.evaluate(() => { const r = document.querySelector('.dice [data-roll]').getBoundingClientRect(); return !!document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2).closest('.dice'); }), true, 'a tool is on top of the slide');

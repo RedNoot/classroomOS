@@ -29,7 +29,7 @@ function buildCork(body, win){
     const el=ta.closest('.cork-note'); el.style.height='';
     const long=Math.max(1,...ta.value.split(/\s+/).map(w=>w.length)), wide=document.documentElement.dataset.dys==='1'?.92:.62; let f=Math.max(16,Math.min(30,2*Math.floor((ta.clientWidth-20)/long/wide/2)));   // whole words first
      do{ ta.style.fontSize=f+'px'; }while(ta.scrollHeight>ta.clientHeight+1&&(f-=2)>=16);
-    if(f<16) el.style.height=Math.min(260,H+ta.scrollHeight-ta.clientHeight)+'px';     // a long message gets a longer note
+    if(f<16) el.style.height=Math.min(flow?2000:260,H+ta.scrollHeight-ta.clientHeight)+'px';     // a long message gets a longer note
   }
   function makeNote(note, fresh){
     const el=document.createElement('div'); el.className='cork-note'+(fresh?' drop':''); el.dataset.id=note.id;
@@ -78,6 +78,8 @@ function buildCork(body, win){
   $('[data-clear]').onclick=()=>{ if(back){ CORK=back; back=null; }else{ back=CORK; CORK=[]; } save(); render(); };
   win.moreMenu=()=>hiddenRows(body,[['[data-add]','plus','Add note'],['[data-clear]',back?'undo':'trash',back?'Put back':'Clear all']]);
   render(); new ResizeObserver(lay).observe(board);
+  // the dyslexia font can arrive after the notes were measured, so they're measured again
+  document.fonts.addEventListener('loadingdone',function again(){ if(board.isConnected) lay(); else document.fonts.removeEventListener('loadingdone',again); });
 }
 
 GUIDES.cork = {
