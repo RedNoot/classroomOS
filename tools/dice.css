@@ -1,7 +1,42 @@
-/* dice */
-.dice-tray{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;min-height:84px;flex:1}
-.die{background:#fff;border:1px solid #d8e0ec;border-radius:13px;box-shadow:0 3px 10px rgba(28,48,80,.18);width:62px;height:62px;display:grid;place-items:center}
-.die.d6{grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);padding:9px;gap:2px}
-.die.d6 .pip{width:12px;height:12px;border-radius:50%;place-self:center}
-.die.d6 .pip.on{background:#243042}
-.die.dn{font-size:28px;font-weight:900;color:#243042}
+/* Dice: a tray of paper dice and the sum. Shared parts are in base.css. */
+.dice{height:100%;display:flex;flex-direction:column;gap:12px;container-type:size}
+.dice-tray{position:relative;flex:1;min-height:0;width:100%;border:0;border-radius:var(--r);background:var(--tint);box-shadow:inset 0 5px 0 color-mix(in srgb,var(--c) 45%,var(--paper));display:grid;grid-template-columns:repeat(var(--cols,2),var(--d,60px));gap:var(--gap,10px);place-content:center;overflow:hidden;font-family:inherit}
+.dice-tray:focus-visible{outline-offset:-4px}
+.die-hold{display:block;width:var(--d,60px);height:var(--d,60px)}
+.die-hold:nth-child(3n+1){transform:rotate(-5deg)}.die-hold:nth-child(3n+2){transform:rotate(4deg)}.die-hold:nth-child(3n){transform:rotate(-2deg)}
+.die{--p:var(--yellow);width:100%;height:100%;display:grid;color:var(--onc)}
+.die-hold:nth-child(4n+2) .die{--p:var(--coral)}.die-hold:nth-child(4n+3) .die{--p:var(--green)}.die-hold:nth-child(4n) .die{--p:var(--violet)}
+.die.d6{grid-template:repeat(3,1fr)/repeat(3,1fr);padding:14%;border-radius:17%;background:var(--p);box-shadow:inset 0 calc(var(--d,60px)*-.055) 0 color-mix(in srgb,var(--p) 78%,var(--onc)),0 calc(var(--d,60px)*.04) calc(var(--d,60px)*.07) #0003}
+.pip{width:74%;aspect-ratio:1;border-radius:50%;place-self:center}
+.pip.on{background:var(--onc)}
+/* the others: their own outline, lighter on the facet with the number */
+.die.dn{position:relative;place-items:center;background:color-mix(in srgb,var(--p) 78%,var(--onc))}
+.die.dn::before{content:"";position:absolute;inset:0;background:var(--p)}
+.die.dn b{position:relative;font-size:calc(var(--d,60px)*.4);font-weight:800;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
+:is(.die,.dice-kinds i).s4{clip-path:polygon(50% 5%,100% 94%,0 94%)}.die.s4::before{clip-path:polygon(50% 5%,92% 82%,8% 82%)}.die.s4 b{margin-top:28%;font-size:calc(var(--d,60px)*.34)}
+:is(.die,.dice-kinds i).s8{clip-path:polygon(50% 0,96% 50%,50% 100%,4% 50%)}.die.s8::before{clip-path:polygon(50% 0,88% 66%,12% 66%)}
+:is(.die,.dice-kinds i).s10{clip-path:polygon(50% 0,100% 44%,100% 58%,50% 100%,0 58%,0 44%)}.die.s10::before{clip-path:polygon(50% 0,82% 60%,50% 76%,18% 60%)}
+:is(.die,.dice-kinds i).s12{clip-path:polygon(50% 0,79% 9%,98% 35%,98% 65%,79% 91%,50% 100%,21% 91%,2% 65%,2% 35%,21% 9%)}.die.s12::before{clip-path:polygon(50% 14%,85% 39%,72% 80%,28% 80%,15% 39%)}
+:is(.die,.dice-kinds i).s20{clip-path:polygon(50% 0,95% 25%,95% 75%,50% 100%,5% 75%,5% 25%)}.die.s20::before{clip-path:polygon(50% 8%,86% 72%,14% 72%)}.die.s20 b{margin-top:8%;font-size:calc(var(--d,60px)*.32)}
+.rolling .die-hold{animation:toss .72s cubic-bezier(.3,.1,.3,1) calc(var(--i)*18ms)}
+@keyframes toss{0%{transform:none}35%{transform:translateY(-28%) rotate(200deg) scale(.86)}78%{transform:translateY(0) rotate(368deg)}88%{transform:translateY(-6%) rotate(362deg)}100%{transform:none}}
+.dice-sum{flex:none;display:flex;align-items:center;justify-content:center;gap:.28em;height:clamp(44px,17cqh,150px);font-size:min(17cqh,calc(150cqw/var(--n,10)/var(--wide,1)),130px);font-weight:700;line-height:1;white-space:nowrap;font-variant-numeric:tabular-nums}
+.dice-sum span{color:var(--soft)}
+.dice-sum b{font-weight:800;font-size:1.18em;padding:0 .18em .04em;border-radius:var(--r);background:var(--c);color:var(--onc);animation:pop .4s cubic-bezier(.3,1.8,.5,1)}
+.dice-sum.wait{font-size:clamp(18px,3.6cqw,30px);font-weight:600;color:var(--soft)}
+@keyframes pop{from{transform:scale(.5) rotate(-6deg)}}
+.dice-foot{flex:none;justify-content:center;gap:10px 18px}
+.dice-foot .primary{min-width:130px;font-size:22px}
+.dice-count{display:flex;align-items:center;gap:8px;font-size:20px;white-space:nowrap}
+.dice-count b{min-width:4.1em;text-align:center}
+.dice-count .btn{width:46px;padding:0}
+.dice-kinds button{display:inline-flex;align-items:center;gap:6px;padding:0 9px;min-width:44px;justify-content:center;min-height:44px}
+.dice-kinds i{width:15px;height:15px;background:currentColor}
+.dice-kinds i.s6{border-radius:3px}
+@container(max-width:700px){.dice-kinds{order:3}}
+@container(max-width:420px){.dice-kinds i{display:none}.dice-kinds{gap:2px;padding:2px}.dice-count small{display:none}.dice-count b{min-width:1.4em}}
+@container(max-width:640px) and (max-height:330px){.dice-kinds{display:none}}
+@container(max-width:290px){.dice-count{gap:2px}.dice-foot .primary{min-width:96px}.dice-kinds button{padding:0 5px;min-width:40px}}
+@container(max-width:520px){.dice-sum.many{height:auto;flex-wrap:wrap;white-space:normal;font-size:22px}.dice-sum.many b{font-size:44px}}
+@container(max-height:330px) and (max-width:520px){.dice-sum.many span{display:none}}
+@container(max-height:230px){.dice{gap:8px}.dice-sum,.dice-sum.many{height:36px}.dice-sum.many b{font-size:30px}}
