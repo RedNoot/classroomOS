@@ -1,10 +1,9 @@
-/* Task grid (and the student iPad), Behaviour, Task, and Forms with its quick poll. */
+/* Task grid's panel, Behaviour, Task, and Forms with its quick poll. */
 export default ({ computer, until, assert, NAMES, pair, mkClass, acctTeacher }) => {
   const LONG = [...Array.from({ length:25 }, (_, i) => 'Student ' + (i + 1)), 'Persephone-Rose Xanthopoulos', 'Bartholomew Featherstonehaugh', 'Clementine Q'];
   const board = (id, name, n = 5) => ({ id, name, stages:Array.from({ length:n }, (_, i) => ({ emoji:'📝', label:'Step ' + (i + 1) })), status:{} });
   const open = (p, id) => p.evaluate(id => openApp(id), id);
   const wait = ms => new Promise(r => setTimeout(r, ms));
-  const card = (p, n) => p.locator('.tc', { has:p.locator('.nm', { hasText:new RegExp('^' + n + '$') }) });
   // what is wrong with the front window: buttons or fields past its sides, names under 22px, any words under 16px
   const faults = (p, sel = '.win .win-body') => p.evaluate(sel => {
     const root = document.querySelector(sel), box = root.getBoundingClientRect(), out = [];
@@ -26,49 +25,12 @@ export default ({ computer, until, assert, NAMES, pair, mkClass, acctTeacher }) 
   };
 
   const stories = {
-    async 'Task grid, signed in: taps, notes and undo are saved, and each class keeps its own'(){
-      const pc = await signedIn('grid3'), p = pc.page; await open(p, 'grid');
-      const words = n => card(p, n).locator('.tc-s').textContent();
-      const first = await words(ONE);
-      await card(p, ONE).locator('.tc-go').click(); const second = await words(ONE); assert.notEqual(second, first);
-      await card(p, ONE).locator('.tc-go').click(); await card(p, ONE).locator('.tc-back').click(); assert.equal(await words(ONE), second);
-      await card(p, BEN).locator('.tc-add').click(); await p.locator('.tc-type').fill('fix punctuation'); await p.keyboard.press('Enter');
-      assert.equal((await card(p, BEN).locator('.tc-note').textContent()).trim(), 'fix punctuation');
-      await pc.saved(); await pc.open(); if(!await p.locator('.tg').count()) await open(p, 'grid');
-      await until('the board to come back', async () => await words(ONE) === second); assert.equal(await card(p, BEN).locator('.tc-note').count(), 1);
-      await pc.pick('Red Gum'); await until('the other class', async () => await card(p, 'Quinn').count() === 1); assert.equal(await card(p, ONE).count(), 0); assert.equal(await words('Quinn'), first); assert.equal(await p.locator('.tc-note').count(), 0);
-      await pc.pick('Blue Gum'); await until('the first class again', async () => await card(p, ONE).count() === 1 && await words(ONE) === second);
-      await card(p, TWO).locator('.tc-go').click(); assert.equal(await words(TWO), second); await p.click('#undo-btn'); await until('undo', async () => await words(TWO) === first); await pc.saved();
-      await pc.done();
-    },
-    async 'Task grid: the list stays where it is after a tap, a new board, start again, and delete'(){
-      const pc = await computer(null, { typed:{ students:LONG } }), p = pc.page; await pc.open(); await open(p, 'grid');
-      await p.locator('.tg-cards').evaluate(e => { e.scrollTop = 200; }); await wait(100); const at = await p.locator('.tg-cards').evaluate(e => e.scrollTop); assert.ok(at > 0, 'the list scrolls');
-      await p.evaluate(() => { const g = document.querySelector('.tg-cards').getBoundingClientRect(); [...document.querySelectorAll('.tc-go')].find(b => b.getBoundingClientRect().top > g.top + 5).click(); });
-      assert.equal(await p.locator('.tg-cards').evaluate(e => e.scrollTop), at);
-      await p.click('.tg [data-new]'); await p.fill('[data-name-input]', 'Volcano poster'); await p.fill('[data-stages]', '📝 Plan\nMake\n⭐ Show'); await p.click('.tg [data-save]');
-      const g = await pc.ls('grid'), made = g.boards.at(-1); assert.equal(g.active, made.id); assert.deepEqual(Object.keys(made).sort(), ['id', 'name', 'stages', 'status']); assert.deepEqual(made.stages, [{ emoji:'📝', label:'Plan' }, { emoji:'•', label:'Make' }, { emoji:'⭐', label:'Show' }]);
-      await p.locator('.tc-go').first().click(); await p.click('.tg [data-edit]'); await p.click('[data-reset-all]'); assert.deepEqual((await pc.ls('grid')).boards.at(-1).status, {});
-      await p.click('.tg [data-edit]'); await p.click('.tg [data-del]'); assert.equal((await pc.ls('grid')).boards.length, g.boards.length, 'one tap is not enough'); await p.click('.tg [data-del]'); assert.equal((await pc.ls('grid')).boards.length, g.boards.length - 1);
-      await pc.done();
-    },
-    async 'Student iPad page: the real board, no way to send feedback, two taps to leave'(){
-      const pc = await computer(null, { typed:{ students:NAMES, grid:{ active:'b1', boards:[board('b1', 'Writing')] } }, view:{ width:1180, height:820 } }), p = pc.page;
-      await pc.open('/?grid=student&board=b1'); await p.waitForSelector('.gs-card'); assert.equal(await p.locator('.gs-card').count(), NAMES.length); assert.deepEqual(await faults(p, '#grid-student'), []);
-      assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll('button, a, [role=button]')].filter(e => e.offsetParent && /feedback|report|suggest|problem|sign in/i.test(e.textContent + (e.title || '') + (e.getAttribute('aria-label') || ''))).map(e => e.outerHTML.slice(0, 80))), []);
-      assert.deepEqual(await p.evaluate(() => [...document.body.children].filter(e => e.id !== 'grid-student' && e.getBoundingClientRect().width).map(e => e.id || e.className)), [], 'nothing of the teacher’s shows');
-      await p.locator('.gs-go').first().click(); await until('the tap to be saved', async () => (await pc.ls('grid')).boards[0].status[NAMES[0]] === 1 || Object.values((await pc.ls('grid')).boards[0].status).includes(1));
-      await p.click('[data-exit]'); assert.equal(await p.locator('#grid-student').count(), 1); await p.click('[data-exit]'); assert.equal(await p.locator('#grid-student').count(), 0); assert.deepEqual(pc.apis, []); await pc.done();
-    },
-    async 'Student iPad and board stay in step through a (pretend) database'(){
-      const row = { ...board('b1', 'Writing'), notes:{} }; row.status = Object.fromEntries(NAMES.map(n => [n, 0]));
-      const link = { sbUrl:'https://pretend.example', sbKey:'pretend' }, stub = cx => cx.route('https://pretend.example/**', async r => { const q = r.request(), head = { 'access-control-allow-origin':'*', 'access-control-allow-headers':'*', 'access-control-allow-methods':'*' };
-        if(q.method() === 'OPTIONS') return r.fulfill({ status:204, headers:head }); if(q.method() === 'POST'){ Object.assign(row, q.postDataJSON()); return r.fulfill({ status:201, headers:head, json:[row] }); } return r.fulfill({ headers:head, json:[row] }); });
-      const pad = await computer(null, { typed:{ settings:link }, view:{ width:820, height:1180 } }), desk = await computer(null, { typed:{ settings:link, students:NAMES, grid:{ active:'b1', boards:[board('b1', 'Writing')] } } }); await stub(pad.cx); await stub(desk.cx);
-      await pad.open('/?grid=student&board=b1'); await pad.page.waitForSelector('.gs-card'); await desk.open(); await open(desk.page, 'grid');
-      await pad.page.locator('.gs-card', { hasText:NAMES[3] }).locator('.gs-go').click(); await until('the teacher’s board to move', async () => (await card(desk.page, NAMES[3]).locator('.tc-s').textContent()).trim() === 'Step 2');
-      await card(desk.page, NAMES[4]).locator('.tc-go').click(); await until('the iPad to move', async () => (await pad.page.locator('.gs-card', { hasText:NAMES[4] }).textContent()).includes('Step 2'));
-      await pad.done(); await desk.done();
+    async 'Task grid: the way to TaskGrid, and an old iPad link shows nothing of the teacher’s'(){
+      const pc = await computer(null, { typed:{ students:NAMES, grid:{ active:'b1', boards:[{ ...board('b1', 'Writing'), status:{ [NAMES[0]]:2 } }] } }, view:{ width:1180, height:820 } }), p = pc.page; await pc.open(); await open(p, 'grid');
+      const links = await p.locator('.tg a').evaluateAll(l => l.map(a => [a.href, a.target])); assert.equal(links.length, 2); for(const [href, target] of links){ assert.equal(href, 'https://taskgrid.robmakes.app/'); assert.equal(target, '_blank'); }
+      await until('the picture', () => p.locator('.tg img').evaluate(i => i.naturalWidth > 0)); assert.match(await p.textContent('.tg-old'), /still saved/); assert.equal((await pc.ls('grid')).boards[0].status[NAMES[0]], 2, 'the old board is left alone');
+      await pc.open('/?grid=student&board=b1'); assert.match(await p.innerText('body'), /This board has moved/); assert.deepEqual(await p.evaluate(() => [...document.body.children].filter(e => e.id !== 'grid-student' && e.getBoundingClientRect().width).map(e => e.id || e.className)), []);
+      assert.doesNotMatch(await p.innerText('body'), new RegExp(NAMES[0])); assert.deepEqual(pc.apis, []); await pc.done();
     },
     async 'Behaviour: the log is shut away and shuts itself again'(){
       const old = [{ id:1, name:'Student 3', type:'positive', note:'helped', time:'9:05 am' }, { id:2, name:'Student 4', type:'something else', note:'', time:'9:10 am' }];
@@ -99,13 +61,47 @@ export default ({ computer, until, assert, NAMES, pair, mkClass, acctTeacher }) 
       await p.click('.tk [data-fs="-"]'); assert.deepEqual(await pc.ls('task'), { title:'Writing', text, size:16 });
       await p.click('.tk [data-edit]'); await p.fill('.tk [data-text]', 'Just one thing'); await p.click('.tk [data-showit]'); assert.equal(await p.locator('.tk-steps li').count(), 1); assert.deepEqual(await pc.ls('task'), { title:'Writing', text:'Just one thing', size:16 }); await pc.done();
     },
-    async 'Quick poll counts hands, and a form is saved the way it always was'(){
-      const pc = await computer(null, { typed:{ students:NAMES } }), p = pc.page; await pc.open(); await open(p, 'forms'); await p.click('.fm [data-poll]'); await p.click('.fm [data-start]'); assert.ok(await p.locator('.fm [data-say]').isVisible(), 'asks for two choices');
+    async 'Quick poll counts hands with nobody signed in, and forms ask for the sign-in'(){
+      const pc = await computer(null, { typed:{ students:NAMES } }), p = pc.page; await pc.open(); await open(p, 'forms'); assert.match(await p.innerText('.fm-list'), /Sign in to use forms/);
+      await p.click('.fm [data-poll]'); await p.click('.fm [data-start]'); assert.ok(await p.locator('.fm [data-say]').isVisible(), 'asks for two choices');
       const o = p.locator('.fm [data-o]'); await o.nth(0).fill('Tag'); await o.nth(1).fill('Octopus'); await p.click('.fm [data-start]'); for(let i = 0; i < 3; i++) await p.locator('.poll-add').first().click(); await p.locator('.poll-add').nth(1).click(); await p.locator('.poll-minus').first().click();
-      assert.deepEqual(await p.locator('.poll-num').allTextContents(), ['2', '1']); assert.match(await p.locator('[data-total]').textContent(), /3 votes/); await p.click('.fm [data-done]');
-      await p.click('.fm [data-new]'); await p.fill('.fm [data-title]', 'Exit ticket'); await p.click('.fm [data-identity] [data-v=code]'); await p.click('.fm [data-add]'); await p.fill('.fm [data-label]', 'What was tricky?'); await p.click('.fm [data-save]');
-      await p.waitForSelector('.form-li:has-text("Exit ticket")'); const f = await p.evaluate(async () => (await FormsAPI.listForms()).find(f => f.title === 'Exit ticket')); assert.deepEqual(f.meta, { identity:'code', results:'shown' }); assert.equal(f.roster.length, NAMES.length); assert.deepEqual(Object.keys(f.fields[0]).sort(), ['id', 'label', 'max', 'options', 'type']);
-      const row = p.locator('.form-li:has-text("Exit ticket")'); await row.locator('[data-results]').click(); await p.click('.fm [data-sim]'); await until('an answer', async () => /Completed: 1 \/ 5/.test(await p.locator('.fm').innerText())); await pc.done();
+      assert.deepEqual(await p.locator('.poll-num').allTextContents(), ['2', '1']); assert.match(await p.locator('[data-total]').textContent(), /3 votes/); await p.click('.fm [data-done]'); assert.deepEqual(pc.apis, []); await pc.done();
+    },
+    async 'Forms from start to finish: make one, scan it, see the answers, let someone go again, stop the code'(){
+      const pc = await signedIn('forms3'), p = pc.page; await open(p, 'forms'); await p.click('.fm [data-new]'); await p.fill('.fm [data-title]', 'Bean check'); await p.click('.fm [data-named] [data-v="1"]');
+      await p.selectOption('.fm [data-addtype]', 'yesno'); await p.click('.fm [data-add]'); await p.fill('.fm [data-label]', 'Did it grow?'); await p.selectOption('.fm [data-addtype]', 'long'); await p.click('.fm [data-add]'); await p.locator('.fm [data-label]').nth(1).fill('What did you see?'); await p.click('.fm [data-save]');
+      const row = p.locator('.form-li:has-text("Bean check")'); await row.locator('[data-present]').click(); await p.waitForSelector('.fm-qr svg'); const link = (await p.textContent('.fm-link')).trim(); assert.match(link, /\/answer#[\w-]{16,}$/); assert.match(await p.textContent('.fm [data-count]'), /0 of 5 in/);
+      // a student's iPad: only first names, no sign-in, nothing to report with, nothing kept
+      const kid = await computer(null, { view:{ width:820, height:1180 } }), k = kid.page; await k.goto(link); await k.waitForSelector('.an-names'); assert.equal(await k.locator('.an-names button').count(), 5);
+      assert.doesNotMatch(await k.innerText('body'), /feedback|report|suggest|sign in|Blue Gum/i); assert.equal(await k.evaluate(() => !!window.DevNotes || !!document.querySelector('[class*=ar-],[id*=devnotes]')), false);
+      await k.click('.an-names button:has-text("Ben")'); await k.click('label:has-text("Yes")'); await k.click('.an-go'); assert.match(await k.innerText('.an-say'), /missed one/); await k.fill('textarea', 'purple giraffe roots'); await k.click('.an-go'); await k.waitForSelector('.an-tick'); assert.match(await k.innerText('main'), /Thanks, Ben/);
+      assert.ok(!(await k.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage }))).includes('giraffe'), 'nothing kept on the iPad');
+      // the teacher sees it arrive, live and not covered
+      await until('the count', async () => /1 of 5 in/.test(await p.textContent('.fm [data-count]'))); await p.click('.fm-top [data-results]'); await until('the answer', async () => (await p.innerText('.fm')).includes('purple giraffe roots')); assert.ok(!(await p.evaluate(() => JSON.stringify({ ...localStorage }))).includes('giraffe'), 'nothing kept on the teacher’s computer');
+      await p.click('.roster-pill:has-text("Ben")'); assert.match(await p.innerText('.fm-one'), /Did it grow\?\s*Yes/);
+      // a second go with the same name is refused, until the teacher lets them
+      await k.click('.an-btn'); await k.click('.an-names button:has-text("Ben")'); await k.click('label:has-text("No")'); await k.click('.an-go'); await k.click('.an-go'); await until('refused', async () => /Already sent/.test(await k.innerText('main')));
+      await p.click('.fm-one button'); assert.match(await p.innerText('.fm-one button'), /Delete their answer/); await p.click('.fm-one button'); await until('gone', async () => !(await p.innerText('.fm')).includes('giraffe'));
+      await k.click('.an-btn'); await k.click('.an-names button:has-text("Ben")'); await k.click('label:has-text("No")'); await k.click('.an-go'); await k.click('.an-go'); await k.waitForSelector('.an-tick'); await until('the new answer', async () => /1 of 5 in/.test(await p.innerText('.fm')));
+      const save = p.waitForEvent('download'); await p.click('.fm [data-csv]'); assert.match((await save).suggestedFilename(), /^bean-check\.csv$/);
+      // a new code stops the old one, and stopping closes the page
+      await p.click('.fm-top [data-present]'); await p.waitForSelector('.fm-qr svg'); await p.click('.fm [data-new]'); await p.click('.fm [data-new]'); await until('another link', async () => (await p.textContent('.fm-link')).trim() !== link); await k.reload(); await until('closed', async () => /This form is closed/.test(await k.innerText('main')));
+      const now = (await p.textContent('.fm-link')).trim(); await k.goto(now); await k.waitForSelector('.an-names'); await p.click('.fm [data-stop]'); await until('stopped', async () => /Not taking answers/.test(await p.innerText('.fm'))); await k.reload(); await until('closed again', async () => /This form is closed/.test(await k.innerText('main')));
+      // the other class never sees it
+      await pc.pick('Red Gum'); await until('back to the list', () => p.locator('.form-li').count()); assert.doesNotMatch(await p.innerText('.fm'), /1 answer/); assert.equal(await row.locator('[data-results]').count(), 0);
+      await kid.done(); await pc.done();
+    },
+    async 'Forms with no names, forms from before, and the sample class'(){
+      const old = [{ id:'f1', title:'Reading check', meta:{ identity:'anon', results:'shown' }, roster:[{ name:'Ben K', code:'12' }], fields:[{ id:'a', type:'choice', label:'Which book?', options:['Red', 'Blue'], max:5 }] }, { id:'f-wellbeing', title:'How did you feel today?', fields:[{ id:'m', type:'short', label:'x' }] }];
+      const pc = await signedIn('forms4'), p = pc.page; await p.evaluate(f => localStorage.setItem('cos_fl_forms', JSON.stringify(f)), old); const sent = []; p.on('request', r => { if(r.method() !== 'GET') sent.push(r.postData() || ''); }); await open(p, 'forms');
+      await p.waitForSelector('.fm-old'); assert.match(await p.innerText('.fm-old'), /has a form from before/); await p.click('.fm-old .primary'); const row = p.locator('.form-li:has-text("Reading check")'); await row.waitFor(); assert.equal(await p.locator('.form-li').count(), 1); assert.ok(!sent.some(s => s.includes('Ben K')), 'only the questions are copied'); assert.equal((await pc.ls('fl_forms')).length, 2, 'the old ones are left');
+      await row.locator('[data-present]').click(); await p.waitForSelector('.fm-qr svg'); const kid = await computer(null, { view:{ width:390, height:844 } }), k = kid.page; await k.goto((await p.textContent('.fm-link')).trim()); await k.waitForSelector('.an-q'); assert.doesNotMatch(await k.innerText('body'), /Ava|Ben|Chloe/);
+      await k.click('label:has-text("Blue")'); await k.click('.an-go'); await k.waitForSelector('.an-tick'); await k.reload(); await until('it remembers it has answered', async () => /Sent!/.test(await k.innerText('main'))); await k.click('.an-btn'); await k.waitForSelector('.an-q');
+      // no internet: what they picked is still there, and it goes when the wifi is back
+      await k.click('label:has-text("Red")'); await kid.cx.setOffline(true); await k.click('.an-go'); await until('says so', async () => /didn’t send/.test(await k.innerText('.an-say'))); assert.equal(await k.isChecked('input[value="0"]'), true); await kid.cx.setOffline(false); await k.click('.an-go'); await k.waitForSelector('.an-tick');
+      await p.click('.fm-top [data-results]'); await until('both', async () => /2 answers/.test(await p.innerText('.fm-foot'))); await p.click('.fm [data-forget]'); await p.click('.fm [data-forget]'); await row.waitFor(); assert.equal(await row.locator('[data-results]').count(), 0); await kid.done(); await pc.done();
+      // the sample class: all pretend, nothing sent
+      const d = await computer(null, { typed:{ students:NAMES } }), q = d.page; await d.open(); await q.evaluate(() => startDemo().then(() => endTour())); await open(q, 'forms'); await q.locator('.form-li:has-text("Exit ticket") [data-present]').click(); await q.waitForSelector('.fm-qr svg'); await q.click('.fm [data-sim]'); await until('a pretend answer', async () => /1 answer/.test(await q.textContent('.fm [data-count]'))); assert.deepEqual(d.apis, []); await d.done();
     },
     async 'Grid, Behaviour, Task and Forms fit in every size and look, full or empty'(){
       const task = { title:'Science: the bean experiment', text:Array.from({ length:14 }, (_, i) => `Step number ${i + 1} is a long one with quite a few words in it`).join('\n'), size:18 }, bad = [];

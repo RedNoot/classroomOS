@@ -13,7 +13,7 @@
 <meta name="description" content="A calm control panel for your classroom projector. No account needed.">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="./qrcode.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <!-- AppReporter: crash reports and the feedback form go through the relay. No data-app here on
      purpose: the main script starts it (see "DISCORD REPORTING") so that student names are
@@ -477,7 +477,7 @@ const APPS = {
   queue:    {name:'Queue',       build:(b,w)=>buildQueue(b,w), w:520, h:480, nofit:true},
   points:   {name:'Points',      build:(b,w)=>buildPoints(b,w), w:760, h:500, nofit:true},
   noise:    {name:'Noise meter', short:'Noise', build:(b,w)=>buildNoise(b,w), w:600, h:480},
-  grid:     {name:'Task grid',   build:(b,w)=>buildTaskGrid(b,w), w:900, h:600, nofit:true},
+  grid:     {name:'Task grid',   build:(b,w)=>buildTaskGrid(b,w), w:760, h:600, nofit:true},
   task:     {name:'Task',        build:(b,w)=>buildTask(b,w), w:720, h:500, nofit:true},
   slides:   {name:'Slides',      build:(b,w)=>buildSlides(b,w), w:560, h:440},
   cork:     {name:'Corkboard',   build:(b,w)=>buildCork(b,w), w:700, h:500, nofit:true},
@@ -493,7 +493,7 @@ const APPS = {
   settle:   {name:'Settle',      build:(b,w)=>buildSettle(b,w), w:460, h:480},
   activity: {name:'Morning',     build:(b,w)=>buildActivity(b,w), w:600, h:400},
   reminders:{name:'Reminders',   build:(b,w)=>buildReminders(b,w), w:600, h:480, nofit:true},
-  forms:    {name:'Forms & QR',  short:'Forms', build:(b,w)=>buildForms(b,w), w:640, h:480, nofit:true},
+  forms:    {name:'Forms & QR',  short:'Forms', build:(b,w)=>buildForms(b,w), w:760, h:620, nofit:true},
   settings: {name:'Settings',    build:(b,w)=>buildSettings(b,w), w:900, h:640, tall:900, nofit:true},
 };
 const shortName=id=>APPS[id].short||APPS[id].name;
@@ -816,10 +816,10 @@ function openGuide(id){
       <div class="gd-what">${g.what}</div>
       <div class="gd-h">How it works</div>
       <ol class="gd-list">${g.how.map(h=>`<li>${h}</li>`).join('')}</ol>
-      <div class="gd-tip"><b>Good to know</b> ${g.tip}</div>
+      ${g.tip?`<div class="gd-tip"><b>Good to know</b> ${g.tip}</div>`:''}
     </div>
     <div class="modal-foot">
-      <button class="btn sm ghost" data-coach>Show the tips again</button>
+      ${g.coach&&!(id==='names'&&STUDENTS.length)?'<button class="btn sm ghost" data-coach>Show the tips again</button>':''}
       <span style="flex:1"></span>
       ${demoMode?'':'<button class="btn sm" data-try>Try it with a sample class</button>'}
       <button class="btn primary" data-close>Got it</button>
@@ -829,7 +829,7 @@ function openGuide(id){
   const close=()=>ov.remove();
   ov.querySelectorAll('[data-close]').forEach(b=>b.onclick=close);
   ov.onclick=e=>{ if(e.target===ov) close(); };
-  ov.querySelector('[data-coach]').onclick=async()=>{
+  const tips=ov.querySelector('[data-coach]'); if(tips) tips.onclick=async()=>{
     const seen=await Store.get('coach_seen',{}); delete seen[id]; await Store.set('coach_seen',seen);
     close(); refreshOpen([id]); setTimeout(()=>maybeCoach(id),120);
   };
@@ -1551,26 +1551,6 @@ function upgradeEmojiInput(input, onChange){
   return btn;
 }
 
-/* ---------- "Lite mode" signalling ----------
-   Several features (Forms, the task-grid iPad view) need a hosted backend to work
-   across devices. Unhosted or unconfigured, they still run locally — but the
-   teacher must be able to SEE that, rather than wonder why nothing syncs.
-   One shared badge + explainer so the language is identical everywhere. */
-function backendLive(){
-  try{ return !!((SETTINGS.sbUrl||'').trim() && (SETTINGS.sbKey||'').trim()); }catch(e){ return false; }
-}
-function liteBadge(){
-  return backendLive()
-    ? '<span class="lite-badge on" title="Connected to your backend — syncing across devices">● Connected</span>'
-    : '<span class="lite-badge" title="Lite mode: works on this device only. Add a backend in Settings to sync.">◐ Lite mode</span>';
-}
-/* One-line explainer for why a feature is limited. `what` names the feature. */
-function liteNote(what){
-  if(backendLive()) return '';
-  return `<div class="lite-note">◐ <b>Lite mode</b> — ${esc(what)} works on this device only.
-    It won't sync to other devices until the app is hosted and a backend is added in <b>Settings</b>.</div>`;
-}
-
 function toast({emoji='🔔',title='',msg='',sound='ding',dismiss=true,ms=6000,reminder=false,quiet=false}){
   if(sound)tone(sound);
   if(!quiet) pushNote({emoji,title,msg,_reminder:reminder});   // quiet: a passing word, not worth keeping in the list
@@ -2140,94 +2120,6 @@ function reminderLoop(){
   if(changed){ Store.set('reminders',REMINDERS); refreshOpen(['reminders']); }
 }
 
-/* ============================================================
-   FORMS & QR  — build questionnaires, show a QR, live results
-   Works in local "preview" mode until a backend is configured.
-   ============================================================ */
-const FormsAPI = {
-  cfg(){ return { url:(SETTINGS.sbUrl||'').replace(/\/+$/,''), key:(SETTINGS.sbKey||'').trim(), page:(SETTINGS.formPage||'').trim() }; },
-  live(){ const c=this.cfg(); return !!(c.url && c.key); },
-  async _sb(path, opts={}){
-    const c=this.cfg();
-    const r=await fetch(c.url+'/rest/v1/'+path,{...opts,headers:{apikey:c.key,Authorization:'Bearer '+c.key,'Content-Type':'application/json',Prefer:'return=representation',...(opts.headers||{})}});
-    if(!r.ok) throw new Error('Supabase '+r.status);
-    const t=await r.text(); return t?JSON.parse(t):[];
-  },
-  async createForm(f){
-    if(this.live()){ const [row]=await this._sb('forms',{method:'POST',body:JSON.stringify(f)}); return row; }
-    const forms=await Store.get('fl_forms',[]); f.id=f.id||('f'+Date.now()); f.created_at=new Date().toISOString();
-    forms.push(f); await Store.set('fl_forms',forms); return f;
-  },
-  async updateForm(f){
-    if(this.live()){ const {id,created_at,...rest}=f; await this._sb('forms?id=eq.'+encodeURIComponent(id),{method:'PATCH',body:JSON.stringify(rest)}); return f; }
-    let forms=await Store.get('fl_forms',[]); forms=forms.map(x=>x.id===f.id?f:x); await Store.set('fl_forms',forms); return f;
-  },
-  async listForms(){
-    if(this.live()) return await this._sb('forms?select=*&order=created_at.desc');
-    return (await Store.get('fl_forms',[])).slice().reverse();
-  },
-  async deleteForm(id){
-    if(this.live()){ await this._sb('responses?form_id=eq.'+encodeURIComponent(id),{method:'DELETE'}); await this._sb('forms?id=eq.'+encodeURIComponent(id),{method:'DELETE'}); return; }
-    let forms=(await Store.get('fl_forms',[])).filter(x=>x.id!==id); await Store.set('fl_forms',forms);
-    let resp=(await Store.get('fl_resp',[])).filter(x=>x.form_id!==id); await Store.set('fl_resp',resp);
-  },
-  async listResponses(formId){
-    if(this.live()) return await this._sb('responses?select=*&form_id=eq.'+encodeURIComponent(formId)+'&order=id.asc');
-    return (await Store.get('fl_resp',[])).filter(x=>x.form_id===formId);
-  },
-  async addResponse(r){
-    if(this.live()){ await this._sb('responses',{method:'POST',body:JSON.stringify(r)}); return; }
-    const resp=await Store.get('fl_resp',[]); r.id=Date.now()+Math.floor(Math.random()*1000); r.created_at=new Date().toISOString();
-    resp.push(r); await Store.set('fl_resp',resp);
-  }
-};
-
-/* ============================================================
-   GRID SYNC — shares ONE task board between the teacher laptop and a single
-   front-of-room iPad (student view). Same live()/local split as FormsAPI:
-   • Unhosted / not configured  -> no-op. The board just uses local Store, exactly
-     as before. Nothing to sync through, and nothing breaks.
-   • Hosted + Supabase configured -> the active board's {status,notes,stages,name}
-     lives in one row; both screens pull on a timer and push on change. Because
-     it's ONE board on two screens (not many devices), there's no per-student
-     conflict problem — last write wins, which for "a kid taps their name" and
-     "a teacher adds a note" essentially never actually collide.
-   This is groundwork: the wiring is complete and gated, so hosting is the only
-   remaining step to make it live. ============================================ */
-const GridSyncAPI = {
-  cfg(){ return { url:(SETTINGS.sbUrl||'').replace(/\/+$/,''), key:(SETTINGS.sbKey||'').trim(), page:(SETTINGS.gridPage||SETTINGS.formPage||'').trim() }; },
-  live(){ const c=this.cfg(); return !!(c.url && c.key); },
-  async _sb(path, opts={}){
-    const c=this.cfg();
-    const r=await fetch(c.url+'/rest/v1/'+path,{...opts,headers:{apikey:c.key,Authorization:'Bearer '+c.key,'Content-Type':'application/json',Prefer:'return=representation,resolution=merge-duplicates',...(opts.headers||{})}});
-    if(!r.ok) throw new Error('Supabase '+r.status);
-    const t=await r.text(); return t?JSON.parse(t):[];
-  },
-  // the shareable student-view URL for a board (used for the QR)
-  studentUrl(boardId){
-    const c=this.cfg();
-    let base = c.page || ((location.origin||'')+(location.pathname||'')) || (location.href||'');
-    base = String(base||'').split('#')[0];
-    const sep = base.indexOf('?')>=0 ? '&' : '?';
-    let qs = 'grid=student';
-    if(boardId) qs += '&board='+encodeURIComponent(boardId);
-    return base + sep + qs;
-  },
-  // push the given board up (whole board as one row, keyed by id)
-  async push(board){
-    if(!this.live() || !board) return false;
-    const row={ id:board.id, name:board.name, stages:board.stages, status:board.status||{}, notes:board.notes||{}, updated_at:new Date().toISOString() };
-    try{ await this._sb('grid_boards', {method:'POST', body:JSON.stringify(row)}); return true; }
-    catch(e){ return false; }
-  },
-  // pull one board's latest state (returns row or null)
-  async pull(boardId){
-    if(!this.live() || !boardId) return null;
-    try{ const rows=await this._sb('grid_boards?select=*&id=eq.'+encodeURIComponent(boardId)); return rows[0]||null; }
-    catch(e){ return null; }
-  },
-};
-
 /* ---------- environment / capability checks ----------
    Opening the file straight from disk (file://) silently breaks several browser
    APIs. Rather than let teachers hit confusing dead ends one by one, detect it
@@ -2236,7 +2128,7 @@ const IS_FILE = (location.protocol==='file:');
 function capabilities(){
   return {
     file: IS_FILE,
-    qr:   (typeof QRCode!=='undefined'),
+    qr:   (typeof qrcode!=='undefined'),
     pdf:  (typeof pdfjsLib!=='undefined'),
     mic:  !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia),
     storage: storageKind(),
@@ -2254,7 +2146,7 @@ function capsSummary(){
 async function checkEnvironment(){
   if(!IS_FILE) return;
   const {issues}=capsSummary();
-  const list = issues.length ? issues.join(', ') : 'the noise meter, QR codes';
+  const list = issues.length ? issues.join(', ') : 'the noise meter';
   pushNote({
     emoji:'📂',
     title:'Running from a file on this computer',
@@ -2380,16 +2272,7 @@ function demoData(){
       {id:2,name:'Finn',type:'positive',note:'Terrific effort in writing',time:'10:15'},
     ],
     spinner: ['Archie','Bindi','Charlie','Darcy','Evie','Finn'],
-    grid: { active:'db1', boards:[
-      { id:'db1', name:'Fractions worksheet',
-        stages:[{emoji:'📝',label:'Not started'},{emoji:'✏️',label:'Working on it'},{emoji:'✅',label:'Finished'},{emoji:'⭐',label:'Checked'}],
-        status:{Archie:2,Bindi:1,Charlie:3,Darcy:0,Evie:2,Finn:1,Georgia:3,Harvey:1,Indi:2,Jarrah:0,
-                Kaia:1,Lachie:2,Macey:3,Ned:0,Olive:2,Paddy:1,Quinn:3,Ruby:2,Sunny:1,Tilly:3},
-        notes:{'Bindi\u00001':'Show your working','Finn\u00001':'Check question 4'} },
-      { id:'db2', name:'Reading log',
-        stages:[{emoji:'📕',label:'To read'},{emoji:'📖',label:'Reading'},{emoji:'📗',label:'Done'}],
-        status:{Archie:1,Bindi:2,Charlie:0,Darcy:1,Evie:2,Finn:2,Georgia:1,Harvey:0} },
-    ]},
+    grid: { active:'b1', boards:[] },
     activities: ['🧠 What has hands but cannot clap?','➗ How many different ways can you make 20?',
       '✍️ Finish it: "The classroom was as quiet as ____."','🌏 Name three things you\'d find in a rainforest.',
       '🎨 Draw an animal that doesn\'t exist and give it a name.'],
@@ -2484,32 +2367,14 @@ function showTourStep(){
   p.querySelector('[data-next]').onclick=()=>{ tourIdx++; showTourStep(); };
 }
 
+/* The code for a link, as sharp as the window is big. Made here: the link never goes to a QR website. */
 function renderQR(box, text){
-  box.innerHTML='';
-  // local library (bundled via CDN) — works offline once cached. No remote QR
-  // service as a backup: that would send the link (board/form ids) to a third party.
-  if(typeof QRCode!=='undefined'){
-    try{ new QRCode(box,{text,width:220,height:220,correctLevel:QRCode.CorrectLevel.M}); return; }catch(e){}
-  }
-  qrFallback(box, text);
+  try{ const q=qrcode(0,'M'); q.addData(text); q.make(); box.innerHTML=q.createSvgTag({cellSize:4,margin:0,scalable:true}); }
+  catch(e){ qrFallback(box, text); }
 }
-/* nothing loaded — say so plainly and give them something they can still use */
+/* No code to scan: give them the link, which still works. */
 function qrFallback(box, text){
-  const d=document.createElement('div'); d.className='qr-fallback';
-  d.innerHTML=`<div class="qr-fb-icon">📵</div>
-    <div class="qr-fb-title">QR code couldn't load</div>
-    <div class="qr-fb-msg">The QR generator needs an internet connection, and it's often blocked when the file is opened straight from your computer (a <code>file://</code> address).</div>
-    <div class="qr-fb-msg" style="margin-top:6px"><b>Share this link instead:</b></div>
-    <div class="qr-fb-link" data-lnk>${esc(text)}</div>
-    <button class="btn sm primary" data-copy>📋 Copy link</button>`;
-  d.querySelector('[data-copy]').onclick=async e=>{
-    const b=e.currentTarget;
-    try{ await navigator.clipboard.writeText(text); }
-    catch(_){ const ta=document.createElement('textarea'); ta.value=text; ta.style.position='fixed'; ta.style.opacity='0';
-      document.body.appendChild(ta); ta.select(); try{ document.execCommand('copy'); }catch(e2){} ta.remove(); }
-    b.textContent='✓ Copied'; setTimeout(()=>b.textContent='📋 Copy link',1400);
-  };
-  box.appendChild(d);
+  box.innerHTML=`<div class="qr-fallback">${I('forms')}<b>The code didn’t load</b><span>Type this into the iPads instead:</span><div class="qr-fb-link">${esc(text)}</div></div>`;
 }
 /* ============================================================
    STUDENT EDITOR MODAL (edit / rename / remove individuals)
@@ -2579,15 +2444,12 @@ function downloadText(filename, text, mime){
 }
 async function buildBundle(opts, name){
   const data={};
-  if(opts.layout){ const s={...SETTINGS}; if(!opts.backend){ delete s.sbUrl; delete s.sbKey; delete s.formPage; } data.settings=s; }
-  else if(opts.backend){ data.settings={sbUrl:SETTINGS.sbUrl||'',sbKey:SETTINGS.sbKey||'',formPage:SETTINGS.formPage||''}; }
+  if(opts.layout){ const s={...SETTINGS}; for(const k of ['sbUrl','sbKey','formPage','gridPage']) delete s[k]; data.settings=s; }   // an old database's keys never travel
   if(opts.schedule){ data.schedule=SCHEDULE; data.subjects=SUBJECTS; data.sched_tpl=SCHED_TPL; data.terms=TERMS; data.weekplan=WEEKPLAN; }
   if(opts.reminders) data.reminders=REMINDERS;
   if(opts.students) data.students=STUDENTS;
   if(opts.activities) data.activities=ACTIVITIES;
   if(opts.wheels){ data.spinner=SPINNER; data.jobs=JOBS; }
-  if(opts.grid) data.grid=GRID;
-  if(opts.forms) data.fl_forms=await Store.get('fl_forms',[]);
   return {v:1,name:name||'',created:new Date().toISOString(),data};
 }
 function parseBundle(text){
@@ -2599,7 +2461,7 @@ function parseBundle(text){
 }
 function describeBundle(d){
   const p=[];
-  if(d.settings){ const has=[]; if(d.settings.theme!==undefined||d.settings.order||d.settings.enabled) has.push('layout & theme'); if(d.settings.sbUrl) has.push('backend keys'); p.push(has.join(' + ')||'settings'); }
+  if(d.settings){ const has=[]; if(d.settings.theme!==undefined||d.settings.order||d.settings.enabled) has.push('layout & theme'); p.push(has.join(' + ')||'settings'); }
   if(d.schedule) p.push('daily schedule');
   if(d.reminders) p.push(d.reminders.length+' reminder(s)');
   if(d.students) p.push(d.students.length+' student(s)');
@@ -2615,6 +2477,7 @@ async function applyImport(bundle){
   for(const k of ['schedule','subjects','sched_tpl','terms','weekplan','reminders','students','activities','spinner','jobs','grid','fl_forms']){
     if(k in d) await (BK_CLASS.includes(k)?Store.setRaw:Store.set)(k, d[k]);
   }
+  if(d.fl_forms) await Store.set('forms_moved', false);   // an older code: Forms offers to copy these to the account
   location.reload();
 }
 /* ============================================================
@@ -2813,16 +2676,12 @@ function openExportSetup(){
     ['students','Class list',true],
     ['activities','Morning activities',true],
     ['wheels','Spinner & Job wheel',true],
-    ['grid','Task grid steps',true],
-    ['forms','Saved forms',true],
-    ['backend','Backend connection (Supabase keys)',false],
-  ].filter(([k])=>!(MyApps.inClass() && (k==='students'||k==='grid')));   // My apps classes are shared in My apps
+  ].filter(([k])=>!(MyApps.inClass() && k==='students'));   // My apps classes are shared in My apps
   const overlay=document.createElement('div'); overlay.className='modal-overlay';
   overlay.innerHTML=`<div class="modal"><div class="modal-head">Export setup</div>
     <div class="modal-body">
       <input class="field" data-name placeholder="Name this setup (optional, e.g. Year 3 Term 1)" style="margin-bottom:10px">
       <div>${items.map(([k,l,d])=>`<label class="check-row"><input type="checkbox" data-k="${k}" ${d?'checked':''}> ${l}</label>`).join('')}</div>
-      <div class="hint" data-warn style="margin-top:4px"></div>
       <div data-out style="display:none;margin-top:10px">
         <textarea class="field" data-code readonly style="min-height:84px;font-size:16px"></textarea>
         <div class="row" style="margin-top:6px"><button class="btn primary sm" data-copy>Copy code</button><button class="btn sm" data-dl>Download .json file</button></div>
@@ -2833,9 +2692,6 @@ function openExportSetup(){
       <button class="btn ghost" data-cancel>Close</button>
       <button class="btn primary" data-gen>Generate</button></div></div>`;
   document.body.appendChild(overlay);
-  const warn=overlay.querySelector('[data-warn]'), backendCb=overlay.querySelector('[data-k="backend"]');
-  const updWarn=()=>warn.textContent = backendCb.checked ? '⚠️ Includes your Supabase keys — only share with people you trust. They’ll read/write the same database.' : '';
-  backendCb.onchange=updWarn; updWarn();
   overlay.querySelector('[data-cancel]').onclick=()=>overlay.remove();
   overlay.addEventListener('mousedown',e=>{ if(e.target===overlay)overlay.remove(); });
   overlay.querySelector('[data-gen]').onclick=async()=>{
@@ -3157,12 +3013,8 @@ function showUpdatePrompt(reg){
 function openFromQuery(){
   try{
     const q=new URLSearchParams(location.search);
-    // single front-of-room iPad: ?grid=student opens the stripped-down board
-    if(q.get('grid')==='student'){
-      const boardId=q.get('board') || (GRID&&GRID.active);
-      setTimeout(()=>openGridStudentView(boardId), 200);
-      return;   // student view takes over; don't also open a normal window
-    }
+    // an iPad still on the old task board link: nothing of the teacher's may show
+    if(q.get('grid')==='student') return gridHasMoved();
     const id=q.get('open');
     if(id && APPS[id]) setTimeout(()=>openApp(id), 400);
   }catch(e){}
@@ -3262,9 +3114,6 @@ async function boot(){
   const notesData = await getObj('notes', {date:'',items:[]});
   NOTES = (notesData.date===new Date().toDateString()) ? (Array.isArray(notesData.items)?notesData.items:[]) : [];
   WEATHER = await Store.get('weather', WEATHER);
-  // seed the default wellbeing form into the local library on first run
-  const seededForms = await Store.get('fl_forms', null);
-  if(seededForms===null){ await Store.set('fl_forms', [{...DEFAULT_WELLBEING, created_at:new Date().toISOString()}]); }
 
   applyTheme();
   // each init is independent — one failing must never take the rest of the UI down

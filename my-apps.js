@@ -66,7 +66,9 @@ const MyApps = (() => {
     offline:'No connection. Check the wifi and try again.', 'slow-down':'That was a lot at once. Wait a minute and try again.',
     'my-apps-down':'My apps isn’t answering. Try again in a minute.', 'no-class':'That class isn’t on your list any more.',
     'pick-one':'Tick at least one class.', 'account-removing':'This My apps account is being removed.', 'school-removing':'This school is being removed.',
-    changed:'Something changed just now. Try again.',
+    changed:'Something changed just now. Try again.', 'signed-out':'Sign in again first, from the class menu.', 'accounts-again':'Sign in again first, from the class menu.',
+    'needs-class':'“Tap your name” needs a class from My apps. Pick one from the class menu first.', 'no-form':'That form has been deleted.', 'no-round':'Those answers have gone.',
+    'bad-form':'Something in this form isn’t right. Check each question has words and choices.', 'too-many-forms':'You have as many forms as fit. Delete some you’ve finished with.', 'too-many-rounds':'You have as many sets of answers as fit. Delete some first.', full:'That’s as many answers as fit.',
   };
   class ApiError extends Error { constructor(code, data = {}){ super(code); this.code = code; this.data = data; this.words = WORDS[code] || 'That didn’t work. Try again.'; } }
   async function call(path, body = {}, opts = {}){
@@ -215,7 +217,6 @@ const MyApps = (() => {
     const ids = keys ? new Set(keys.flatMap(k => HIST.map[k]?.apps || (k === 'settings' ? ['settings'] : []))) : null;
     refreshOpen(ids ? [...ids] : [...EVERY, 'activity']);
     HIST.init();   // undo must not bring back another class, or a child who has gone
-    if(keys?.includes('students') && cls() && GridSyncAPI.live()) GRID.boards.forEach(b => GridSyncAPI.push(b));   // the iPad shows names
     paint();
   }
   /* byHand: they picked it in the class menu, so the windows follow their tick there. Any other way in leaves them alone. */
@@ -358,7 +359,7 @@ const MyApps = (() => {
     const foot = '<div class="ma-foot"><a href="/privacy" target="_blank" rel="noopener">Privacy</a><a class="ma-pill" href="https://robmakes.app" target="_blank" rel="noopener" aria-label="Made by RedNut"><img src="./rednut-pill.svg" alt="made by rednut"></a></div>';
     const item = (act, label, extra = '') => `<button class="ma-item" data-act="${act}" ${extra}>${label}</button>`;
     m.innerHTML = !A
-      ? `<p><b>Use your classes from My apps</b></p><p class="hint">Sign in once and your class lists are here, the same as in the other robmakes apps. Points, seating, jobs and task boards follow you to your other computers. Behaviour notes stay on this one.</p>
+      ? `<p><b>Use your classes from My apps</b></p><p class="hint">Sign in once and your class lists are here, the same as in the other robmakes apps. Points, seating, jobs and forms follow you to your other computers. Behaviour notes stay on this one.</p>
          <button class="btn primary ma-wide" data-act="in">Sign in with My apps</button><p class="hint">Rather not? Typed names keep working, only on this computer.</p>${foot}`
       : `<div class="ma-list">${A.classes.map(c => item('open', `<span class="ma-tick">${c.id === cls() ? I('tick') : ''}</span><span class="ma-name">${e(c.name)}</span>`, `data-id="${e(c.id)}" ${c.id === cls() ? 'aria-current="true"' : ''}`)).join('')}
          ${typed() || !cls() ? item('typed', `<span class="ma-tick">${cls() ? '' : I('tick')}</span><span class="ma-name">Typed class <small>this computer only</small></span>`) : ''}</div>
@@ -474,7 +475,7 @@ const MyApps = (() => {
     $('[data-go]', ov).onclick = async () => {
       if(cls() !== c) return ov.remove();
       const has = CLASS_KEYS.some(k => read(at(k, c))?.data != null);
-      if(has && !(await ask('Replace what’s in ' + roster(c).name + '?', 'This class already has its own points, seating, jobs, task boards or behaviour notes. Bringing over the typed class replaces them, and can’t be undone.', 'Replace them', 'Cancel'))) return;
+      if(has && !(await ask('Replace what’s in ' + roster(c).name + '?', 'This class already has its own points, seating, jobs or behaviour notes. Bringing over the typed class replaces them, and can’t be undone.', 'Replace them', 'Cancel'))) return;
       const low = new Map(names.map(n => [n.toLowerCase(), pick[n]])), find = n => pick[n] || low.get(String(n).toLowerCase()) || null;
       for(const key of CLASS_KEYS){
         const raw = read(key); if(raw == null) continue;
@@ -482,7 +483,7 @@ const MyApps = (() => {
         write(k, { ...d, data, n:d.n + 1, dirty:key !== 'behavior' });
       }
       write('match', { done:true }); ov.remove(); await show(); soon(200);
-      note(`Done. ${roster(c).name} has your points, seating, jobs and boards.`);
+      note(`Done. ${roster(c).name} has your points, seating and jobs.`);
     };
   }
 
@@ -505,10 +506,11 @@ const MyApps = (() => {
     for(const k of all('@' + A.t + ':').filter(k => k.endsWith(':roster'))){ const r = read(k); out.push(r.name, ...r.students.flatMap(s => [s.first + ' ' + s.initial, s.first]), ...displayNames(r.students).values()); }
     return out.filter(Boolean);
   }
-  /* Who's who in a code-mode form, so a deleted child goes from it too. */
-  const tagRoster = form => { if(!cls()) return; form.cls = cls(); const ids = new Map([...displayNames(roster(cls()).students)].map(([id, n]) => [n, id])); (form.roster || []).forEach(s => { s.sid = ids.get(s.name); }); };
-  /* The front-of-room iPad sends names and steps. Keep everyone it doesn't mention (a rename it hasn't heard about yet). */
-  const pulled = (now, theirs) => cls() ? { ...now, ...theirs } : theirs;
+  /* Forms live only on the server (worker/forms.js): nothing about them is kept here. */
+  async function forms(what, body){
+    try{ return await call('/t/forms/' + what, { ...body, as:A?.t }); }
+    catch(x){ if(again(x)) say('again'); throw x; }
+  }
 
-  return { owns, get, put, start, possible, inClass:() => !!cls(), signedIn:() => !!A, className:() => cls() ? roster(cls()).name : '', editStudents, checkNames, signIn:() => toSignIn(), signOut, forgetTeacher, hidden, behaviour, beforeWipe, wipe, tagRoster, pulled, firstBoard, menu };
+  return { owns, get, put, start, possible, inClass:() => !!cls(), signedIn:() => !!A, className:() => cls() ? roster(cls()).name : '', editStudents, checkNames, signIn:() => toSignIn(), signOut, forgetTeacher, hidden, behaviour, beforeWipe, wipe, classId:cls, names:() => cls() ? new Map(displayNames(roster(cls()).students)) : new Map(), forms, firstBoard, menu };
 })();

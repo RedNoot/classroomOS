@@ -2,13 +2,12 @@
  *
  * - The page itself is fetched fresh whenever the network answers (network first), so a deploy shows up on the
  *   next reload; the cached copy is only for when the school's internet is down.
- * - The two CDN libraries (QR codes, PDF reader) have version numbers in their addresses, so they are kept once
- *   fetched (cache first).
+ * - The PDF reader comes from a CDN with its version number in the address, so it is kept once fetched (cache first).
  * - A new service worker waits until the teacher taps "Reload to update" (the page posts SKIP_WAITING); it never
  *   takes over mid-lesson, and clients.claim() is left out on purpose: the page reloads when a worker takes control.
  * - AppReporter (relay.robmakes.app) and anything else is never touched.
- * - The server's answers (/api/) are never kept here: they can hold student names. The privacy page isn't either, or it
- *   would be stored as the app's own page.
+ * - The server's answers (/api/) are never kept here: they can hold student names. The privacy page and the student's
+ *   page for a form (/answer) aren't either, or they would be stored as the app's own page.
  * The front page's pictures and film (/front/) aren't kept either: only a new computer shows them, and it is online.
  * Teacher data lives in localStorage / IndexedDB, which this never touches.
  * npm run deploy stamps VERSION with <commits>-<sha>, which also makes the browser see a new worker.
@@ -17,7 +16,7 @@ const VERSION = '0-dev';
 const CACHE = 'classroomos-' + VERSION;
 // one .js and one .css per tool, in tools/
 const TOOLS = ['schedule', 'slides', 'timer', 'noise', 'task', 'spinner', 'names', 'groups', 'queue', 'jobs', 'points', 'behavior', 'pomodoro', 'countdown', 'activity', 'reminders', 'grid', 'forms', 'dice', 'scoreboard', 'settle', 'cork', 'seating', 'settings'];
-const CORE = ['./', './theme.css', './look.js', './base.css', './fonts/bricolage.woff2', './fonts/opendyslexic-400.woff2', './fonts/opendyslexic-700.woff2', ...TOOLS.flatMap(t => [`./tools/${t}.js`, `./tools/${t}.css`]), './class-data.js', './my-apps.js', './my-apps.css', './front.js', './front.css', './rednut-pill.svg', './app-reporter.js', './manifest.json', './icon.svg', './icon-192.png', './apple-touch-icon-180.png', './favicon.ico'];
+const CORE = ['./', './theme.css', './look.js', './base.css', './fonts/bricolage.woff2', './fonts/opendyslexic-400.woff2', './fonts/opendyslexic-700.woff2', ...TOOLS.flatMap(t => [`./tools/${t}.js`, `./tools/${t}.css`]), './class-data.js', './qrcode.js', './my-apps.js', './my-apps.css', './front.js', './front.css', './rednut-pill.svg', './app-reporter.js', './manifest.json', './icon.svg', './icon-192.png', './apple-touch-icon-180.png', './favicon.ico'];
 const CDN = 'https://cdnjs.cloudflare.com/';
 
 self.addEventListener('install', event => {
@@ -38,7 +37,7 @@ self.addEventListener('fetch', event => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin === self.location.origin) {
-    if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/privacy') || url.pathname.startsWith('/front/')) return;
+    if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/privacy') || url.pathname.startsWith('/answer') || url.pathname.startsWith('/front/')) return;
     event.respondWith(fresh(req, req.mode === 'navigate' ? './' : req));
   } else if (req.url.startsWith(CDN)) {
     event.respondWith(kept(req));

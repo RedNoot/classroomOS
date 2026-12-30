@@ -13,7 +13,7 @@ const SETTING_CARDS = {   // icon, the card's colour, words the search also know
   backup:{name:'Backup', icon:'backup', c:'timer', find:'data restore save folder storage where saved privacy', sum:()=>SETTINGS.bkMode==='folder'?'Every day, to your folder':SETTINGS.bkMode==='download'?'When you ask':'Not backed up yet'},
   share: {name:'Share your setup', icon:'share', c:'slides', find:'transfer export import code copy another teacher computer', sum:()=>'Send it, or load one'},
   help:  {name:'Help and about', icon:'help', c:'settle', find:'feedback sample classroom setup again privacy bug report crash guide', sum:()=>'Sample class, feedback, privacy'},
-  adv:   {name:'Advanced', icon:'wrench', c:'settings', find:'backend supabase sync reset wipe delete everything lite mode forms test report', sum:()=>'Backend, reset'},
+  adv:   {name:'Advanced', icon:'wrench', c:'settings', find:'reset wipe delete everything test report', sum:()=>'Reset everything'},
 };
 function openSettings(sec){
   openApp('settings');
@@ -48,13 +48,7 @@ function buildSettings(body, win){
       ${line('Tell us something','A problem, or an idea',`<button class="btn" data-bug>Send feedback</button>`)}
       <p class="hint">If something breaks, an anonymous crash report is sent automatically so it can be fixed. It never includes student names.</p>
       <div class="row ma-made"><a href="/privacy" target="_blank" rel="noopener">Privacy</a><a href="https://robmakes.app" target="_blank" rel="noopener" aria-label="Made by RedNut"><img src="./rednut-pill.svg" alt="made by rednut"></a></div>`,
-    adv:`<h4>Backend <span data-fl-status>${liteBadge()}</span></h4>
-      <p class="hint">Without this, everything still works, but only on this device. A backend turns on answers for <b>Forms &amp; QR</b>, the <b>iPad view</b> of the Task grid, and sharing a board between a laptop and a tablet. PUBLISHING.md has the steps.</p>
-      <input class="field" data-sb-url placeholder="Supabase project URL (https://xxxx.supabase.co)" aria-label="Supabase project URL">
-      <input class="field" data-sb-key placeholder="Supabase anon key" aria-label="Supabase anon key">
-      <input class="field" data-form-page placeholder="Student form page URL (where form.html is hosted)" aria-label="Student form page URL">
-      <div class="row"><button class="btn primary" data-save-backend>Save backend</button></div>
-      <div data-test-row>${line('Test the crash reports','<span data-test-stat>Sends one pretend problem</span>',`<button class="btn" data-test-hook>Send a test report</button>`)}</div>
+    adv:`<div data-test-row>${line('Test the crash reports','<span data-test-stat>Sends one pretend problem</span>',`<button class="btn" data-test-hook>Send a test report</button>`)}</div>
       ${line('Reset everything','Clears the class list, points, reminders, colours and everything else on this computer. If you’re signed in with My apps it signs you out, and what’s saved to your account stays there',`<button class="btn danger" data-wipe>Reset everything</button>`)}`,
   };
   body.innerHTML=`<div class="set">
@@ -89,19 +83,6 @@ function buildSettings(body, win){
   body.querySelector('[data-edit-subj]').onclick=()=>openSubjectsEditor();
   body.querySelector('[data-export]').onclick=openExportSetup;
   body.querySelector('[data-import]').onclick=openImportSetup;
-  // backend
-  const sbUrl=body.querySelector('[data-sb-url]'), sbKey=body.querySelector('[data-sb-key]'), formPage=body.querySelector('[data-form-page]');
-  const flStatus=body.querySelector('[data-fl-status]');
-  sbUrl.value=SETTINGS.sbUrl||''; sbKey.value=SETTINGS.sbKey||''; formPage.value=SETTINGS.formPage||'';
-  function flStat(){ flStatus.innerHTML = liteBadge(); }
-  flStat();
-  body.querySelector('[data-save-backend]').onclick=()=>{
-    SETTINGS.sbUrl=sbUrl.value.trim(); SETTINGS.sbKey=sbKey.value.trim(); SETTINGS.formPage=formPage.value.trim();
-    // refresh every tool whose lite/connected state just changed
-    saveSettings(); flStat(); refreshOpen(['forms','grid']);
-    body.querySelector('[data-save-backend]').textContent='Saved';
-    setTimeout(()=>{ const b=body.querySelector('[data-save-backend]'); if(b)b.textContent='Save backend'; },1500);
-  };
   // themes
   const tg=body.querySelector('[data-themes]');
   // class list
@@ -146,7 +127,7 @@ function buildSettings(body, win){
     let html = kind==='memory'
       ? '<b>Nothing is being saved.</b> Your browser is blocking storage (private/incognito mode, or storage disabled). Anything you set up will be lost when you close this tab. Try a normal window, or export your setup before you finish.'
       : (kind==='local'
-        ? MyApps.signedIn() ? 'You’re signed in with <b>My apps</b>. Points, seating, jobs, task boards, your timetable and the look of things are saved to your account, so they’re on your other computers too. <b>Behaviour notes, reminders, the cork board and sticky notes stay on this computer.</b> <a href="/privacy" target="_blank" rel="noopener">Privacy</a>'
+        ? MyApps.signedIn() ? 'You’re signed in with <b>My apps</b>. Points, seating, jobs, forms, your timetable and the look of things are saved to your account, so they’re on your other computers too. <b>Behaviour notes, reminders, the cork board and sticky notes stay on this computer.</b> <a href="/privacy" target="_blank" rel="noopener">Privacy</a>'
         : 'Saved in <b>this browser, on this computer only</b> — never uploaded, no account needed. It stays until you clear your browsing data. Different computer or browser = a fresh copy, so <b>export your setup</b> to move or back it up.'
         : 'Running in the preview sandbox. Download the file and open it in a browser for saving that lasts.');
     const {issues}=capsSummary();
@@ -243,7 +224,7 @@ function buildSettings(body, win){
   body.querySelector('[data-wipe]').onclick=async()=>{
     if(!confirm('Reset all Classroom OS data? This cannot be undone.'))return;
     if(!(await MyApps.beforeWipe()))return;
-    for(const k of ['settings','students','activities','reminders','spinner','jobs','jobassign','points','behavior','task','countdown','grid','seen','weather','schedule','notes','fl_forms','fl_resp','scoreboard','dice','slide_embed','cork','seating','subjects','sched_tpl','coach_seen']){
+    for(const k of ['settings','students','activities','reminders','spinner','jobs','jobassign','points','behavior','task','countdown','grid','seen','weather','schedule','notes','fl_forms','fl_resp','forms_moved','scoreboard','dice','slide_embed','cork','seating','subjects','sched_tpl','coach_seen']){
       await Store.del(k);
     }
     await MyApps.wipe();

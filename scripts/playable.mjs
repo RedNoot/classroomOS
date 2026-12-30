@@ -9,8 +9,17 @@ import { fileURLToPath } from 'node:url';
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), out = path.resolve(process.argv[2] || path.join(root, '.deploy-play'));
 const at = f => path.join(root, f);
 fs.rmSync(out, { recursive:true, force:true }); fs.mkdirSync(out, { recursive:true });
-for(const f of ['class-data.js', 'my-apps.js', 'my-apps.css', 'front.css', 'theme.css', 'look.js', 'base.css', 'icon.svg']) fs.copyFileSync(at(f), path.join(out, f));
+for(const f of ['class-data.js', 'my-apps.js', 'my-apps.css', 'front.css', 'theme.css', 'look.js', 'base.css', 'qrcode.js', 'icon.svg']) fs.copyFileSync(at(f), path.join(out, f));
 for(const d of ['tools', 'fonts']) fs.cpSync(at(d), path.join(out, d), { recursive:true, filter:f => !f.endsWith('.txt') });
+
+fs.mkdirSync(path.join(out, 'front')); fs.copyFileSync(at('front/tg-teacher.jpg'), path.join(out, 'front/tg-teacher.jpg'));   // Task grid's picture
+/* Nobody can scan this copy's code, so tapping it opens the real student page (answer.js) over the top, answering the pretend class. */
+const once = (s, pairs, f) => pairs.reduce((s, [a, b]) => { if(s.split(a).length !== 2) throw new Error(`${f}: expected one "${a}"`); return s.replace(a, () => b); }, s);
+fs.writeFileSync(path.join(out, 'tools/forms.js'), once(fs.readFileSync(at('tools/forms.js'), 'utf8'), [['This is the sample class, so the code doesn’t open anything.', 'Tap the code to see what a student sees.']], 'forms.js'));
+fs.writeFileSync(path.join(out, 'answer.css'), once(fs.readFileSync(at('answer.css'), 'utf8'), [['\nhtml{', '\n:host{'], ['\nbody{', '\n.an-body{']], 'answer.css'));
+const kidPage = once(fs.readFileSync(at('answer.js'), 'utf8'), [["(() => {\n  const page = document.getElementById('page'), link = () => location.hash.slice(1);", "globalThis.__kid = (page, answer) => {\n  const link = () => 'pretend', scrollTo = () => {}, localStorage = { getItem:() => null, setItem(){} };"],
+  ['document.title = d.title;', ''], ["async function call(what, body){", 'async function call(what, body){ return answer(what, body);'], ["addEventListener('hashchange', open);", '']], 'answer.js').replace(/\}\)\(\);\s*$/, '};\n');
+fs.writeFileSync(path.join(out, 'student.js'), kidPage);
 
 let html = fs.readFileSync(at('index.html'), 'utf8');
 const swap = (from, to, what) => { const n = html.split(from).length - 1; if(n !== 1) throw new Error(`${what}: expected one match in index.html, found ${n}`); html = html.replace(from, () => to); };
@@ -45,6 +54,20 @@ const before = () => {
   addEventListener('click', e => { const a = e.target.closest?.('#cls-chip, a[href^="/"]'); if(a){ e.preventDefault(); e.stopImmediatePropagation(); toast({ emoji:'👋', title:'That part only works in the real app' }); } }, true);
 };
 
+/* Tapping a form's code: the student's page, in a layer of its own so neither page's styles touch the other's. */
+const student = () => addEventListener('click', e => {
+  if(!e.target.closest?.('.fm-qr .qr')) return;
+  const r = [...PRETEND.rounds.values()].filter(r => r.link).at(-1); if(!r) return;
+  const box = document.createElement('div'); box.style.cssText = 'position:fixed;inset:0;z-index:99999;overflow:auto;background:var(--sky)';
+  const root = box.attachShadow({ mode:'open' }); root.innerHTML = '<link rel="stylesheet" href="./answer.css"><div class="an-body"><main id="page"></main><footer><button class="an-btn" data-x>Back to the teacher’s screen</button></footer></div>';
+  root.querySelector('[data-x]').onclick = () => box.remove(); document.body.appendChild(box);
+  __kid(root.querySelector('main'), async (what, b) => {
+    if(what === 'open') return { title:r.title, fields:r.fields, named:r.named, round:r.id, ...(r.named ? { names:STUDENTS.map(n => ({ id:n, name:n })) } : {}) };
+    if(b.student && r.answers.some(a => a.student === b.student)) return { err:'answered' };
+    r.answers.push({ id:b.student || b.sent, student:b.student || null, answers:b.answers }); return { ok:true };
+  });
+});
+
 /* Runs once the app has started. */
 const after = async () => {
   for(let i = 0; i < 200 && !globalThis.__bootDone; i++) await new Promise(r => setTimeout(r, 50));
@@ -67,7 +90,7 @@ swap("localStorage.removeItem(k); LS_OK=true;", "localStorage.removeItem(k); LS_
 const tag = f => `<script>(${f})();</script>\n`;
 swap('<title>Classroom OS</title>', '<title>Classroom OS: try the new look</title>\n<meta name="claude:search" content="A working copy of Classroom OS, a classroom screen for teachers, with a pretend class of 28. Open tools such as the name picker, timer, seating plan and noise meter in a colourful cut-paper look. Nothing is saved.">\n' + tag(before), 'title');
 if(!html.trimEnd().endsWith('</script>') && !html.includes('</body>')) throw new Error('The end of index.html has changed');
-html = html.includes('</body>') ? html.replace(/<\/body>(?![\s\S]*<\/body>)/, () => tag(after) + '</body>') : html.trimEnd() + '\n' + tag(after);
+html = html.includes('</body>') ? html.replace(/<\/body>(?![\s\S]*<\/body>)/, () => tag(after) + '<script src="./student.js"></script>\n' + tag(student) + '</body>') : html.trimEnd() + '\n' + tag(after) + '<script src="./student.js"></script>\n' + tag(student);
 fs.writeFileSync(path.join(out, 'index.html'), html);
 const files = fs.readdirSync(out, { recursive:true, withFileTypes:true }).filter(f => f.isFile());
 console.log(`${files.length} files in ${out}`);

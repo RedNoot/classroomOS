@@ -5,12 +5,22 @@
 **Checked by Rob 2026-12-28:** real Google sign-in and a real iPad.
 
 ## Overhaul (branch `overhaul`, NOT live: Rob plays with it first)
-All four tool sets are merged. See the last commit message for the latest full test result.
+All four tool sets are merged, and Forms now runs on our own server. See the last commit message for the latest full test result.
+
+**Rob's answers for Forms (2026-12-30):** build it on our servers first, then release the new look with it. Names: the teacher picks per form. Typing and taps both, typed answers show live and are never covered first. Answers kept 30 days. The Task grid tool becomes a panel pointing to TaskGrid.
+- **Forms:** `worker/forms.js` (saved forms, one "round" per showing), `tools/forms.js` (the window), `answer.html/.js/.css` (the student's page, `/answer#<link>`, no sign-in, nothing kept on the device). `qrcode.js` makes the code on the computer. Needs My apps; Quick poll works without.
+- **Code rules:** a new code stops the old one. Closes by itself after 1 day (names) or 7 days (no names). One answer per name; the teacher can delete one so they can go again.
+- **Limits:** 200 forms and 400 sets of answers a teacher, 30 questions, 200 answers a set. Tested with 84 answers from three classes at once on this PC, not on Cloudflare. Cloudflare's free daily request limit, shared with the other apps, breaks first.
+- **Old forms:** a computer with forms from before is offered a copy of the questions. Old answers and codes stay where they were. The sample wellbeing form is gone.
+- **Task grid:** old boards aren't deleted, and are in "Save a copy of everything". The old `?grid=student` link says the board has moved.
+- **Gone:** the Supabase settings. Old keys are never put in a share code.
+- **Deploy:** adds the `FORM_LIMIT` limiter in wrangler.toml. No database migration.
+
 Left to do:
-1. Shared fixes: DevNotes off the student iPad page (index.html, the devnotes.js tag; check the kit still finds data-app and scripts/playable.mjs still strips it); class list reminder covers a maximised window's bottom bar; "Show the tips again" shows for tools with no tips; qrFallback still has the old look; phone shelf labels touch in the dyslexia font; card tray "Clear"; Undo doesn't reach Countdown.
-2. Flaky tests to settle: "windows as they open" (Points/Seating scroll), and the names-never-saved test that failed once in phase 1.
-3. Independent check: student iPad page, no feedback button for students, saved settings, offline.
-4. Rebuild the playable copy (`node scripts/playable.mjs`), re-check its seating patch, publish to the existing artifact, send Rob the link and things to try. Deploy only on Rob's yes.
+1. Shared fixes: class list reminder covers a maximised window's bottom bar; "Show the tips again" shows for tools with no tips; phone shelf labels touch in the dyslexia font; card tray "Clear" wording; Undo doesn't reach Countdown.
+2. To explain before going live: names-never-saved test failed once in phase 1; "no classes yet" failed once when the PC was busy. ("windows as they open" is settled: the test browser scrolled the list, not the app.) A failed test now prints what was on screen.
+3. Independent check: saved settings, offline, no feedback button for students.
+4. Publish the playable copy to the existing artifact, then Rob plays with it. Deploy only on his yes.
 
 ## Overhaul, phase 1 (branch `overhaul`, folder D:\classroomOS-overhaul, NOT live, NOT merged)
 Cut paper look, Lorikeet colours, Settings as big cards. How to restyle a tool: `docs/design/overhaul/GUIDE.md`.

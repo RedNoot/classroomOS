@@ -1,123 +1,14 @@
-/* Task grid: a card for each student in the colour of the step they're on. Shared parts are in base.css. */
-.tg{height:100%;display:flex;flex-direction:column;gap:10px;container:tg/size}
-.tg [hidden]{display:none!important}
-.tg.editing>:not(.tg-edit){display:none}
-.tg-top{flex:none;display:flex;gap:10px;align-items:center}
-.tg-top .btn{flex:none}
-.tg-board{flex:1;min-width:0;border:0;padding-left:4px;background:none;font-size:26px;font-weight:800;text-overflow:ellipsis;cursor:pointer}
-.tg-board option{font-size:18px;background:var(--paper);color:var(--ink)}
-.tg-foot{flex:none;font-size:18px;font-weight:500;color:var(--soft)}
-.tg-foot b{color:var(--ink)}
-.tg-foot:empty{display:none}
-
-/* the steps: arrows of coloured paper, one leading to the next. Many steps wrap onto more rows of the same arrows. */
-.tg-track{flex:none;list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:4px 0;padding-right:10px;max-height:34%;overflow:auto;scrollbar-width:thin}
-.tg-track li{flex:1 1 178px;min-width:0;display:flex;align-items:center;gap:8px;min-height:46px;padding:3px 24px 3px 26px;margin-right:-10px;background:var(--c);color:var(--onc);font-size:18px;font-weight:700;line-height:1.1;clip-path:polygon(0 0,calc(100% - 16px) 0,100% 50%,calc(100% - 16px) 100%,0 100%,16px 50%)}
-.tg-track li:first-child{padding-left:14px;clip-path:polygon(0 0,calc(100% - 16px) 0,100% 50%,calc(100% - 16px) 100%,0 100%)}
-.tg-track .ts-e{flex:none;font-size:22px}
-.tg-track .ts-l{flex:1;min-width:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
-.tg-track b{flex:none;font-size:26px;font-weight:800;font-variant-numeric:tabular-nums}
-.tg-track .none b{opacity:.45}
-
-/* the cards */
-.tg-cards{--fs:calc(var(--name)*var(--ns)*var(--fit,1));flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,calc(252px*var(--ns)*var(--fit,1)*var(--wide-card,1))),1fr));gap:8px;align-content:start;grid-auto-rows:max-content;padding-bottom:3px}
-.tg-cards>.empty{grid-column:1/-1}
-.tc{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;min-height:60px;background:var(--tint);border-radius:var(--r);box-shadow:var(--lift-s);overflow:hidden;padding-bottom:7px}
-.tc.done{background:var(--c);color:var(--onc)}
-.tc.moved{animation:tcstep .34s cubic-bezier(.3,1.9,.5,1)}
-@keyframes tcstep{from{transform:translateX(-14px) rotate(-2deg)}}
-.tc-go{align-self:stretch;min-width:0;display:flex;align-items:center;gap:7px;border:0;background:none;padding:6px 0 6px 8px;font-size:var(--fs);container-type:inline-size;text-align:left;font-weight:inherit}
-.tc-go:focus-visible,.tc-b:focus-visible,.tc-note:focus-visible{outline-offset:-3px}
-@media(hover:hover){.tc:hover{background:color-mix(in srgb,var(--c) 52%,var(--paper))}.tc.done:hover{background:var(--c)}}
-.tc-e{flex:none;font-size:calc(var(--fs)*1.25);line-height:1}
-.tc-w{min-width:0;flex:1}
-/* a name with a long word takes the picture's room before it breaks in the middle: the colour and the words still say the step */
-@container(max-width:8.9em){.long .tc-e{display:none}}
-@container(max-width:12em){html[data-dys="1"] .long .tc-e{display:none}}
-.tc .nm{display:block;font-size:var(--fs);font-weight:800;line-height:1.08;overflow-wrap:anywhere}
-.tg-cards.sizing .nm{overflow-wrap:normal}
-.tc-s{display:block;font-size:max(16px,calc(var(--fs)*.68));font-weight:600;line-height:1.15;margin-top:2px;color:color-mix(in srgb,var(--ink) 82%,var(--paper));overflow-wrap:anywhere}
-.tc-s .i{display:inline-block;width:.95em;height:.95em;margin-right:5px;vertical-align:-.1em}
-.tc.done .tc-s{color:inherit}
-.tc-b{width:44px;min-height:46px;height:100%;border:0;background:none;display:grid;place-items:center;padding:0;border-radius:var(--r);opacity:.62}
-.tc-b .i{width:19px;height:19px}
-.tc-b:hover:not(:disabled),.tc-b:focus-visible{opacity:1;background:color-mix(in srgb,var(--c) 70%,var(--paper));color:var(--onc)}
-.tc-b:disabled{visibility:hidden}
-/* how far along: a strip of paper for each step finished */
-.tc-pips{position:absolute;left:0;right:0;bottom:0;height:7px;display:flex;gap:3px}
-.tc-pips i{flex:1;background:color-mix(in srgb,var(--c) 40%,var(--paper))}
-.tc-pips i.on{background:var(--edge)}
-[data-theme=dusk] .tc-pips i.on{background:var(--c)}
-[data-theme=dusk] .tc.done .tc-pips i.on{background:var(--edge)}
-/* a sticky note on a card */
-.tc-note{--c:var(--yellow);grid-column:1/-1;display:flex;align-items:center;gap:8px;margin:0 8px 7px;min-height:44px;border:0;border-radius:2px;background:var(--c);color:var(--onc);box-shadow:var(--lift-s);padding:5px 10px;font-size:max(17px,calc(var(--fs)*.72));font-weight:600;line-height:1.2;text-align:left}
-.tc-note span{flex:1;min-width:0;overflow-wrap:anywhere}
-.tc-note .i{width:19px;height:19px;opacity:.55}
-.tc-note:hover .i{opacity:1}
-.tc-type{grid-column:1/-1;width:calc(100% - 16px);margin:0 8px 7px}
-
-/* a new board, or changing this one */
-.tg-edit{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px}
-.tg-fields{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:12px;padding:3px}
-.tg-edit>.row{flex:none}
-.tg-edit h3{font-size:26px;font-weight:800;line-height:1.1}
-.tg-edit label{display:block;font-weight:700}
-.tg-edit .field{margin-top:5px;font-size:20px}
-.tg-steps{flex:1 0 auto;display:flex!important;flex-direction:column}
-.tg-steps textarea{flex:1;min-height:150px;resize:none}
-
-/* smaller windows: the words on the arrows go first (each card says its step), then the buttons, which go in the three-dot menu */
-@container(max-width:1100px){.tg-track li{flex-basis:118px;flex-wrap:wrap;align-content:center;gap:0 7px;padding:5px 20px 6px 26px}.tg-track .ts-l{order:3;flex:1 0 100%;-webkit-line-clamp:1;font-size:17px}.tg-track b{line-height:1}}
-@container(max-width:760px){.tg-top .btn{font-size:0;gap:0;padding:0;width:50px}.tg-top .btn .i{width:22px;height:22px}}
-@container(max-width:560px){
-  .tg-track li{flex:1 1 74px;flex-wrap:nowrap;min-height:42px;padding:3px 18px 3px 22px;gap:6px;justify-content:center}.tg-track li:first-child{padding-left:10px}
-  .tg-track .ts-l{display:none}  .tg-track b{font-size:22px}.tg-foot span{display:none}
-}
-@container(max-width:330px){.tg-top :is([data-new],[data-edit]){display:none}}
-@container(max-height:330px){.tg-foot{display:none}.tg-track{max-height:42px;gap:0}.tg-track .ts-l{display:none}.tg-track li{flex:1 1 74px;flex-wrap:nowrap;min-height:42px;justify-content:center}}
-@container(max-width:330px){.tg-track{flex-wrap:nowrap}.tg-track li{flex:1 0 50px;padding:3px 14px 3px 18px}.tg-track .ts-e{display:none}}
-@container tg (max-width:330px){html[data-dys="1"] .tc-e{display:none}}
-@container(max-height:230px){.tg-top{display:none}}
-html[data-dys="1"] .tg{--wide-card:1.16}
-
-/* the code for the iPad: always dark on white, or a camera can't read it */
-.gq p{margin-bottom:10px}
-.gq-code{display:flex;justify-content:center;padding:4px 0 12px}
-.gq-code>:is(img,canvas){background:#fff;padding:16px;border-radius:var(--r);box-shadow:var(--lift-s);max-width:100%;height:auto}
-.gq-url{font-size:16px;color:var(--soft);word-break:break-all;text-align:center;user-select:all}
-.gq-say{display:flex;gap:11px;align-items:flex-start;background:var(--tint);border-radius:var(--r);padding:11px 14px;margin:14px 0 0!important;font-size:17px}
-.gq-say .i{margin-top:2px}
-
-/* ===== the student iPad: the same cards, bigger, and nothing else on the screen ===== */
+/* Task grid: the way to TaskGrid. Shared parts are in base.css. */
+.tg{height:100%;display:flex;flex-direction:column;gap:14px;container-type:size}
+.tg-pic{flex:1;min-height:0;display:grid;place-items:center;border-radius:var(--r);background:var(--tint);padding:10px;overflow:hidden}
+.tg-pic img{max-width:100%;max-height:100%;width:auto;height:auto;min-height:0;object-fit:contain;border-radius:4px;box-shadow:var(--lift-s)}
+.tg-words{flex:none;display:flex;flex-direction:column;gap:10px;font-size:19px;line-height:1.3}
+.tg h2{font-size:clamp(24px,4.6cqw,38px);font-weight:800;line-height:1.05}
+.tg .row{align-items:center}
+.tg .row span{flex:1 1 200px;color:var(--soft);font-size:17px}
+.tg a.btn{text-decoration:none}
+.tg-old{background:var(--tint);border-radius:var(--r);padding:10px 14px;font-size:17px}
+@container(max-height:430px){.tg-pic{display:none}.tg-words{overflow:auto;max-height:100%}}
 body.grid-student-mode>*{display:none!important}
-body.grid-student-mode>#grid-student{display:flex!important}
-#grid-student{--c:var(--grid);position:fixed;inset:0;z-index:var(--z-modal-top);background:var(--sky2);color:var(--ink);flex-direction:column;gap:12px;padding:14px max(14px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));container-type:inline-size;touch-action:manipulation}
-#grid-student>.empty{font-size:22px}
-#grid-student .gs-head{flex:none;display:flex;align-items:center;gap:10px}
-#grid-student .gs-title{flex:1;min-width:0;font-size:clamp(28px,4.6cqw,46px);font-weight:800;line-height:1.05;letter-spacing:-.01em;overflow-wrap:anywhere}
-#grid-student :is(.gs-full,.gs-exit){flex:none;min-width:48px;height:48px;padding:0 13px;border:0;border-radius:var(--r);background:none;color:var(--soft);font-size:18px;font-weight:800;display:grid;place-items:center}
-#grid-student .gs-exit[data-sure]{background:var(--ink);color:var(--paper)}
-#grid-student .gs-grid{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,calc(250px*var(--ns)*var(--wide-card,1))),1fr));gap:10px;align-content:start;grid-auto-rows:max-content;padding-bottom:4px}
-html[data-dys="1"] #grid-student{--wide-card:1.16}
-#grid-student .gs-grid>.empty{grid-column:1/-1}
-#grid-student .gs-card{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;background:color-mix(in srgb,var(--c) 45%,var(--paper));border-radius:var(--r);box-shadow:var(--lift-s);overflow:hidden;padding-bottom:9px}
-#grid-student .gs-card.done{background:var(--c);color:var(--onc)}
-#grid-student .gs-card.moved{animation:tcstep .34s cubic-bezier(.3,1.9,.5,1)}
-#grid-student .gs-card .tc-pips{height:9px}
-#grid-student .gs-go{min-width:0;min-height:78px;display:flex;align-items:center;gap:12px;border:0;background:none;padding:8px 6px 8px 14px;text-align:left;font-size:calc(26px*var(--ns));container-type:inline-size}
-#grid-student .gs-go:active{transform:translateY(2px)}
-#grid-student .gs-emoji{flex:none;font-size:34px;line-height:1}
-#grid-student .gs-words{min-width:0;flex:1}
-@container(max-width:9.4em){#grid-student .long .gs-emoji{display:none}}
-@container(max-width:12em){html[data-dys="1"] #grid-student .long .gs-emoji{display:none}}
-#grid-student .gs-name{display:block;font-size:calc(26px*var(--ns));font-weight:800;line-height:1.08;overflow-wrap:anywhere}
-#grid-student .gs-stage{display:block;margin-top:3px;font-size:18px;font-weight:600;line-height:1.15;overflow-wrap:anywhere}
-#grid-student .gs-stage .i{display:inline-block;width:.95em;height:.95em;margin-right:6px;vertical-align:-.1em}
-#grid-student .gs-back{width:56px;border:0;background:none;display:grid;place-items:center;opacity:.7}
-#grid-student .gs-back .i{width:22px;height:22px}
-#grid-student .gs-note{grid-column:1/-1;display:flex;gap:9px;align-items:flex-start;margin:0 10px 9px;background:var(--yellow);color:var(--onc);border-radius:2px;box-shadow:var(--lift-s);padding:8px 11px;font-size:18px;font-weight:600;line-height:1.2}
-#grid-student .gs-note .i{width:17px;height:17px;margin-top:2px}
-#grid-student .gs-note span{min-width:0;overflow-wrap:anywhere}
-#grid-student .gs-foot{flex:none;text-align:center;font-size:20px;font-weight:700}
-#grid-student .gs-lite{color:var(--soft);font-weight:500;margin-left:8px}
-#grid-student .tg-track{max-height:26vh}
+body.grid-student-mode>#grid-student{display:grid!important}
+#grid-student{position:fixed;inset:0;z-index:var(--z-modal-top);background:var(--sky2);color:var(--ink);place-items:center;font-size:22px}

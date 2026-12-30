@@ -118,13 +118,13 @@ const stories = {
     if(!(await pc.chip()).includes('Red Gum')) await pc.pick('Red Gum');
     const wins = () => p.evaluate(() => Object.values(openWindows).map(w => w.dataset.app + (w.style.display === 'none' ? ' (min)' : '')).sort()), RED = /Ava|Ben|Chloe|Dev/, BLUE = /Quinn|Tilly|Uma/;
     const words = () => p.evaluate(() => Object.values(openWindows).map(w => w.textContent + [...w.querySelectorAll('input,textarea')].map(i => i.value).join(' ')).join(' '));
-    // every tool that shows a class, filled in, one of them minimised, and a class-code form's results
+    // every tool that shows a class, filled in, one of them minimised, and a form's results
     await p.evaluate(async () => { POINTS.mode = 'students'; Store.set('points', POINTS); BEHAVIOR = [{ id:1, name:'Ben', type:'positive', note:'kind', time:'09:40' }]; Store.set('behavior', BEHAVIOR);
-      const f = { title:'Exit ticket', fields:[{ id:'q', type:'yesno', label:'Done?' }], meta:{ identity:'code', results:'shown' }, roster:genRoster(STUDENTS) }; MyApps.tagRoster(f); await FormsAPI.createForm(f);
+      const { id } = await FormsAPI.call('save', { form:{ title:'Exit ticket', named:true, fields:[{ type:'yesno', label:'Done?' }] } }); await FormsAPI.call('start', { id, class:FormsAPI.classId() });
       for(const id of ['timer', 'names', 'groups', 'queue', 'points', 'behavior', 'jobs', 'seating', 'grid', 'settings', 'forms']) openApp(id); });
     const inWin = (app, sel) => p.evaluate(([app, sel]) => { Object.values(openWindows).find(w => w.dataset.app === app).querySelector(sel).click(); }, [app, sel]);
     await inWin('groups', '[data-go]'); await inWin('queue', '[data-all]'); await inWin('jobs', '[data-auto]'); await inWin('names', '[data-pick]'); await p.waitForTimeout(900);
-    await until('the form', () => p.evaluate(() => !!document.querySelector('.form-li [data-results]'))); await p.evaluate(() => [...document.querySelectorAll('.form-li')].find(f => f.textContent.includes('Exit ticket')).querySelector('[data-results]').click()); await until('its results', async () => (await words()).includes('Completed:'));
+    await until('the form', () => p.evaluate(() => !!document.querySelector('.form-li [data-results]'))); await p.evaluate(() => [...document.querySelectorAll('.form-li')].find(f => f.textContent.includes('Exit ticket')).querySelector('[data-results]').click()); await until('its results', async () => (await words()).includes('0 of 5 in'));
     await p.evaluate(() => { const w = Object.values(openWindows).find(w => w.dataset.app === 'points'); w.style.left = '333px'; w.style.top = '111px'; w.querySelector('.min').click(); });
     const all = await wins(); assert.equal(all.length, 11); assert.match(await words(), RED);
     const timer = () => p.evaluate(() => document.querySelector('.win[data-app=timer]')?.dataset.mark || ''); await p.evaluate(() => { document.querySelector('.win[data-app=timer]').dataset.mark = 'same one'; });
@@ -250,7 +250,8 @@ const stories = {
         }
       }
       await show('points'); const row = p.locator('.win .list-item').nth(26), from = await p.evaluate(() => { const l = document.querySelector('.win [data-students]'); l.scrollTop = 1e4; return l.scrollTop; });
-      await row.locator('[data-p]').click(); await row.locator('[data-p]').click(); await row.locator('[data-m]').click(); assert.equal(await row.locator('.pill').textContent(), '1'); assert.equal(Object.values(await pc.points()).reduce((x, y) => x + y, 0), 1);
+      for(const b of ['[data-p]', '[data-p]', '[data-m]']) await row.locator(b).evaluate(x => x.click());   // not Playwright's click: on a busy computer it scrolls the list itself to reach the button
+      assert.equal(await row.locator('.pill').textContent(), '1'); assert.equal(Object.values(await pc.points()).reduce((x, y) => x + y, 0), 1);
       assert.ok(from > 100 && await p.evaluate(() => document.querySelector('.win [data-students]').scrollTop) === from, 'giving a point leaves the list where it was'); await pc.shot(`15-${n}-points`);
       await p.locator('.win [data-m=class]').click(); assert.ok((await size('.win [data-cnum]')).height > 40, 'the class score still shows');
       await show('queue'); await p.locator('.win [data-all]').click(); await p.evaluate(() => { document.querySelector('.win [data-list]').scrollTop = 400; }); await p.locator('.win .list-item').nth(9).locator('[data-up]').click();
@@ -284,7 +285,7 @@ const stories = {
     const after = (await pc.ls('session_wins')).map(({ app, x, y, w, h }) => ({ app, x, y, w, h })); for(const w of before) assert.deepEqual(after.find(x => x.app === w.app), w);
     // Settings: everything is behind a card, and nothing is behind none
     await p.setViewportSize({ width:1536, height:695 }); await pc.open(); await p.evaluate(() => openSettings()); const cards = await p.$$eval('.set-card', l => l.map(b => b.dataset.card)); assert.equal(cards.length, 9);
-    const want = 'class save-class edit-students class-count themes name-size accent accent-reset dys calm-set keys sched-on sched-side edit-sched edit-subj storage-info bk-status bk-restore rerun demo demo-note bug tools sb-url sb-key form-page save-backend test-hook test-stat export import wipe'.split(' '), seen = new Set();
+    const want = 'class save-class edit-students class-count themes name-size accent accent-reset dys calm-set keys sched-on sched-side edit-sched edit-subj storage-info bk-status bk-restore rerun demo demo-note bug tools test-hook test-stat export import wipe'.split(' '), seen = new Set();
     for(const c of cards){ await p.click(`.set-card[data-card=${c}]`); for(const k of await p.evaluate(want => want.filter(k => { const e = document.querySelector(`.win-settings [data-${k}]`); return e && !e.closest('[hidden]'); }), want)) seen.add(k); await p.locator('.set-sec:not([hidden]) [data-back]').click(); }
     assert.deepEqual(want.filter(k => !seen.has(k)), []);
     await p.fill('[data-find]', 'timetable'); assert.equal(await p.locator('.set-card').count(), 1); await p.click('.set-card'); await p.evaluate(() => refreshOpen(['settings'])); assert.ok(await p.locator('[data-edit-sched]').isVisible(), 'a redraw comes back to the same section');
@@ -312,10 +313,12 @@ const stories = {
    export default ({ computer, until, assert, NAMES }) => ({ async 'what it shows'(){ … } }) */
 for(const f of readdirSync(new URL('./stories/', import.meta.url)).filter(f => f.endsWith('.mjs'))) Object.assign(stories, (await import('./stories/' + f)).default({ computer, until, assert, NAMES, pair, mkClass, client, acctTeacher }));
 let bad = 0;
+/* After a failure: what was on each screen still open, so a fault that only happens when the computer is busy can be explained. */
+const screens = async () => { for(const cx of browser.contexts()) for(const p of cx.pages()) console.log('      open: ' + await Promise.race([p.evaluate(() => [location.pathname, 'note: ' + (document.querySelector('#ma-note')?.innerText || '-'), 'menu: ' + (document.querySelector('#cls-chip')?.innerText || '-'), 'dialog: ' + (document.querySelector('.modal')?.innerText.slice(0, 80) || '-')].join(' | ').replace(/\s+/g, ' ')), new Promise(r => setTimeout(r, 2000, 'no answer'))]).catch(x => x.message.split('\n')[0])); };
 try{
   const todo = Object.entries(stories).filter(([n]) => !process.env.ONLY || n.includes(process.env.ONLY));   // four at a time: all at once, pages time out
   await Promise.all(Array.from({ length:4 }, async () => { for(let s; s = todo.shift();){ const [name, fn] = s;
-    try{ await fn(); console.log(`  ✓ ${name} (${((Date.now() - t0) / 1000).toFixed(1)}s)`); }catch(e){ bad++; console.log(`  ✗ ${name}\n    ${String(e.stack || e).split('\n').slice(0, 9).join('\n    ')}`); }
+    try{ await fn(); console.log(`  ✓ ${name} (${((Date.now() - t0) / 1000).toFixed(1)}s)`); }catch(e){ bad++; console.log(`  ✗ ${name}\n    ${String(e.stack || e).split('\n').slice(0, 9).join('\n    ')}`); await screens(); }
   } }));
 }finally{ await browser.close(); pair.stop(); }
 console.log(bad ? `\nBrowser: ${bad} failed.` : '\nBrowser: all good.'); process.exit(bad ? 1 : 0);
