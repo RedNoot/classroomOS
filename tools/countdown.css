@@ -1,1 +1,34 @@
 /* countdown: this tool's own styles. Shared parts are in base.css. */
+.cd{height:100%;container-type:size}
+.cd-main{height:100%;display:flex;flex-direction:column;align-items:center;gap:10px;min-height:0}
+.cd [hidden]{display:none}
+/* the calendar page, hung on two rings */
+.cd-page{position:relative;flex:1;min-height:0;width:100%;display:flex;flex-direction:column;align-items:center;margin-top:12px;padding:0;border:0;border-radius:var(--r);background:var(--paper);color:var(--ink);box-shadow:var(--lift-s),0 0 0 1px var(--line),4px 5px 0 -1px var(--paper),4px 5px 0 0 var(--line),8px 10px 0 -2px var(--paper),8px 10px 0 -1px var(--line);animation:cd-hang var(--lay)}
+.cd-page::before,.cd-page::after{content:"";position:absolute;top:-12px;width:12px;height:26px;border-radius:8px;background:var(--ink);box-shadow:0 0 0 3px var(--paper)}
+.cd-page::before{left:22%}.cd-page::after{right:22%}
+@keyframes cd-hang{from{transform:rotate(-2deg) translateY(-12px)}}
+.cd-top{width:100%;flex:none;padding:calc(18px + 1cqh) 52px calc(4px + 1.5cqh);background:var(--c);color:var(--onc);border-radius:var(--r) var(--r) 0 0}
+.cd-name{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;overflow-wrap:anywhere;font-size:clamp(20px,min(6cqw,9cqh),64px);font-weight:800;line-height:1.1}
+.cd-num{flex:1;min-height:0;width:100%;container-type:size;display:grid;place-items:center;margin:1.5cqh 0}
+.cd-num b{font-size:min(calc(140cqw/var(--n)/var(--wide,1)),118cqh);font-weight:800;line-height:.76;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.cd-num.word b{font-size:min(calc(140cqw/var(--n)/var(--wide,1)),88cqh);line-height:1}
+.cd-page.today{background:var(--c);color:var(--onc)}
+.cd-page.today .cd-num{animation:cd-pop .6s cubic-bezier(.2,1.6,.4,1)}
+@keyframes cd-pop{from{transform:scale(.5) rotate(-8deg)}}
+.cd-sub{flex:none;padding:0 12px calc(6px + 2cqh);font-size:clamp(18px,min(5cqw,8cqh),46px);font-weight:700;line-height:1.15}
+.cd-sub small{display:block;font-size:clamp(16px,min(2.6cqw,4cqh),24px);font-weight:500;opacity:.85}
+/* one paper link for each day, hung in a curve */
+.cd-chain{flex:none;width:100%;margin-top:6px;--w:min(calc(94cqw/var(--most)/.72),calc(19cqh/var(--rows)),100px);--sag:calc(var(--w)*.45)}
+.cd-chain span{display:flex;justify-content:center;padding-bottom:var(--sag)}
+.cd-chain i{flex:none;width:var(--w);height:calc(var(--w)*.66);margin:0 calc(var(--w)*-.14);border-radius:50%;border:calc(var(--w)*.18) solid var(--k);transform:translateY(calc(var(--sag)*(1 - var(--x)*var(--x)))) rotate(calc(var(--x)*-16deg));filter:drop-shadow(0 2px 0 #0003)}
+.cd-chain i:nth-child(even){border-color:color-mix(in srgb,var(--k) 90%,var(--ink))}
+.cd-chain .off{margin-right:calc(var(--w)*-.86);animation:cd-off 1.5s .9s ease-in forwards}
+@keyframes cd-off{25%{transform:rotate(30deg) translateY(-6px)}to{transform:rotate(130deg) translate(20px,140px);opacity:0;visibility:hidden}}
+.cd-main{position:relative}
+.cd-edit{position:absolute;right:6px;top:calc(18px + 1.5cqh);background:none;box-shadow:none;color:var(--onc)}
+.cd-form{height:100%;max-width:620px;margin:auto;display:flex;flex-direction:column;justify-content:safe center;gap:16px;overflow:auto;padding:3px}
+.cd-form label span{display:block;margin-bottom:6px;font-size:18px;font-weight:700}
+.cd-form .field{min-height:56px;font-size:23px;font-weight:700}
+.cd-form [data-date]{width:min(100%,260px)}
+.cd-form .row{display:flex;gap:10px}.cd-form .primary{flex:1}
+@container (max-height:250px){.cd-num{margin:0}.cd-chain{display:none}.cd-sub small{display:none}.cd-form{gap:8px;justify-content:start}.cd-form .field{min-height:44px;font-size:19px}}
