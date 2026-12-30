@@ -1,5 +1,41 @@
-.gp-names{margin-top:2px;line-height:1.7}
-.gp-names .gp-kept{color:#1f7d4f;font-weight:800;background:color-mix(in srgb,#2aa66a 14%,transparent);border-radius:6px;padding:1px 6px}
-.gp-names .gp-clash{color:#c0271e;font-weight:800;background:color-mix(in srgb,#e2362c 14%,transparent);border-radius:6px;padding:1px 6px}
-.gp-warn{padding:7px 10px;border-radius:10px;font-size:12px;font-weight:700;
-  background:color-mix(in srgb,var(--warn) 12%,var(--surface));border:1px solid color-mix(in srgb,var(--warn) 40%,var(--line));color:var(--ink)}
+/* Groups: a sheet of coloured paper for each group, dealt out like cards. .fit-probe is used by Queue and Points too. */
+/* no scroll anchoring: the list says where it is itself when names are re-measured */
+.points-list,.queue-list,.groups-list{overflow-anchor:none}
+.no-class{height:100%;container-type:size}
+@container(max-height:250px){.no-class .empty{padding:4px;gap:8px}.no-class .empty>.i{display:none}}
+@container(max-height:180px){.no-class .empty p{display:none}}
+.fit-probe{position:absolute;visibility:hidden;pointer-events:none;font-size:calc(var(--name)*var(--ns));font-weight:700;white-space:nowrap}
+.groups{position:relative;height:100%;display:flex;flex-direction:column;gap:10px;container-type:size}
+.groups [hidden]{display:none!important}
+.groups-list{--fs:calc(var(--name)*var(--ns)*var(--fit,1));flex:1 1 0;min-height:0;overflow:auto;display:grid;gap:10px;padding:0 2px 4px 0}
+.groups-list.sizing{align-content:start}
+.grp{background:color-mix(in srgb,var(--g) 30%,var(--paper));border-radius:var(--r);box-shadow:var(--lift-s);display:flex;flex-direction:column;padding-bottom:3px;min-width:0}
+.groups-list button{border:0;font-weight:700;text-align:left;color:inherit;line-height:1.05}
+.grp-h{display:block;width:100%;background:var(--g);border-radius:var(--r) var(--r) 0 0;padding:4px 11px;font-size:calc(18px*var(--fit,1))}
+.groups-list .grp-h{color:var(--onc);font-weight:800;cursor:default}
+.holding .grp-h{cursor:pointer;outline:3px dashed var(--ink);outline-offset:-3px}
+.grp-n{flex:1 0 auto;max-height:84px;display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;min-height:44px;background:none;padding:2px 11px;font-size:var(--fs);border-radius:var(--r)}
+.grp-n .nm{min-width:0;overflow-wrap:anywhere}
+.sizing .grp-n .nm{overflow-wrap:normal}
+.grp-n:hover{background:color-mix(in srgb,var(--g) 45%,transparent)}
+.groups-list .grp-n[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.grp-n em{flex:none;font-style:normal;font-size:16px;font-weight:700;border-radius:4px;padding:2px 7px;background:var(--good);color:var(--paper)}
+.grp-n.clash em{background:var(--bad)}
+.dealt .grp-n{animation:grp-deal .36s cubic-bezier(.2,.8,.3,1.1) backwards;animation-delay:calc(var(--k)*16ms)}
+@keyframes grp-deal{from{opacity:0;transform:translateY(-22px) rotate(-3deg)}}
+.groups-tip{order:9;flex:1 1 200px;font-size:18px;font-weight:600;line-height:1.2;color:var(--soft)}
+.groups-tip.warn{color:var(--ink);font-weight:700}
+.groups-foot{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding-right:32px}
+.groups-foot .primary{min-width:130px;font-size:22px}
+.groups-foot .opt-row{align-items:center;font-size:18px}
+.groups-step{display:flex;align-items:center;background:var(--tint);border-radius:var(--r)}
+.groups-step button{width:50px;height:50px;border:0;border-radius:var(--r);background:none;font-size:30px;font-weight:800;line-height:1}
+.groups-step button:hover:not(:disabled){background:color-mix(in srgb,var(--c) 45%,var(--paper))}
+.groups-step button:disabled{opacity:.35;cursor:default}
+.groups-step b{min-width:124px;text-align:center;font-size:20px;font-weight:800;white-space:nowrap}
+@container(max-width:980px){.groups-tip{order:-1;flex:1 0 100%}}
+@container(max-width:560px){.groups-foot{justify-content:center;padding-right:0;gap:8px 10px}.groups-step b{min-width:112px}}
+@container(max-width:400px){.groups-foot .seg{display:flex;flex:1 0 100%}.groups-foot .seg button{flex:1;min-width:0;padding:0 4px;white-space:normal;line-height:1.1}.groups-step button{width:44px}.groups-foot .primary{min-width:104px}}
+/* a small window: the groups, and the button that deals them */
+@container(max-height:330px){.groups-tip,.groups-foot .seg,.groups-links{display:none}}
+@container(max-width:330px) and (max-height:330px){.groups-step{display:none}.groups-foot .primary{min-height:44px;font-size:19px}}
