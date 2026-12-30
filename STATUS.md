@@ -1,10 +1,11 @@
 # Classroom OS: STATUS
 
-**Live:** 19-d3c0938 at https://classroomos.robmakes.app since 2026-12-28: the window fixes below (Cloudflare version `c0b44f95-3ecb-45ce-bf7f-d8df5aff6ef6`).
-**Way back:** `6260dabd-12b5-4b83-bce1-055244c705da` = 17-243a645, or `477f9f2f-f21b-4668-9d02-dbab4b62b960` = the set-up release 13-fff927a (the old page, no sign-in, plus the empty storage class). Saved class data stays on the server. Can't go back further than that.
+**Live:** 87-1b9bef4 at https://classroomos.robmakes.app since 2026-12-30: the new look, and Forms on our own server (Cloudflare version `f27b73e2-ccc8-4a9d-9fa3-676990662342`).
+**Way back:** `7cdafb00-a091-44e3-bf47-4f717077d93d` = 22-9bb5245, the old look. Saved forms and class data stay on the server. Never further back than the set-up release 13-fff927a (`477f9f2f-f21b-4668-9d02-dbab4b62b960`).
+**Not checked yet on the live site:** a real sign-in since the new look, and a form scanned with a real iPad camera.
 **Checked by Rob 2026-12-28:** real Google sign-in and a real iPad.
 
-## Overhaul (branch `overhaul`, NOT live: Rob plays with it first)
+## Overhaul (LIVE 2026-12-30)
 All four tool sets are merged, and Forms now runs on our own server. See the last commit message for the latest full test result.
 
 **Rob's answers for Forms (2026-12-30):** build it on our servers first, then release the new look with it. Names: the teacher picks per form. Typing and taps both, typed answers show live and are never covered first. Answers kept 30 days. The Task grid tool becomes a panel pointing to TaskGrid.
@@ -17,27 +18,25 @@ All four tool sets are merged, and Forms now runs on our own server. See the las
 - **Deploy:** adds the `FORM_LIMIT` limiter in wrangler.toml. No database migration.
 
 Left to do:
-1. **Rob plays with it.** Playable copy (all pretend, saves nothing; downloads don't work in it): artifact G4r2HqRSicuePE2NHGVcNp, rebuilt with `node scripts/playable.mjs`. Deploy only on his yes.
-2. Before going live: a real scan with an iPad camera on the deployed copy, and a real sign-in. "no classes yet" failed once when the PC was overloaded and passes otherwise (if the class list can't load, a message shows and "Manage classes" tries again).
+1. Playable copy (all pretend, saves nothing; downloads don't work in it): artifact G4r2HqRSicuePE2NHGVcNp, rebuilt with `node scripts/playable.mjs`.
+2. Rob checks a real scan with an iPad camera, and a real sign-in. "no classes yet" failed once when the PC was overloaded and passes otherwise (if the class list can't load, a message shows and "Manage classes" tries again).
 3. Small shared fixes: phone shelf labels touch in the dyslexia font; card tray "Clear" wording; Undo doesn't reach Countdown; the class list reminder covers a maximised window's bottom bar until it closes itself.
 
 Settled 2026-12-30:
 - Names never saved to the server: failed once in phase 1, never since. 12 repeats on a busy PC were clean, and every student goes through a look-up that turns a name into an id or drops it (`toIds` in class-data.js).
 - "windows as they open": the test browser scrolled the list, not the app.
-- Groups could deal a five beside threes when friends are kept together. Fixed. **This bug is in the live version too.**
+- Groups could deal a five beside threes when friends are kept together. Fixed. 
 - A student page opened on a teacher's computer that still has the older offline helper would have taken the app's place with no internet. `_headers` (`Vary: *` on /answer) stops it; `test/offline.mjs` covers it.
 - Scanning limit: 1,200 a minute from one internet address, so about 20 classes opening and sending in the same minute.
 - `REPEAT=9 ONLY="words" node test/browser.mjs` runs a story over and over.
 
-## Overhaul, phase 1 (branch `overhaul`, folder D:\classroomOS-overhaul, NOT live, NOT merged)
+## Overhaul, phase 1 (LIVE 2026-12-30)
 Cut paper look, Lorikeet colours, Settings as big cards. How to restyle a tool: `docs/design/overhaul/GUIDE.md`.
 - **Done:** the desktop, bottom bar and "All tools" tray, day list, windows, menus, dialogs, messages, Settings, Name picker, Timer. Each tool is now its own file in `tools/`, colours in `theme.css`, shared parts in `base.css`, icons in `look.js`, fonts in `fonts/`.
-- **Still to restyle:** the other 21 tools. They work and have the new colours, but not the new layouts.
 - **Saved settings:** nothing saved is rewritten. Daylight is now Lorikeet; Dusk, Meadow and Sunset are kept and redrawn. A saved accent colour colours the session that is on now and main buttons outside the tools. The dyslexia font now comes with the app (before, it only showed if the computer had it). New and optional: calm screen, size of names.
 - **Works differently:** a running timer stops when its window is closed; 1/5/10 min set the time and +1 adds a minute; tap the time to type one. Put-away tools come back from the bottom bar. On a phone one tool shows at a time and the board's layout is left alone.
-- **Next:** restyle the tools in four sets, then an independent check, then Rob plays with it. Deploy only when Rob says.
 
-## Built, not live yet (29 Dec 2026, from Rob's dev notes)
+## From Rob's dev notes, 29 Dec 2026 (LIVE 2026-12-30)
 - **Names stay readable (8g3v):** Queue, Points, Behaviour, Jobs and Reminders used to shrink the whole list to fit (28 names in Queue came out under 3 px). Names are now 22 px or more at any window size, 25 px in a big window, in columns when there's room, and the list scrolls. Task Grid still shrinks, as Rob decided.
 - **Windows when you switch class (22wq):** a tick box in the class menu, "Keep my windows open when I switch class". Ticked is how it always worked. Unticked, each class brings back the windows it last had on that computer (`@<teacher>:<class>:windows`, tool names and positions only, never sent), and a class with none starts clear. The choice is saved with the other settings. A class-code form's QR or results screen goes back to the forms list on a switch, because it names the old class.
 - Still the same for every class, as before: Reminders, Corkboard, Scoreboard, Spinner and the list of saved forms. A name typed into one of those stays there after a switch.
