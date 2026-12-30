@@ -9,7 +9,7 @@
 <link rel="icon" type="image/svg+xml" href="./icon.svg">
 <link rel="icon" href="./favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="./apple-touch-icon-180.png">
-<meta name="theme-color" content="#3a8dde">
+<meta name="theme-color" content="#1c1a3a">
 <meta name="description" content="A calm control panel for your classroom projector. No account needed.">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -18,9 +18,11 @@
 <!-- AppReporter: crash reports and the feedback form go through the relay. No data-app here on
      purpose: the main script starts it (see "DISCORD REPORTING") so that student names are
      scrubbed from the very first report. In the portfolio, Netlify stamps data-version at build. -->
+<link rel="stylesheet" href="./theme.css">
 <link rel="stylesheet" href="./my-apps.css">
 <script src="./class-data.js"></script>
 <link rel="stylesheet" href="./front.css">
+<script src="./look.js"></script>
 <script src="./my-apps.js"></script>
 <script src="app-reporter.js" id="app-reporter" data-version="0-dev"></script>
 <link rel="stylesheet" href="./base.css">
@@ -49,22 +51,13 @@
 <link rel="stylesheet" href="./tools/seating.css">
 <link rel="stylesheet" href="./tools/settings.css">
 
-<div id="desktop">
-  <div id="topbar">
-    <span class="date" id="td-date">—</span>
-    <span class="clock" id="td-clock">--:--</span>
-    <button id="wx-chip" title="Weather">⏳</button>
-  </div>
-</div>
+<div id="scene" aria-hidden="true"><svg viewBox="0 0 1600 700" preserveAspectRatio="xMidYMax slice"><circle cx="1290" cy="190" r="120" fill="var(--hill3)"/><path fill="var(--sky)" d="M0 330c180-90 330-60 520 10s340 10 560-40 380-20 520 50v350H0z"/><path fill="var(--hill1)" d="M0 480c220-110 420-60 640 0s420-90 640-70 230 60 320 40v250H0z"/><path fill="var(--hill2)" d="M0 600c300-90 480-20 760-10s560-110 840-50v160H0z"/></svg></div>
+<div id="desktop"><div id="desk-empty"></div></div>
 
-<div id="toasts"></div>
+<div id="messages"><div id="toasts" role="status"></div><div id="bars"></div></div>
 
-<button id="undo-btn" title="Undo (Ctrl+Z)" disabled>↶</button>
-<button id="redo-btn" title="Redo (Ctrl+Shift+Z)" disabled>↷</button>
-<button id="appfull-btn" title="Fullscreen — hide all browser bars">⛶</button>
-<button id="notif-btn" title="Today's notifications">🔔<span id="notif-badge" class="nhide">0</span></button>
 <div id="notif-panel" class="nhide">
-  <h4>🔔 Today's notifications <button class="btn sm ghost" data-clear-notes style="margin-left:auto">Clear</button></h4>
+  <h4>Today's notifications <button class="btn sm ghost" data-clear-notes style="margin-left:auto">Clear</button></h4>
   <div class="notif-pushrow">
     <span class="notif-pushlbl">Also show as browser pop-ups:</span>
     <div class="seg sm" data-pushmode>
@@ -80,7 +73,7 @@
 <div id="wx-panel" class="nhide">
   <div class="row" style="justify-content:space-between;align-items:center">
     <b data-wx-name>Loading…</b>
-    <button class="btn sm ghost" data-wx-refresh title="Refresh">↻</button>
+    <button class="btn sm ghost" data-wx-refresh>Refresh</button>
   </div>
   <div class="center-col" style="height:auto;gap:1px;margin:6px 0 10px">
     <div style="font-size:46px" data-wx-emoji>⏳</div>
@@ -88,21 +81,29 @@
     <div class="muted" data-wx-cond></div>
   </div>
   <div class="row" style="text-align:center">
-    <div class="wx-stat"><div style="font-size:20px">💧</div><div class="muted">Rain</div><b data-wx-rain>--</b></div>
-    <div class="wx-stat"><div style="font-size:20px">🔆</div><div class="muted">UV</div><b data-wx-uv>--</b></div>
-    <div class="wx-stat"><div style="font-size:20px">🌡️</div><div class="muted">Feels</div><b data-wx-feels>--</b></div>
+    <div class="wx-stat"><div class="muted">Rain</div><b data-wx-rain>--</b></div>
+    <div class="wx-stat"><div class="muted">UV</div><b data-wx-uv>--</b></div>
+    <div class="wx-stat"><div class="muted">Feels</div><b data-wx-feels>--</b></div>
   </div>
   <div style="border-top:1px solid var(--line);margin:11px 0 9px"></div>
   <div class="row"><input class="field" data-wx-q placeholder="Search a city…" style="flex:1"><button class="btn primary sm" data-wx-go>Go</button></div>
-  <button class="btn sm" data-wx-geo style="margin-top:6px;width:100%">📍 Use my location</button>
+  <button class="btn sm" data-wx-geo style="margin-top:6px;width:100%">Use my location</button>
   <div class="hint" data-wx-msg style="margin-top:6px"></div>
 </div>
 
-<div id="dock-zone"></div>
-<div id="dock"></div>
-<div id="dock-handle"><span class="grip"></span><small>Tools</small></div>
-<div id="dock-submenu"></div>
-<div id="min-tray"></div>
+<div id="shelf">
+  <div id="topbar"></div>
+  <div id="dock" role="toolbar" aria-label="Tools"></div>
+  <div id="shelf-end">
+    <button id="dock-layout" class="shelf-btn" title="Tidy up the open tools (L)"></button>
+    <button id="undo-btn" class="shelf-btn icon" title="Undo (Ctrl+Z)" aria-label="Undo" disabled></button>
+    <button id="redo-btn" class="shelf-btn icon" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" disabled></button>
+    <button id="appfull-btn" class="shelf-btn icon"></button>
+    <button id="wx-chip" class="shelf-btn icon" title="Weather" aria-label="Weather"></button>
+    <button id="notif-btn" class="shelf-btn icon" title="Today's notifications" aria-label="Today's notifications"><span id="notif-badge" class="nhide">0</span></button>
+    <button id="clock-btn" title="Today's sessions"><b id="td-clock">--:--</b><small id="td-date">&nbsp;</small></button>
+  </div>
+</div>
 <div id="sched-rail"></div>
 <div id="sched-flyout"></div>
 <div id="sched-cardtray"></div>
@@ -251,7 +252,7 @@ function soundPickerHTML(current, label){
     .map(([k,v])=>`<option value="${k}"${k===current?' selected':''}>${esc(v.label)}</option>`).join('');
   return `<label class="snd-pick"><span class="muted">${esc(label||'Sound')}</span>
     <select class="field sm" data-snd>${opts}</select>
-    <button class="btn sm ghost" data-snd-play title="Hear it" type="button">🔊</button></label>`;
+    <button class="btn sm ghost" data-snd-play title="Hear it" aria-label="Hear it" type="button">${I('play')}</button></label>`;
 }
 function wireSoundPicker(scope, onChange){
   const sel=scope.querySelector('[data-snd]'), play=scope.querySelector('[data-snd-play]');
@@ -464,46 +465,44 @@ function applySubjectToSession(sess, subj){
   sess.links=(subj.links||[]).map(l=>({label:l.label,url:l.url,_fromSubj:true})).concat(own);
 }
 
-const THEMES = {
-  daylight:{name:'Daylight', sw:['#bfe3f0','#ffffff','#3a8dde','#243042']},
-  dusk:{name:'Dusk', sw:['#1f2a3a','#2c3a52','#5aa2ea','#eaf1fb']},
-  meadow:{name:'Meadow', sw:['#cfe9c4','#ffffff','#5aa845','#243a26']},
-  sunset:{name:'Sunset', sw:['#f7d6b0','#fffaf5','#e8743b','#43271a']},
-};
-
-/* ---------- app registry ---------- */
+/* ---------- app registry ----------
+   A tool's icon is ICONS[id] in look.js and its colour is --id in theme.css.
+   name = window title, short = the word under its picture, w/h = how big it opens.
+   nofit = the tool fills its window itself (every restyled tool does); without it the page shrinks the content to fit. */
 const APPS = {
-  timer:    {emoji:'⏱️', name:'Timer',      build:(b,w)=>buildTimer(b,w)},
-  noise:    {emoji:'🔊', name:'Noise',      build:(b,w)=>buildNoise(b,w)},
-  task:     {emoji:'📋', name:'Task',       build:(b,w)=>buildTask(b,w)},
-  grid:     {emoji:'🗂️', name:'Task Grid',  build:(b,w)=>buildTaskGrid(b,w)},
-  spinner:  {emoji:'🎡', name:'Spinner',    build:(b,w)=>buildSpinner(b,w)},
-  dice:     {emoji:'🎲', name:'Dice',       build:(b,w)=>buildDice(b,w)},
-  scoreboard:{emoji:'🏆', name:'Scoreboard', build:(b,w)=>buildScoreboard(b,w)},
-  names:    {emoji:'🎲', name:'Name Picker',build:(b,w)=>buildNames(b,w)},
-  groups:   {emoji:'👥', name:'Groups',     build:(b,w)=>buildGroups(b,w), nofit:true},
-  queue:    {emoji:'✋', name:'Queue',       build:(b,w)=>buildQueue(b,w), nofit:true},
-  jobs:     {emoji:'🧹', name:'Job Wheel',  build:(b,w)=>buildJobs(b,w), nofit:true},
-  points:   {emoji:'⭐', name:'Points',      build:(b,w)=>buildPoints(b,w), nofit:true},
-  behavior: {emoji:'📝', name:'Behaviour',  build:(b,w)=>buildBehavior(b,w), nofit:true},
-  pomodoro: {emoji:'🍅', name:'Focus',      build:(b,w)=>buildPomodoro(b,w)},
-  countdown:{emoji:'🎉', name:'Countdown',  build:(b,w)=>buildCountdown(b,w)},
-  settle:   {emoji:'🧘', name:'Settle',      build:(b,w)=>buildSettle(b,w), w:420, h:450},
-  activity: {emoji:'🧩', name:'Morning',    build:(b,w)=>buildActivity(b,w)},
-  reminders:{emoji:'🔔', name:'Reminders',  build:(b,w)=>buildReminders(b,w), nofit:true},
-  forms:    {emoji:'📨', name:'Forms & QR', build:(b,w)=>buildForms(b,w)},
-  slides:   {emoji:'📽️', name:'Slides',     build:(b,w)=>buildSlides(b,w)},
-  cork:     {emoji:'📌', name:'Corkboard',  build:(b,w)=>buildCork(b,w), w:580, h:480, nofit:true},
-  seating:  {emoji:'🪑', name:'Seating',    build:(b,w)=>buildSeating(b,w), w:640, h:520, nofit:true},
-  schedule: {emoji:'🗓️', name:'Schedule',   toggle:true},
-  settings: {emoji:'⚙️', name:'Settings',   build:(b,w)=>buildSettings(b,w), nofit:true},
+  timer:    {name:'Timer',       build:(b,w)=>buildTimer(b,w), w:660, h:350, nofit:true},
+  names:    {name:'Name picker', short:'Picker', build:(b,w)=>buildNames(b,w), w:680, h:400, nofit:true},
+  groups:   {name:'Groups',      build:(b,w)=>buildGroups(b,w), w:760, h:480, nofit:true},
+  queue:    {name:'Queue',       build:(b,w)=>buildQueue(b,w), w:520, h:480, nofit:true},
+  points:   {name:'Points',      build:(b,w)=>buildPoints(b,w), w:760, h:500, nofit:true},
+  noise:    {name:'Noise meter', short:'Noise', build:(b,w)=>buildNoise(b,w), w:520, h:430},
+  grid:     {name:'Task grid',   build:(b,w)=>buildTaskGrid(b,w), w:820, h:520},
+  task:     {name:'Task',        build:(b,w)=>buildTask(b,w), w:600, h:420},
+  slides:   {name:'Slides',      build:(b,w)=>buildSlides(b,w), w:560, h:440},
+  cork:     {name:'Corkboard',   build:(b,w)=>buildCork(b,w), w:700, h:500, nofit:true},
+  seating:  {name:'Seating',     build:(b,w)=>buildSeating(b,w), w:800, h:560, nofit:true},
+  schedule: {name:'Day list',    toggle:true},
+  spinner:  {name:'Spinner',     build:(b,w)=>buildSpinner(b,w), w:520, h:480},
+  dice:     {name:'Dice',        build:(b,w)=>buildDice(b,w), w:520, h:380},
+  jobs:     {name:'Job wheel',   short:'Jobs', build:(b,w)=>buildJobs(b,w), w:620, h:500, nofit:true},
+  scoreboard:{name:'Scoreboard', short:'Scores', build:(b,w)=>buildScoreboard(b,w), w:620, h:420},
+  behavior: {name:'Behaviour',   build:(b,w)=>buildBehavior(b,w), w:620, h:500, nofit:true},
+  pomodoro: {name:'Focus',       build:(b,w)=>buildPomodoro(b,w), w:520, h:400},
+  countdown:{name:'Countdown',   build:(b,w)=>buildCountdown(b,w), w:520, h:380},
+  settle:   {name:'Settle',      build:(b,w)=>buildSettle(b,w), w:460, h:480},
+  activity: {name:'Morning',     build:(b,w)=>buildActivity(b,w), w:600, h:400},
+  reminders:{name:'Reminders',   build:(b,w)=>buildReminders(b,w), w:600, h:480, nofit:true},
+  forms:    {name:'Forms & QR',  short:'Forms', build:(b,w)=>buildForms(b,w), w:640, h:480},
+  settings: {name:'Settings',    build:(b,w)=>buildSettings(b,w), w:900, h:640, nofit:true},
 };
-const DEFAULT_ORDER = ['timer','noise','task','grid','slides','cork','seating','schedule','spinner','dice','names','groups','queue','jobs','points','scoreboard','behavior','pomodoro','countdown','settle','activity','reminders','forms'];
-const DOCK_GROUPS = {
-  tools: {emoji:'🧰', name:'Tools', members:['timer','noise','spinner','dice','pomodoro','countdown','settle','scoreboard','points','activity','cork','forms']},
-  class: {emoji:'👥', name:'Class', members:['names','groups','seating','queue','jobs','behavior']},
-};
-const GROUPED_IDS = new Set([...DOCK_GROUPS.tools.members, ...DOCK_GROUPS.class.members]);
+const shortName=id=>APPS[id].short||APPS[id].name;
+/* the order in the dock until a teacher drags one somewhere else (their own order is SETTINGS.order) */
+const DEFAULT_ORDER = ['timer','names','groups','queue','points','noise','grid','seating','slides','task','jobs','spinner','cork','schedule','scoreboard','dice','behavior','pomodoro','countdown','settle','activity','reminders','forms'];
+const TRAY = [   // how "All tools" is sorted
+  ['On the board', ['timer','noise','task','slides','cork','countdown','pomodoro','settle','activity','spinner','dice','scoreboard']],
+  ['Your class',   ['names','groups','queue','points','seating','jobs','grid','behavior']],
+  ['Your day',     ['schedule','reminders','forms']],
+];
 
 /* ~50 starter morning activities (used until the teacher saves their own).
    Add an answer after "::" and a Reveal button appears. */
@@ -571,8 +570,10 @@ const Z_WIN_MAX = 899;
    would exceed the band, renumber the open windows compactly and keep going, so a
    long session can't push a window over the rail/dock/topbar. */
 function focusWin(el){
+  if(el.classList.contains('front') && el.style.display!=='none') return;
   if(zTop>=Z_WIN_MAX) restackWindows();
   el.style.zIndex = ++zTop;
+  syncFront();
 }
 function restackWindows(){
   const wins=Object.values(openWindows||{})
@@ -581,8 +582,27 @@ function restackWindows(){
   let z=100; wins.forEach(w=>{ w.style.zIndex = z++; });
   zTop = z;
 }
+/* the window on top of the others: full colour, and the only one a phone shows */
+function frontWin(){ return visibleWins().at(-1)||null; }
+function syncFront(){
+  const f=frontWin();
+  Object.values(openWindows).forEach(w=>w.classList.toggle('front', w===f));
+  document.body.classList.toggle('has-win', !!f);
+  if(!f) deskGreeting();
+  renderDock();
+}
+/* bring a minimised or covered window back */
+function showWin(w){ w.style.display='flex'; w.classList.remove('front'); focusWin(w); saveSession(); requestAnimationFrame(()=>{ fitWindowContent(w); growLists(w); }); }
+function hideWin(w){ w.style.display='none'; syncFront(); saveSession(); }
+/* the words on an empty desktop */
+function deskGreeting(){
+  const el=document.getElementById('desk-empty'); if(!el) return;
+  const h=new Date().getHours(), cls=!demoMode && MyApps.className();
+  el.innerHTML=`<b>${esc(cls||(demoMode?'Sample class':h<12?'Good morning':h<17?'Good afternoon':'Good evening'))}</b><small>Pick a tool to get started</small>`;
+}
+/* A phone shows one tool at a time, filling the screen, so nothing done there may touch where windows sit on the board. */
+const isPhone=()=>innerWidth<700;
 let winSeq = 0;
-let minTrayCollapsed = false;
 const openWindows = {}; // instanceKey -> element (element carries dataset.app and dataset.key)
 
 /* ---------- remember open tools across a refresh ----------
@@ -592,7 +612,7 @@ const openWindows = {}; // instanceKey -> element (element carries dataset.app a
    Deliberately NOT part of undo/backup — it's session furniture, not data. */
 let _sessSaveT=null;
 function captureSession(){
-  const px=(w,side,seen)=>w.style.display==='none'?parseFloat(w.style[side])||0:seen;   // a minimised window measures 0
+  const px=(w,side,seen)=>parseFloat(w.style[side])||seen||0;   // what was set, not what is showing: a phone or full screen stretches a window
   return Object.values(openWindows).map(w=>({
     app:w.dataset.app, x:px(w,'left',w.offsetLeft), y:px(w,'top',w.offsetTop), w:px(w,'width',w.offsetWidth), h:px(w,'height',w.offsetHeight),
     z:+w.style.zIndex||0, min:w.style.display==='none'
@@ -620,48 +640,20 @@ function showWindows(wins){
     .sort((a,b)=>(a.z||0)-(b.z||0)).map(s=>{ const at=spare.findIndex(w=>w.dataset.app===s.app); return [s, at<0?null:spare.splice(at,1)[0]]; });
   spare.forEach(w=>w.querySelector('.win-btn.close').click());
   plan.forEach(([s,w])=>{
-    let win=w; if(win){ win.dataset.max=''; win.classList.remove('maxed'); focusWin(win); }
+    let win=w; if(win){ unMax(win); win.classList.remove('front'); win.style.zIndex=++zTop; }
     else{ openApp(s.app, true); win=Object.values(openWindows).at(-1); }
     if(Number.isFinite(s.x) && Number.isFinite(s.y)){
-      // clamp back inside the viewport in case the screen got smaller
-      win.style.left=Math.max(0,Math.min(s.x, Math.max(0,window.innerWidth-120)))+'px';
-      win.style.top =Math.max(0,Math.min(s.y, Math.max(0,window.innerHeight-80)))+'px';
+      // keep its title bar where it can be reached, in case this screen is smaller or the day list is in the way
+      const a=workArea();
+      win.style.left=(isPhone()?s.x:Math.max(a.x,Math.min(s.x, a.x+a.w-160)))+'px';
+      win.style.top =(isPhone()?s.y:Math.max(a.y,Math.min(s.y, a.y+a.h-120)))+'px';
     }
     if(Number.isFinite(s.w) && s.w>0) win.style.width=s.w+'px';
     if(Number.isFinite(s.h) && s.h>0) win.style.height=s.h+'px';
     win.style.display=s.min?'none':'flex';
   });
-  renderDock(); renderMinTray(); saveSession();
+  syncFront(); saveSession();
   requestAnimationFrame(fitAllWindows);
-}
-
-/* tray of minimised windows — visible even when the dock is hidden */
-function renderMinTray(){
-  const tray=document.getElementById('min-tray');
-  tray.innerHTML='';
-  const mins=Object.entries(openWindows).filter(([k,w])=>w.style.display==='none');
-  if(!mins.length){ tray.style.display='none'; minTrayCollapsed=false; return; }
-  tray.style.display='flex';
-  if(minTrayCollapsed){
-    const launch=document.createElement('button'); launch.className='min-launch';
-    launch.title='Show minimised windows';
-    launch.innerHTML=`🗂 Minimised <span class="ml-count">${mins.length}</span>`;
-    launch.onclick=()=>{ minTrayCollapsed=false; renderMinTray(); };
-    tray.appendChild(launch);
-    return;
-  }
-  const collapse=document.createElement('button'); collapse.className='min-collapse';
-  collapse.title='Collapse minimised windows'; collapse.textContent='⌄';
-  collapse.onclick=()=>{ minTrayCollapsed=true; renderMinTray(); };
-  tray.appendChild(collapse);
-  mins.forEach(([key,w])=>{
-    const a=APPS[w.dataset.app];
-    const c=document.createElement('button'); c.className='min-chip';
-    c.title='Reopen '+a.name;
-    c.innerHTML=`<span class="mc-dot"></span><span class="mc-emoji">${a.emoji}</span>${a.name}<span class="mc-restore">⤢</span>`;
-    c.onclick=()=>{ w.style.display='flex'; focusWin(w); renderMinTray(); renderDock(); saveSession(); };
-    tray.appendChild(c);
-  });
 }
 
 /* A different class is on now. Windows that show a class are rebuilt by refreshOpen; this is for a tool that has more to
@@ -672,54 +664,74 @@ function classChanged(){
 /* rebuild the body of any open windows whose data changed (all instances of those apps) */
 function refreshOpen(ids){
   Object.values(openWindows).forEach(w=>{
-    if(ids.includes(w.dataset.app)){ const b=w.querySelector('.win-body'); b.innerHTML=''; APPS[w.dataset.app].build(b, w);
-      if(b.dataset.nofit!=='1'){ wrapForFit(b); requestAnimationFrame(()=>fitWindowContent(w)); } }
+    if(ids.includes(w.dataset.app)){ const b=w.querySelector('.win-body'); b.innerHTML=''; APPS[w.dataset.app].build(b, w); fitBuilt(w); }
   });
 }
+/* after a tool has drawn itself: shrink it to fit, unless it fills its window by itself */
+function fitBuilt(win){
+  const b=win.querySelector('.win-body');
+  if(b.dataset.nofit!=='1') wrapForFit(b);
+  requestAnimationFrame(()=>{ fitWindowContent(win); growLists(win); });
+}
+/* Where a new window goes: the spot that covers the least of what's already open. */
+function freeSpot(w,h){
+  const a=workArea(), on=visibleWins().map(x=>['left','top','width','height'].map(k=>parseFloat(x.style[k])||0));
+  w=Math.min(w,a.w); h=Math.min(h,a.h);
+  const lap=(x,y,[l,t,W,H])=>Math.max(0,Math.min(x+w,l+W)-Math.max(x,l))*Math.max(0,Math.min(y+h,t+H)-Math.max(y,t));
+  let best=null;
+  for(let i=0;i<=8;i++) for(let j=0;j<=6;j++){
+    const x=a.x+(a.w-w)*i/8, y=a.y+(a.h-h)*j/6;
+    const cost=on.reduce((n,r)=>n+lap(x,y,r)+4*lap(x,y,[r[0],r[1],r[2],50]),0)+Math.hypot(x+w/2-a.x-a.w/2,y+h/2-a.y-a.h*.45);   // its middle, unless something is there
+    if(!best||cost<best.cost) best={cost,x,y};
+  }
+  return {x:best.x,y:best.y,w,h};
+}
 
+/* How a tool works, for the ones that need it: { what, how:[…], tip, coach }. Each tool adds its own, at the end of
+   tools/<id>.js. It fills "How this tool works" in the window's menu and the note shown the first time the tool opens. */
+const GUIDES = {};
 function openApp(id, forceNew){
   const app = APPS[id]; if(!app) return;
   if(app.toggle){ if(id==='schedule') toggleSchedule(); return; }
   // focus an existing instance unless we're explicitly opening another
   if(!forceNew){
     const existing = Object.values(openWindows).find(w=>w.dataset.app===id);
-    if(existing){ existing.style.display='flex'; focusWin(existing); renderMinTray(); flashDock(); return; }
+    if(existing){ showWin(existing); return; }
   }
   const key = (!forceNew && !openWindows[id]) ? id : id+'#'+(++winSeq);
 
-  const desktop = document.getElementById('desktop');
   const win = document.createElement('div');
   win.className='win'+(id==='settings'?' win-settings':'');
   win.dataset.app=id; win.dataset.key=key;
-  const n = Object.keys(openWindows).length;
-  win.style.left = (90 + (n*28) % 300) + 'px';
-  win.style.top  = (90 + (n*24) % 200) + 'px';
-  win.style.width=(app.w||480)+'px'; win.style.height=(app.h||360)+'px';
-  win.style.zIndex = ++zTop;
+  win.style.setProperty('--c',`var(--${id})`);
+  placeWin(win, freeSpot(app.w||560, app.h||420));
+  if(zTop>=Z_WIN_MAX) restackWindows();
+  win.style.zIndex = ++zTop; win.style.display='flex';
+  win.setAttribute('role','dialog'); win.setAttribute('aria-label',app.name);
 
   win.innerHTML = `
     <div class="win-head">
-      <button class="win-btn dup" title="Open another ${app.name}">⧉</button>
-      <span class="win-emoji">${app.emoji}</span>
-      <span class="win-title">${app.name}</span>
-      ${GUIDES[id]?`<button class="win-btn help" title="What is this? How does it work?">?</button>`:''}
-      <button class="win-btn full" title="Fullscreen (projector mode)">⛶</button>
-      <button class="win-btn min" title="Minimise">—</button>
-      <button class="win-btn close" title="Close">✕</button>
+      <div class="win-tab"><span class="win-emoji">${I(id)}</span><h2 class="win-title">${app.name}</h2></div>
+      <div class="win-ctl">
+        <button class="win-btn more" title="More" aria-label="More" aria-haspopup="true">${I('dots')}</button>
+        <button class="win-btn min" title="Put away (it stays open in the dock)" aria-label="Put away">${I('min')}</button>
+        <button class="win-btn max" title="Fill the screen" aria-label="Fill the screen">${I('max')}</button>
+        <button class="win-btn full" title="Leave full screen (Esc)" aria-label="Leave full screen">${I('unfull')}</button>
+        <button class="win-btn close" title="Close" aria-label="Close">${I('x')}</button>
+      </div>
     </div>
     <div class="win-body"></div>
-    <div class="win-resize"></div>`;
-  desktop.appendChild(win);
+    <div class="win-resize" title="Drag to resize"></div>`;
+  document.getElementById('desktop').appendChild(win);
   openWindows[key]=win;
   saveSession();
 
-  win.addEventListener('mousedown',()=>focusWin(win));
-  const hb=win.querySelector('.help');
-  if(hb) hb.onclick=(e)=>{ e.stopPropagation(); openGuide(id); };
-  win.querySelector('.dup').onclick=(e)=>{ e.stopPropagation(); openApp(id, true); };
-  win.querySelector('.close').onclick=()=>{ if(win===fullWin) exitWinFull(); win.remove(); delete openWindows[key]; renderDock(); renderMinTray(); saveSession(); };
-  win.querySelector('.min').onclick=()=>{ win.style.display='none'; renderDock(); renderMinTray(); saveSession(); };
-  win.querySelector('.full').onclick=(e)=>{ e.stopPropagation(); toggleWinFull(win); };
+  win.addEventListener('pointerdown',()=>focusWin(win),true);
+  win.querySelector('.more').onclick=e=>winMenu(win,e.currentTarget);
+  win.querySelector('.close').onclick=()=>{ if(win===fullWin) exitWinFull(); win.remove(); delete openWindows[key]; syncFront(); saveSession(); };
+  win.querySelector('.min').onclick=()=>hideWin(win);
+  win.querySelector('.max').onclick=()=>toggleWinMax(win);
+  win.querySelector('.full').onclick=()=>toggleWinFull(win);
   makeDraggable(win, win.querySelector('.win-head'));
   // double-click the header to fill the screen (and again to restore)
   win.querySelector('.win-head').addEventListener('dblclick',e=>{
@@ -727,156 +739,76 @@ function openApp(id, forceNew){
     toggleWinMax(win);
   });
   makeResizable(win, win.querySelector('.win-resize'));
+  if(typeof ResizeObserver!=='undefined') new ResizeObserver(()=>growLists(win)).observe(win.querySelector('.win-body'));
 
   // A tool that throws must not leave a blank window in front of the class.
   if(app.nofit) win.querySelector('.win-body').dataset.nofit='1';   // fills the window and scrolls instead of shrinking
   try{
     app.build(win.querySelector('.win-body'), win);
-    // wrap the tool's content and scale it to fit the window (unless it opts out)
-    const _b=win.querySelector('.win-body');
-    if(_b && _b.dataset.nofit!=='1'){ wrapForFit(_b); requestAnimationFrame(()=>fitWindowContent(win)); }
+    fitBuilt(win);
   }catch(e){
     logError('tool', e, app.name);
     const b=win.querySelector('.win-body');
-    b.innerHTML=`<div class="tool-crash">
-      <div class="tc-emoji">😵</div>
-      <div class="tc-title">${esc(app.name)} couldn't open</div>
-      <div class="tc-msg">Something in this tool hit a problem. Everything else still works, and none of your data is lost.</div>
-      <div class="row" style="justify-content:center;margin-top:10px">
-        <button class="btn sm primary" data-retry>↻ Try again</button>
-        <button class="btn sm" data-bug>🐞 Report it</button>
-      </div></div>`;
-    const rt=b.querySelector('[data-retry]');
-    if(rt) rt.onclick=()=>{ b.innerHTML=''; try{ app.build(b,win); }catch(e2){ logError('tool', e2, app.name); } };
-    const bg=b.querySelector('[data-bug]');
-    if(bg) bg.onclick=()=>reportBug();
+    b.innerHTML=`<div class="empty tool-crash">${I('help')}
+      <b>${esc(app.name)} couldn't open</b>
+      <p>Something in this tool hit a problem. Everything else still works, and none of your data is lost.</p>
+      <div class="row"><button class="btn primary" data-retry>Try again</button><button class="btn" data-bug>Report it</button></div></div>`;
+    b.querySelector('[data-retry]').onclick=()=>{ b.innerHTML=''; try{ app.build(b,win); }catch(e2){ logError('tool', e2, app.name); } };
+    b.querySelector('[data-bug]').onclick=()=>reportBug();
   }
-  renderDock();
-  flashDock();
+  syncFront();
   if(GUIDES[id]) setTimeout(()=>maybeCoach(id), 350);   // first-open coach mark
 }
+/* the three dots on a window */
+function winMenu(win, btn){
+  const id=win.dataset.app, el=document.createElement('div'); el.className='menu'; el.style.setProperty('--c',`var(--${id})`);
+  const row=(cls,icon,label,note='')=>`<button class="menu-row win-btn-${cls}">${I(icon)}<span>${label}${note?`<small>${note}</small>`:''}</span></button>`;
+  el.innerHTML=(GUIDES[id]?row('help','help','How this tool works'):'')
+    +row('full','full','Full screen','Hides the browser, for the projector')
+    +(id==='settings'?'':row('dup','copy',`Open another ${esc(app_lower(id))}`))
+    +row('left','halves','Left half')+row('right','halves','Right half');
+  const on=(c,f)=>{ const b=el.querySelector('.win-btn-'+c); if(b) b.onclick=()=>{ closePop(); f(); }; };
+  on('help',()=>openGuide(id)); on('full',()=>toggleWinFull(win)); on('dup',()=>openApp(id,true));
+  on('left',()=>snapHalf(win,'left')); on('right',()=>snapHalf(win,'right'));
+  if(win.moreMenu){ const x=document.createElement('div'); x.className='menu-extra'; x.append(win.moreMenu()); el.append(x); }   // a tool's own seldom-used options
+  openPop(btn, el);
+}
+const app_lower=id=>APPS[id].name.toLowerCase().replace(' qr',' QR');
 
-/* ============================================================
-   TOOL GUIDES — only for the tools that aren't self-explanatory.
-   Each entry powers: the ? panel, the first-open coach mark, and a
-   "Try it" sandbox (which just flips on demo mode, per design).
-   Tools not listed here (timer, dice, spinner…) need no explanation.
-   ============================================================ */
-const GUIDES = {
-  schedule: {
-    what:'Your day on screen — and the fixed frame everything else hangs off.',
-    how:[
-      '<b>Bell times</b> are the shape of your day (S1, Recess, S2…). Set once, rarely change.',
-      '<b>Subject cards</b> (🎴) are what goes <i>in</i> those slots — drag Reading, Maths, Art onto a session like a velcro board.',
-      '<b>Templates</b> save which subject sits in which slot, so you can reuse a standard week. Times are never overwritten.',
-      '<b>Terms & weeks</b> — add your term dates once, then click any Term/Week to plan ahead. Every week starts from your usual timetable; change a day and it changes <i>that week only</i>. The board picks the right week up automatically on the day.',
-      'The <b>rail</b> on the left shows today. Hover it to expand; the 📌, 🎴 and ⚙️ buttons live at the top. Hit 📌 to <b>pin it open</b> so it stays expanded all day.'
-    ],
-    tip:'Editing the week? Switch the editor to <b>▤ Rows</b> — busy days scroll sideways instead of making the grid huge.',
-    coach:'Two things live here: <b>bell times</b> (the slots) and <b>subject cards</b> (what fills them). Hit 🎴 to grab a card and drag it onto a session.'
-  },
-  grid: {
-    what:'Track who has finished what, live on the board.',
-    how:[
-      'Make a <b>board</b> for a task ("Fractions worksheet").',
-      'Give it <b>stages</b> — e.g. Not started → Working → Finished → Checked.',
-      'Drag students through the stages as they go. The whole class can see where everyone is at.',
-      'Add a quick <b>note</b> to a student with ✎ ("fix punctuation"). Click the note to tick it off when they\'ve done it.'
-    ],
-    tip:'Duplicate the window (⧉) to run two boards side by side, then press <b>L</b> to snap them.',
-    coach:'Start by making a <b>board</b>, then give it stages. You drag students across the stages as they finish.'
-  },
-  cork: {
-    what:'A sticky-note board for reminders, brainstorms and messages to the class.',
-    how:[
-      'Add a note, then <b>type straight onto it</b>.',
-      '<b>Drag the pin strip</b> at the top of a note to move it around.',
-      '<b>Tap the pin itself</b> to cycle its colour.'
-    ],
-    tip:'Poll results can be pinned straight to the board from Forms → Quick poll → 📌 Pin to board.',
-    coach:'Drag notes by the <b>pin strip</b> at the top. <b>Tap the pin</b> to change colour, and type anywhere on the note.'
-  },
-  seating: {
-    what:'Arrange your room, then seat the class — safely.',
-    how:[
-      'Drag <b>desks</b> (by the ⠿ grip) to match your actual room layout. <b>Lasso</b> a group of desks by dragging on empty floor, then drag any selected desk to move them all together.',
-      'Drag <b>names</b> from the list onto desks. Drag a seated name onto another desk to <b>swap</b>, or off the floor to unseat.',
-      'Flag students who <b>shouldn\'t sit together</b> with 🚩 — click 🚩 on one name, then click the student they must stay apart from (just like linking, but the opposite). Each keep-apart pair is independent: flagging A-with-B and C-with-D won\'t stop A sitting next to D.',
-      'Two ways to seat people <i>together</i>: <b>🔗 Links</b> mode (pick two who should pair up) or <b>⭐ Preferences</b> mode (each child ranks up to three classmates; 1st choice pulls hardest). Switch with the toggle. 🚩 keep-apart always wins over either.',
-      '<b>🎲 Auto-seat</b> reseats the class for the current mode, keeping flagged students apart. Only students sitting <b>side by side</b> count as together — sitting behind someone doesn\'t.'
-    ],
-    tip:'Projecting the chart? Turn on <b>🙈 Kid-friendly</b> — the flags vanish from the screen but still drive auto-seat and the warnings.',
-    coach:'Drag the <b>⠿ grip</b> to move a desk. Drag a <b>name</b> to move the student. 🚩 flags who shouldn\'t sit together; 🔗 Links or ⭐ Preferences seat friends together.'
-  },
-  groups: {
-    what:'Split the class into teams, fairly and instantly.',
-    how:[
-      'Choose how many groups (or how many per group).',
-      'Hit shuffle — everyone is dealt out at random.',
-      'Reshuffle until you\'re happy, then leave it on the board.',
-      'If you\'ve linked (🔗) or flagged (🚩) students in the <b>Seating</b> chart, groups will keep linked kids together and flagged kids apart — toggle it off for a fully random shuffle.'
-    ],
-    tip:'Great for rotations: make the groups, then press <b>L</b> to snap a timer beside them.',
-    coach:'Pick the number of groups, then shuffle. Reshuffle as many times as you like.'
-  },
-  forms: {
-    what:'Ask the class something — on their devices, or with no devices at all.',
-    how:[
-      '<b>⚡ Quick poll</b> needs no internet and no devices: type a question, then tap the bars to count hands.',
-      '<b>Forms</b> build a proper questionnaire students open via a QR code (needs the Supabase setup in Settings).',
-      'Results come back live, and can be exported to CSV or pinned to the corkboard.'
-    ],
-    tip:'For a show of hands, Quick poll is almost always the right tool — it works offline and takes 10 seconds.',
-    coach:'For a fast show of hands, use <b>⚡ Quick poll</b> — no devices, no internet. Full forms need the QR setup.'
-  },
-  activity: {
-    what:'50 ready-to-go morning prompts, riddles and quick challenges.',
-    how:[
-      'Hit next for a fresh activity — they\'re already loaded, nothing to write.',
-      'Add your own to the list, or remove any you don\'t like.',
-      'Put it on the board as students walk in.'
-    ],
-    tip:'Pair it with a timer for a settled, self-running start to the day.',
-    coach:'50 activities are already loaded — just hit next. You can add your own too.'
-  },
-  reminders: {
-    what:'Nudges that fire on the days you choose.',
-    how:[
-      'Write the reminder and pick a time.',
-      'Choose <b>which weekdays</b> it should fire on — library day, assembly, sport.',
-      'It pops up as a notification when the time comes.'
-    ],
-    tip:'Perfect for the recurring things you always forget: "send the sports notes home", "swap the readers".',
-    coach:'Set a time, then pick <b>which weekdays</b> it repeats on — not just a one-off alarm.'
-  },
-  names: {
-    what:'Your class list — the thing almost every other tool depends on.',
-    how:[
-      'Add names one per line (or paste them in comma-separated).',
-      'This same list feeds groups, seating, points, jobs, the queue and the name picker.',
-      'Edit it any time; every tool updates instantly.',
-      'Pick a student in <b>🎲 Classic</b> (a quick shuffle) or <b>🎡 Wheel</b> (a spin-the-wheel) — both can avoid repeats until everyone\'s had a turn.'
-    ],
-    tip:'Just testing? Two or three names is plenty to see how everything works.',
-    coach:'This list powers <b>groups, seating, points, jobs and the picker</b> — worth getting in first.'
-  },
-};
-/* ---- the ? panel ---- */
+/* ---------- small pop-ups (menus, All tools). One at a time; a tap anywhere else or Esc puts it away.
+   They hang off <body>, not the window, so a window can't cut them off. ---------- */
+let popNow=null;
+function closePop(){
+  if(!popNow) return; const {el,anchor}=popNow; popNow=null; el.remove(); anchor.setAttribute('aria-expanded','false');
+  document.removeEventListener('pointerdown',popAway,true); document.removeEventListener('keydown',popEsc,true);
+}
+const popAway=e=>{ if(popNow && !popNow.el.contains(e.target) && !popNow.anchor.contains(e.target)) closePop(); };
+const popEsc=e=>{ if(e.key==='Escape'&&popNow){ e.stopPropagation(); e.preventDefault(); const a=popNow.anchor; closePop(); a.focus(); } };
+function openPop(anchor, el){
+  const same=popNow&&popNow.anchor===anchor; closePop(); if(same) return;
+  el.classList.add('pop'); document.body.appendChild(el);
+  const r=anchor.getBoundingClientRect(), w=el.offsetWidth, h=el.offsetHeight, up=r.top>innerHeight/2;
+  el.style.left=Math.max(8,Math.min(innerWidth-w-8, r.left+r.width/2-w/2))+'px';
+  if(up){ el.style.bottom=innerHeight-r.top+12+'px'; el.style.maxHeight=r.top-24+'px'; }
+  else{ el.style.top=r.bottom+6+'px'; el.style.maxHeight=innerHeight-r.bottom-18+'px'; }
+  popNow={el,anchor}; anchor.setAttribute('aria-expanded','true');
+  document.addEventListener('pointerdown',popAway,true); document.addEventListener('keydown',popEsc,true);
+}
 function openGuide(id){
   const g=GUIDES[id], a=APPS[id]; if(!g||!a) return;
   const ov=document.createElement('div'); ov.className='modal-overlay';
-  ov.innerHTML=`<div class="modal" style="width:min(560px,94vw);min-height:0">
-    <div class="modal-head">${a.emoji} ${esc(a.name)}<button class="x" data-close style="margin-left:auto">✕</button></div>
+  ov.innerHTML=`<div class="modal" data-c style="--c:var(--${id});width:min(680px,94vw)">
+    <div class="modal-head">${tile(id)} ${esc(a.name)}<button class="x" data-close style="margin-left:auto">✕</button></div>
     <div class="modal-body">
       <div class="gd-what">${g.what}</div>
       <div class="gd-h">How it works</div>
       <ol class="gd-list">${g.how.map(h=>`<li>${h}</li>`).join('')}</ol>
-      <div class="gd-tip">💡 ${g.tip}</div>
+      <div class="gd-tip"><b>Good to know</b> ${g.tip}</div>
     </div>
     <div class="modal-foot">
-      <button class="btn sm ghost" data-coach>↻ Show the tips again</button>
+      <button class="btn sm ghost" data-coach>Show the tips again</button>
       <span style="flex:1"></span>
-      ${demoMode?'':'<button class="btn sm" data-try>🎓 Try it with a sample class</button>'}
+      ${demoMode?'':'<button class="btn sm" data-try>Try it with a sample class</button>'}
       <button class="btn primary" data-close>Got it</button>
     </div>
   </div>`;
@@ -893,7 +825,7 @@ function openGuide(id){
 }
 /* ---- first-open coach mark ---- */
 async function maybeCoach(id){
-  const g=GUIDES[id]; if(!g||!g.coach) return;
+  const g=GUIDES[id]; if(!g||!g.coach||(id==='names'&&STUDENTS.length)) return;   // the picker's note is about typing a list in
   const seen=await Store.get('coach_seen',{});
   if(seen[id]) return;
   const win=Object.values(openWindows).find(w=>w.dataset.app===id && w.style.display!=='none');
@@ -975,7 +907,7 @@ function reportBug(){
   let kind='bug';
   const ov=document.createElement('div'); ov.className='modal-overlay';
   ov.innerHTML=`<div class="modal" style="width:min(560px,95vw);min-height:0">
-    <div class="modal-head">💬 Tell us something<button class="x" data-close style="margin-left:auto">✕</button></div>
+    <div class="modal-head">Tell us something<button class="x" data-close style="margin-left:auto">✕</button></div>
     <div class="modal-body">
       <div class="hint" style="margin-bottom:10px">Bugs, ideas, gripes — all welcome.</div>
       <div class="fb-kinds" data-kinds></div>
@@ -1041,7 +973,7 @@ ${recent||'_None recorded._'}
   // not published yet — give them something copyable
   const ov=document.createElement('div'); ov.className='modal-overlay';
   ov.innerHTML=`<div class="modal" style="width:min(620px,95vw);min-height:0">
-    <div class="modal-head">${k.emoji} ${k.tag}<button class="x" data-close style="margin-left:auto">✕</button></div>
+    <div class="modal-head">${k.tag}<button class="x" data-close style="margin-left:auto">✕</button></div>
     <div class="modal-body">
       <div class="hint" style="margin-bottom:8px">Couldn't send automatically. Copy this and pass it on.</div>
       <textarea class="field" readonly rows="14" style="width:100%;box-sizing:border-box;font-size:11px;font-family:monospace">${esc(body)}</textarea>
@@ -1144,10 +1076,9 @@ async function sendFeedback(kind, text){
    Zones are computed from the free area of the screen (below the dock/topbar),
    so snapped windows never hide under the chrome. */
 function workArea(){
-  const pad=10;
-  const top = (document.body.classList.contains('has-demo-bar')?38:0) + 62;   // demo bar + topbar
-  const bottom = 96;                                                          // dock
-  return { x:pad, y:top, w:window.innerWidth-pad*2, h:window.innerHeight-top-bottom };
+  if(isPhone()) return { x:14, y:14, w:1100, h:580 };          // a phone fills its screen by CSS; this is what gets remembered for the board
+  const pad=14, top=pad+(document.body.classList.contains('has-demo-bar')?48:0), rail=railShown()?186:pad, right=SCHEDULE?.side==='right';
+  return { x:right?pad:rail, y:top, w:innerWidth-rail-pad-6, h:innerHeight-top-84-20 };   // 84 = the shelf, 20 and 6 leave room for a window's paper edge
 }
 function placeWin(win, r){
   win.style.left=Math.round(r.x)+'px'; win.style.top=Math.round(r.y)+'px';
@@ -1163,7 +1094,7 @@ function fsElement(){ return document.fullscreenElement||document.webkitFullscre
 function toggleWinFull(win){
   if(win.classList.contains('winfull')){ exitWinFull(); return; }
   // a fullscreen window can't also be minimised/snapped — normalise first
-  win.style.display='';
+  win.style.display='flex';
   const rq=win.requestFullscreen||win.webkitRequestFullscreen;
   if(rq){
     try{
@@ -1176,7 +1107,7 @@ function toggleWinFull(win){
 function fullFallback(win){
   // no native fullscreen available — at least fill the app workspace
   if(win.dataset.max!=='1') toggleWinMax(win);
-  pushNote({emoji:'⛶', title:'Fullscreen limited', msg:"This browser blocked true fullscreen, so the tool was maximised instead. Press F11 to hide the browser bar."});
+  pushNote({emoji:'🖥️', title:'Full screen limited', msg:"This browser blocked true fullscreen, so the tool was maximised instead. Press F11 to hide the browser bar."});
 }
 function exitWinFull(keepNative){
   // keepNative: the page is taking over fullscreen, so hand it straight over —
@@ -1184,10 +1115,7 @@ function exitWinFull(keepNative){
   if(!keepNative && fsElement() && document.exitFullscreen){ try{ document.exitFullscreen(); }catch(e){} }
   if(fullWin){ fullWin.classList.remove('winfull'); syncFullBtn(fullWin,false); const fw=fullWin; fullWin=null; requestAnimationFrame(()=>fitWindowContent(fw)); }
 }
-function syncFullBtn(win,on){
-  const b=win.querySelector('.win-btn.full');
-  if(b){ b.textContent = on?'🡼':'⛶'; b.title = on?'Exit fullscreen (Esc)':'Fullscreen (projector mode)'; }
-}
+function syncFullBtn(){}   /* the button shows itself: see .winfull in base.css */
 /* App-wide fullscreen — the WHOLE ClassroomOS edge-to-edge, browser bars hidden.
    Shares the one native fullscreen slot with per-window fullscreen, so entering
    one exits the other rather than leaving both flags set. */
@@ -1206,7 +1134,7 @@ function toggleAppFull(){
   if(appFull || fsElement()===document.documentElement){ exitAppFull(); return; }
   const el=document.documentElement;
   if(!(el.requestFullscreen||el.webkitRequestFullscreen)){
-    pushNote({emoji:'⛶', title:'Fullscreen unavailable', msg:'This browser blocked fullscreen. Press F11 to hide the browser bar instead.'});
+    pushNote({emoji:'🖥️', title:'Full screen unavailable', msg:'This browser blocked fullscreen. Press F11 to hide the browser bar instead.'});
     return;
   }
   requestDocFull().then(ok=>{ if(ok){ appFull=true; syncAppFullBtn(); } });
@@ -1217,8 +1145,8 @@ function exitAppFull(){
 }
 function syncAppFullBtn(){
   const b=document.getElementById('appfull-btn');
-  if(b){ b.textContent = appFull?'🡼':'⛶'; b.classList.toggle('on',appFull);
-    b.title = appFull?'Exit fullscreen (Esc)':'Fullscreen — hide all browser bars'; }
+  if(b){ b.innerHTML=I(appFull?'unfull':'full'); b.classList.toggle('on',appFull);
+    b.title = appFull?'Leave full screen (Esc)':'Full screen: hide the browser bars'; b.setAttribute('aria-label',b.title); }
   document.body.classList.toggle('app-fullscreen', appFull);
 }
 /* Esc, F11, or the browser's own exit all fire fullscreenchange — keep our state
@@ -1233,20 +1161,29 @@ document.addEventListener('webkitfullscreenchange',()=>{
 });
 
 function toggleWinMax(win){
-  const a=workArea();
+  if(isPhone()) return;
   if(win.dataset.max==='1'){
     const p=JSON.parse(win.dataset.prev||'null');
     if(p) placeWin(win,p);
-    win.dataset.max=''; win.classList.remove('maxed');
+    unMax(win);
   } else {
     win.dataset.prev=JSON.stringify({x:win.offsetLeft,y:win.offsetTop,w:win.offsetWidth,h:win.offsetHeight});
-    placeWin(win,a); win.dataset.max='1'; win.classList.add('maxed');
+    placeWin(win,workArea()); win.dataset.max='1'; win.classList.add('maxed');
+    maxBtn(win,true);
   }
-  requestAnimationFrame(()=>fitWindowContent(win));
+  requestAnimationFrame(()=>fitWindowContent(win)); saveSession();
+}
+function unMax(win){ win.dataset.max=''; win.classList.remove('maxed'); maxBtn(win,false); }
+function maxBtn(win,on){ const b=win.querySelector('.win-btn.max'); if(!b) return; b.innerHTML=I(on?'unmax':'max'); b.title=on?'Back to its own size':'Fill the screen'; b.setAttribute('aria-label',b.title); }
+function snapHalf(win, side){
+  if(isPhone()) return;
+  const a=workArea(), w=(a.w-14)/2;
+  placeWin(win,{x:side==='left'?a.x:a.x+w+14,y:a.y,w,h:a.h}); unMax(win);
+  requestAnimationFrame(()=>fitWindowContent(win)); saveSession();
 }
 /* grid layouts: arrange the open (non-minimised) windows like Windows snap */
 const SNAPS={
-  '1':   {name:'Full',      cells:[[0,0,1,1]]},
+  '1':   {name:'One big',      cells:[[0,0,1,1]]},
   '2h':  {name:'Side by side', cells:[[0,0,.5,1],[.5,0,.5,1]]},
   '2v':  {name:'Stacked',   cells:[[0,0,1,.5],[0,.5,1,.5]]},
   '3l':  {name:'1 + 2',     cells:[[0,0,.5,1],[.5,0,.5,.5],[.5,.5,.5,.5]]},
@@ -1259,44 +1196,66 @@ function visibleWins(){
 function applySnap(key){
   const s=SNAPS[key]; if(!s) return;
   const wins=visibleWins();
-  if(!wins.length){ pushNote({emoji:'🪟', title:'Nothing to arrange', msg:'Open a tool or two first.'}); return; }
-  const a=workArea(), gap=8;
+  if(!wins.length){ sayNothingOpen(); return; }
+  if(isPhone()) return;
+  const a=workArea(), gap=16;
   const cells=s.cells;
   wins.forEach((w,i)=>{
-    if(i>=cells.length){ w.style.display='none'; renderMinTray && renderMinTray(); return; }  // park extras
+    if(i>=cells.length){ w.style.display='none'; return; }  // put the rest away in the dock
     const [fx,fy,fw,fh]=cells[i];
     placeWin(w, { x:a.x+fx*a.w + (fx>0?gap/2:0),
                   y:a.y+fy*a.h + (fy>0?gap/2:0),
                   w:a.w*fw - (fw<1?gap/2:0),
                   h:a.h*fh - (fh<1?gap/2:0) });
-    w.dataset.max=''; w.classList.remove('maxed');
+    unMax(w);
   });
+  syncFront();
   requestAnimationFrame(fitAllWindows);
   saveSession();
 }
-/* pick the most natural layout for however many windows are open */
+function sayNothingOpen(){ toast({emoji:'🧹', title:'Nothing to tidy yet', msg:'Open a tool or two first.', sound:'', dismiss:false, ms:2500, quiet:true}); }
+/* Tidy up: every open tool gets a place and none is put away. Tools with long lists get the most room. */
+const ROOMY=['settings','grid','seating','cork','points','groups','behavior','queue','jobs','reminders','slides','forms'];
 function autoSnap(){
-  const n=visibleWins().length;
-  applySnap(n<=1?'1' : n===2?'2h' : n===3?'3l' : '4');
+  if(isPhone()) return;
+  const rank=w=>{ const i=ROOMY.indexOf(w.dataset.app); return i<0?99:i; };
+  const wins=visibleWins().sort((a,b)=>rank(a)-rank(b)), n=wins.length, a=workArea(), g=16;
+  if(!n){ sayNothingOpen(); return; }
+  const tall=a.h>a.w, R=(x,y,w,h)=>({x:a.x+x*(a.w+g),y:a.y+y*(a.h+g),w:w*(a.w+g)-g,h:h*(a.h+g)-g});
+  let spots;
+  if(n===1) spots=[R(0,0,1,1)];
+  else if(tall&&n<4) spots=n===2?[R(0,0,1,.56),R(0,.56,1,.44)]:[R(0,0,1,.44),R(0,.44,1,.28),R(0,.72,1,.28)];
+  else if(n===2) spots=[R(0,0,.56,1),R(.56,0,.44,1)];
+  else if(n===3) spots=[R(0,0,.56,1),R(.56,0,.44,.5),R(.56,.5,.44,.5)];
+  else{ const cols=tall?2:Math.ceil(n/2), rows=Math.ceil(n/cols); spots=wins.map((_,i)=>{ const r=Math.floor(i/cols), inRow=r<rows-1?cols:n-cols*(rows-1); return R((i%cols)/inRow,r/rows,1/inRow,1/rows); }); }
+  wins.forEach((w,i)=>{ placeWin(w,spots[i]); unMax(w); w.classList.add('tidying'); setTimeout(()=>w.classList.remove('tidying'),400); });
+  setTimeout(fitAllWindows,360); saveSession();
 }
 
 function makeDraggable(win, handle){
-  let sx,sy,ox,oy,drag=false;
+  let sx,sy,ox,oy,drag=false,ghost=null,side='';
   const down=e=>{
-    if(e.target.closest('.win-btn'))return;
+    if(e.target.closest('.win-btn')||isPhone()||win.classList.contains('winfull'))return;
     drag=true; const p=pt(e); sx=p.x; sy=p.y;
     ox=win.offsetLeft; oy=win.offsetTop; focusWin(win);
     document.addEventListener('mousemove',move); document.addEventListener('mouseup',up);
     document.addEventListener('touchmove',move,{passive:false}); document.addEventListener('touchend',up);
   };
   const move=e=>{
-    if(!drag)return; e.preventDefault(); const p=pt(e);
-    win.style.left=Math.max(0,ox+p.x-sx)+'px';
-    win.style.top =Math.max(0,oy+p.y-sy)+'px';
+    if(!drag)return; e.preventDefault(); const p=pt(e), a=workArea();
+    if(Math.abs(p.x-sx)+Math.abs(p.y-sy)<4) return;
+    if(win.dataset.max==='1') unMax(win);
+    // always leave enough of the title to grab it again
+    win.style.left=Math.max(100-win.offsetWidth,Math.min(ox+p.x-sx,innerWidth-100))+'px';
+    win.style.top =Math.max(0,Math.min(oy+p.y-sy,a.y+a.h-40))+'px';
+    const s=p.x<a.x+24?'left':p.x>a.x+a.w-18?'right':'';
+    if(s!==side){ side=s; ghost?.remove(); ghost=null;
+      if(s){ ghost=document.createElement('div'); ghost.className='snap-ghost'; placeWin(ghost,{x:s==='left'?a.x:a.x+a.w/2+7,y:a.y,w:a.w/2-7,h:a.h}); win.parentNode.appendChild(ghost); } }
   };
-  const up=()=>{drag=false;
+  const up=()=>{drag=false; ghost?.remove(); ghost=null;
     document.removeEventListener('mousemove',move);document.removeEventListener('mouseup',up);
     document.removeEventListener('touchmove',move);document.removeEventListener('touchend',up);
+    if(side) snapHalf(win,side); side='';
     saveSession();};
   handle.addEventListener('mousedown',down);
   handle.addEventListener('touchstart',down,{passive:false});
@@ -1363,7 +1322,7 @@ function fitWindowContent(win){
   }
 }
 // re-fit every open window (used on viewport resize)
-function fitAllWindows(){ Object.values(openWindows||{}).forEach(w=>{ if(w&&w.style&&w.style.display!=='none') fitWindowContent(w); }); }
+function fitAllWindows(){ Object.values(openWindows||{}).forEach(w=>{ if(w&&w.style&&w.style.display!=='none'){ fitWindowContent(w); growLists(w); } }); }
 
 
 function makeResizable(win, handle){
@@ -1372,8 +1331,9 @@ function makeResizable(win, handle){
     document.addEventListener('mousemove',move);document.addEventListener('mouseup',up);
     document.addEventListener('touchmove',move,{passive:false});document.addEventListener('touchend',up);e.preventDefault();};
   const move=e=>{if(!rz)return;e.preventDefault();const p=pt(e);
-    win.style.width=Math.max(240,ow+p.x-sx)+'px';
-    win.style.height=Math.max(160,oh+p.y-sy)+'px';
+    if(win.dataset.max==='1') unMax(win);
+    win.style.width=Math.max(280,ow+p.x-sx)+'px';
+    win.style.height=Math.max(190,oh+p.y-sy)+'px';
     fitWindowContent(win);};
   const up=()=>{rz=false;
     document.removeEventListener('mousemove',move);document.removeEventListener('mouseup',up);
@@ -1434,137 +1394,84 @@ function fullOrder(){
   DEFAULT_ORDER.forEach(id=>{ if(!saved.includes(id)) saved.push(id); });
   return saved.filter(id=>DEFAULT_ORDER.includes(id));
 }
+const toolOn=id=>SETTINGS.enabled[id]!==false;
+const winsOf=id=>Object.values(openWindows).filter(w=>w.dataset.app===id);
 
+/* A tap opens the tool; if it's put away, brings it back; if it's already in front, puts it away. */
+function dockTap(id){
+  if(APPS[id].toggle) return openApp(id);
+  const all=winsOf(id), away=all.filter(w=>w.style.display==='none'), f=frontWin();
+  if(!all.length) return openApp(id);
+  if(away.length) return showWin(away[0]);
+  if(all.includes(f)) return all.length>1?all.forEach(hideWin):hideWin(f);
+  all.sort((a,b)=>a.style.zIndex-b.style.zIndex).forEach(showWin);
+}
 let dockDragId=null;
 function makeAppButton(id){
-  const a=APPS[id];
-  const b=document.createElement('button');
-  const isActive = a.toggle ? (id==='schedule' && schedEnabled) : Object.values(openWindows).some(w=>w.dataset.app===id && w.style.display!=='none');
-  b.className='dock-app'+(isActive?' active':'');
-  b.innerHTML=`<span>${a.emoji}</span><small>${a.name}</small>`;
-  b.title=a.name+' — drag to reorder';
-  b.draggable=true; b.dataset.appid=id;
-  b.onclick=()=>{ if(dockDragId)return; if(a.toggle){ if(id==='schedule')toggleSchedule(); } else openApp(id); };
-  b.addEventListener('dragstart',e=>{ dockDragId=id; b.classList.add('dragging'); e.dataTransfer.effectAllowed='move'; try{e.dataTransfer.setData('text/plain',id);}catch(_){} clearTimeout(dockTimer); showDock(); });
-  b.addEventListener('dragover',e=>{ e.preventDefault(); e.dataTransfer.dropEffect='move'; });
+  const a=APPS[id], b=document.createElement('button'), all=winsOf(id), f=frontWin();
+  const open=a.toggle?(id==='schedule'&&schedEnabled):all.length>0, away=open&&!a.toggle&&all.every(w=>w.style.display==='none');
+  b.className='dock-app'+(open?' active':'')+(away?' away':'')+(all.includes(f)?' front':'');
+  b.innerHTML=tile(id)+`<small>${esc(shortName(id))}</small>`;
+  b.title=a.name+(away?' (put away)':''); b.setAttribute('aria-label',a.name+(away?', put away':open?', open':''));
+  b.draggable=id!=='settings'; b.dataset.appid=id;
+  b.onclick=()=>{ if(dockDragId)return; closePop(); dockTap(id); };
+  if(id==='settings') return b;
+  b.addEventListener('dragstart',e=>{ dockDragId=id; b.classList.add('dragging'); e.dataTransfer.effectAllowed='move'; try{e.dataTransfer.setData('text/plain',id);}catch(_){} });
+  b.addEventListener('dragover',e=>{ if(!dockDragId) return; e.preventDefault(); e.dataTransfer.dropEffect='move'; });
   b.addEventListener('drop',e=>{ e.preventDefault(); if(!dockDragId||dockDragId===id) return;
     let ord=fullOrder().filter(x=>x!==dockDragId); const rect=b.getBoundingClientRect();
     const after=e.clientX > rect.left+rect.width/2; const ti=ord.indexOf(id);
-    ord.splice(after?ti+1:ti,0,dockDragId); SETTINGS.order=ord; saveSettings(); renderDock(); });
-  b.addEventListener('dragend',()=>{ dockDragId=null; document.getElementById('dock').querySelectorAll('.dock-app.dragging').forEach(x=>x.classList.remove('dragging')); flashDock(); });
+    ord.splice(after?ti+1:ti,0,dockDragId); SETTINGS.order=ord; saveSettings(); dockDragId=null; closePop(); renderDock(); });
+  b.addEventListener('dragend',()=>{ dockDragId=null; b.classList.remove('dragging'); renderDock(); });
   return b;
 }
-function makeGroupButton(gid){
-  const g=DOCK_GROUPS[gid];
-  const b=document.createElement('button'); b.className='dock-app group';
-  b.innerHTML=`<span>${g.emoji}</span><small>${g.name}</small>`;
-  b.title=g.name;
-  b.onclick=()=>showSubmenu(gid,b);
-  b.addEventListener('mouseenter',()=>showSubmenu(gid,b));
-  b.addEventListener('mouseleave',hideSubmenuSoon);
-  return b;
-}
+/* The dock shows as many tools as fit, then Settings and "All tools". A tool that's open is always in it. */
 function renderDock(){
-  const dock=document.getElementById('dock');
+  const dock=document.getElementById('dock'); if(!dock||dockDragId) return;
+  const each=isPhone()?74:innerWidth<1300?74:84, room=Math.max(3,Math.floor(dock.clientWidth/each)), withSettings=room>=6;
+  const slots=room-1-(withSettings?1:0), ids=fullOrder().filter(toolOn), isOpen=id=>APPS[id].toggle?false:winsOf(id).length>0;
+  let show=ids.slice(0,slots); const late=ids.filter(id=>isOpen(id)&&!show.includes(id)).slice(0,slots);
+  if(!withSettings&&isOpen('settings')) late.push('settings');
+  if(late.length){ for(let i=show.length-1;i>=0&&show.length+late.length>slots;i--) if(!isOpen(show[i])) show.splice(i,1); show=show.slice(0,Math.max(0,slots-late.length)).concat(late).slice(0,slots); }
   dock.innerHTML='';
-  // group buttons first (only if they have at least one enabled member)
-  for(const gid of ['tools','class']){
-    const members=DOCK_GROUPS[gid].members.filter(id=>SETTINGS.enabled[id]!==false);
-    if(members.length) dock.appendChild(makeGroupButton(gid));
-  }
-  const grpSep=document.createElement('div'); grpSep.className='dock-sep'; dock.appendChild(grpSep);
-  // standalone apps (not grouped), in custom order
-  fullOrder().filter(id=>SETTINGS.enabled[id]!==false && !GROUPED_IDS.has(id)).forEach(id=> dock.appendChild(makeAppButton(id)));
-  const sep=document.createElement('div'); sep.className='dock-sep'; dock.appendChild(sep);
-  // window layouts (split screen)
-  const lay=document.createElement('button');
-  lay.className='dock-app'; lay.id='dock-layout';
-  lay.innerHTML=`<span>🪟</span><small>Layout</small>`;
-  lay.title='Arrange open tools (L)';
-  lay.onclick=()=>autoSnap();
-  lay.addEventListener('mouseenter',()=>showLayoutMenu(lay));
-  lay.addEventListener('mouseleave',()=>hideLayoutMenu());
-  dock.appendChild(lay);
-  const s=document.createElement('button');
-  s.className='dock-app'+(Object.values(openWindows).some(w=>w.dataset.app==='settings')?' active':'');
-  s.innerHTML=`<span>${APPS.settings.emoji}</span><small>Settings</small>`;
-  s.onclick=()=>openApp('settings'); dock.appendChild(s);
+  show.forEach(id=>dock.appendChild(makeAppButton(id)));
+  if(withSettings) dock.appendChild(makeAppButton('settings'));
+  const m=document.createElement('button'); m.className='dock-app all-tools'; m.setAttribute('aria-haspopup','true'); m.title='All tools';
+  m.innerHTML=`<span class="tile">${I('more')}</span><small>All tools</small>`; m.onclick=()=>allTools(m); dock.appendChild(m);
+  if(popNow&&popNow.el.id==='dock-submenu') popNow.anchor=m;
 }
-let layMenuTimer;
-function hideLayoutMenu(){ layMenuTimer=setTimeout(()=>{ const m=document.getElementById('layout-menu'); if(m) m.style.display='none'; },220); }
-function showLayoutMenu(btn){
-  clearTimeout(layMenuTimer); clearTimeout(dockTimer); showDock();
-  let m=document.getElementById('layout-menu');
-  if(!m){ m=document.createElement('div'); m.id='layout-menu'; document.body.appendChild(m);
-    m.addEventListener('mouseenter',()=>{ clearTimeout(layMenuTimer); clearTimeout(dockTimer); showDock(); });
-    m.addEventListener('mouseleave',hideLayoutMenu); }
-  const n=visibleWins().length;
-  m.innerHTML=`<div class="lay-title">Arrange ${n} open tool${n===1?'':'s'}</div><div class="lay-grid"></div>`;
-  const g=m.querySelector('.lay-grid');
-  const opts=[['2h','▥','Side by side'],['2v','▤','Stacked'],['4','▦','Grid 2×2'],['3l','◫','1 + 2'],['1','⬜','Full screen']];
-  opts.forEach(([k,icon,label])=>{
-    const b=document.createElement('button'); b.className='lay-opt';
-    b.innerHTML=`<span class="lay-ico">${icon}</span><span>${label}</span>`;
-    b.onclick=()=>{ applySnap(k); hideLayoutMenu(); };
-    g.appendChild(b);
-  });
-  m.style.display='block';
-  const r=btn.getBoundingClientRect(), mr=m.getBoundingClientRect();
-  m.style.left=Math.max(8,Math.min(window.innerWidth-mr.width-8, r.left+r.width/2-mr.width/2))+'px';
-  m.style.bottom=(window.innerHeight-r.top+10)+'px';
+function allTools(btn){
+  const el=document.createElement('div'); el.id='dock-submenu'; el.className='menu';
+  const quick=[['undo-btn','undo','Undo'],['redo-btn','redo','Redo'],['appfull-btn',appFull?'unfull':'full',appFull?'Leave full screen':'Full screen'],['wx-chip','activity','Weather'],['notif-btn','bell','Notifications']];
+  el.innerHTML=TRAY.map((t,i)=>`<h4>${t[0]}</h4><div class="tray" data-tray="${i}"></div>`).join('')
+    +`<div class="tray-quick">${quick.map(([id,icon,label])=>`<button class="btn sm" data-press="${id}" ${document.getElementById(id).disabled?'disabled':''}>${I(icon)}${label}</button>`).join('')}</div>`
+    +(isPhone()?'':'<p class="hint">Drag a tool down onto the bar to keep it there.</p>');
+  TRAY.forEach(([,ids],i)=>{ const t=el.querySelector(`[data-tray="${i}"]`); ids.filter(toolOn).forEach(id=>t.appendChild(makeAppButton(id)));
+    if(i===1){ const b=document.createElement('button'); b.className='dock-app'; b.dataset.act='students'; b.innerHTML=`<span class="tile" style="--c:var(--names)">${I('task')}</span><small>Class list</small>`; b.title='Class list';
+      b.onclick=()=>{ closePop(); openStudentEditor(()=>refreshOpen(['names','groups','queue','points','behavior','grid','jobs','seating'])); }; t.appendChild(b); }
+    if(i===2) t.appendChild(makeAppButton('settings')); });
+  el.querySelectorAll('[data-press]').forEach(b=>b.onclick=()=>{ closePop(); document.getElementById(b.dataset.press).click(); });
+  openPop(btn, el);
 }
-let submenuTimer;
-function showSubmenu(gid, btn){
-  clearTimeout(submenuTimer); clearTimeout(dockTimer); showDock();
-  const g=DOCK_GROUPS[gid], sm=document.getElementById('dock-submenu');
-  const members=g.members.filter(id=>SETTINGS.enabled[id]!==false);
-  let extra='';
-  if(gid==='class') extra=`<button class="submenu-app" data-act="students"><span>📋</span><small>Students</small></button>`;
-  sm.innerHTML=`<div class="submenu-grid">`+members.map(id=>`<button class="submenu-app" data-id="${id}"><span>${APPS[id].emoji}</span><small>${APPS[id].name}</small></button>`).join('')+extra+`</div>`;
-  sm.querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>{ openApp(b.dataset.id); hideSubmenu(); });
-  const act=sm.querySelector('[data-act="students"]'); if(act) act.onclick=()=>{ openStudentEditor(()=>refreshOpen(['names','groups','queue','points','behavior','grid','jobs','seating'])); hideSubmenu(); };
-  sm.style.display='block';
-  const r=btn.getBoundingClientRect(), sr=sm.getBoundingClientRect();
-  let left=r.left + r.width/2 - sr.width/2;
-  left=Math.max(8, Math.min(window.innerWidth-sr.width-8, left));
-  sm.style.left=left+'px';
-  sm.style.top=(r.top - sr.height - 8)+'px';
-}
-function hideSubmenu(){ document.getElementById('dock-submenu').style.display='none'; }
-function hideSubmenuSoon(){ submenuTimer=setTimeout(hideSubmenu,200); }
-let dockTimer;
-function showDock(){ const d=document.getElementById('dock'); d.classList.add('show'); document.getElementById('dock-handle').classList.add('hidden'); clearTimeout(dockTimer); }
-function hideDock(){ const d=document.getElementById('dock'); d.classList.remove('show'); document.getElementById('dock-handle').classList.remove('hidden'); }
-function flashDock(){
-  showDock(); clearTimeout(dockTimer);
-  dockTimer=setTimeout(()=>{ if(!document.getElementById('dock').matches(':hover'))hideDock(); },1800);
+/* the arrow beside Tidy up: set layouts */
+function layoutMenu(btn){
+  const el=document.createElement('div'); el.id='layout-menu'; el.className='menu'; const n=visibleWins().length;
+  const opts=[['','tidy','Tidy up','Everything open gets a place'],['2h','halves','Side by side'],['2v','stacked','Stacked'],['3l','tidy','One big, two small'],['4','quarters','Four corners'],['1','fill','One, filling the screen']];
+  el.innerHTML=`<h4>${n} open tool${n===1?'':'s'}</h4>`+opts.map(([k,icon,label,note])=>`<button class="menu-row lay-opt" data-lay="${k}">${I(icon)}<span>${label}${note?`<small>${note}</small>`:''}</span></button>`).join('');
+  el.querySelectorAll('[data-lay]').forEach(b=>b.onclick=()=>{ closePop(); b.dataset.lay?applySnap(b.dataset.lay):autoSnap(); });
+  openPop(btn, el);
 }
 function initDock(){
-  const dock=document.getElementById('dock');
-  const zone=document.getElementById('dock-zone');
-  const handle=document.getElementById('dock-handle');
-  zone.addEventListener('mouseenter',showDock);
-  handle.addEventListener('mouseenter',showDock);
-  handle.addEventListener('click',showDock);
-  dock.addEventListener('mouseenter',()=>{clearTimeout(dockTimer);showDock();});
-  dock.addEventListener('mouseleave',hideDock);
-  // touch has no mouseleave — without this the dock opens and never closes
-  document.addEventListener('pointerdown',e=>{
-    if(e.pointerType==='mouse') return;
-    if(dock.classList.contains('show') && !dock.contains(e.target)
-       && !handle.contains(e.target) && !e.target.closest('#dock-submenu')) hideDock();
-  },true);
-  const sm=document.getElementById('dock-submenu');
-  sm.addEventListener('mouseenter',()=>{ clearTimeout(submenuTimer); clearTimeout(dockTimer); });
-  sm.addEventListener('mouseleave',()=>{ hideSubmenuSoon(); hideDock(); });
-  // vertical wheel scrolls the dock sideways
-  dock.addEventListener('wheel',e=>{
-    if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){ dock.scrollLeft+=e.deltaY; e.preventDefault(); }
-  },{passive:false});
-  // tapping empty desktop closes the dock (handy on touch screens)
-  document.getElementById('desktop').addEventListener('click',e=>{ if(e.target.id==='desktop')hideDock(); });
-  renderDock();
-  flashDock();
+  const lay=document.getElementById('dock-layout');
+  lay.innerHTML=`${I('tidy')}<span>Tidy up</span>`; lay.onclick=()=>autoSnap();
+  const more=document.createElement('button'); more.id='layout-more'; more.className='shelf-btn'; more.title='More layouts'; more.setAttribute('aria-label','More layouts'); more.setAttribute('aria-haspopup','true');
+  more.innerHTML=I('up'); more.onclick=()=>layoutMenu(more); lay.after(more);
+  document.getElementById('undo-btn').innerHTML=I('undo'); document.getElementById('redo-btn').innerHTML=I('redo');
+  document.getElementById('notif-btn').insertAdjacentHTML('afterbegin',I('bell'));
+  syncAppFullBtn();
+  document.getElementById('clock-btn').onclick=()=>peekSchedule();
+  if(typeof ResizeObserver!=='undefined') new ResizeObserver(()=>renderDock()).observe(document.getElementById('shelf'));
+  syncFront();
 }
 
 /* ============================================================
@@ -1648,17 +1555,17 @@ function liteBadge(){
 function liteNote(what){
   if(backendLive()) return '';
   return `<div class="lite-note">◐ <b>Lite mode</b> — ${esc(what)} works on this device only.
-    It won't sync to other devices until the app is hosted and a backend is added in <b>Settings ⚙️</b>.</div>`;
+    It won't sync to other devices until the app is hosted and a backend is added in <b>Settings</b>.</div>`;
 }
 
-function toast({emoji='🔔',title='',msg='',sound='ding',dismiss=true,ms=6000,reminder=false}){
+function toast({emoji='🔔',title='',msg='',sound='ding',dismiss=true,ms=6000,reminder=false,quiet=false}){
   if(sound)tone(sound);
-  pushNote({emoji,title,msg,_reminder:reminder});
+  if(!quiet) pushNote({emoji,title,msg,_reminder:reminder});   // quiet: a passing word, not worth keeping in the list
   const wrap=document.getElementById('toasts');
   const el=document.createElement('div'); el.className='toast';
   el.innerHTML=`<div class="t-emoji">${emoji}</div>
     <div><div class="t-title">${esc(title)}</div>${msg?`<div class="t-msg">${esc(msg)}</div>`:''}</div>
-    <button class="t-close">✕</button>`;
+    <button class="t-close" aria-label="Close"></button>`;
   el.querySelector('.t-close').onclick=()=>el.remove();
   wrap.appendChild(el);
   if(!dismiss) setTimeout(()=>el.remove(), ms);
@@ -1799,11 +1706,11 @@ async function loadWeather(){
     const rain=Math.round(d.hourly.precipitation_probability?.[idx] ?? 0);
     const uv=Math.round((d.hourly.uv_index?.[idx] ?? 0)*10)/10;
     WX_DATA={temp,feels,emoji,cond,rain,uv};
-    chip.innerHTML=`${emoji} ${temp}°`;
+    chip.innerHTML=`<span>${temp}°</span>`; chip.title=`${cond}, ${temp}°`;
     renderWx();
   }catch(e){
     WX_DATA=null;
-    chip.innerHTML='🌡️ --';
+    chip.innerHTML=I('activity');
     renderWx('Couldn’t load weather here. Embedded previews sometimes block external data — opening the screen in its own browser tab usually fixes it.');
   }
 }
@@ -1841,6 +1748,7 @@ async function wxSearchCity(q){
 function initWeather(){
   const chip=document.getElementById('wx-chip'), panel=document.getElementById('wx-panel');
   chip.onclick=()=>{ wxOpen=!wxOpen; panel.classList.toggle('nhide',!wxOpen); };
+  document.addEventListener('pointerdown',e=>{ if(wxOpen && !panel.contains(e.target) && !chip.contains(e.target)){ wxOpen=false; panel.classList.add('nhide'); } },true);
   $wx('refresh').onclick=loadWeather;
   $wx('go').onclick=()=>wxSearchCity($wx('q').value);
   $wx('q').onkeydown=e=>{ if(e.key==='Enter')wxSearchCity($wx('q').value); };
@@ -1968,59 +1876,60 @@ function todayKey(){ const tw=termWeekFor(new Date()); return tw?tw.key:null; }
 /* ============================================================
    DAILY SCHEDULE RAIL (auto-ticks through today's sessions)
    ============================================================ */
-let schedHover=false, schedEnabled=true, schedLevel='mini', schedHoverTimer, schedPinned=false;
-/* schedLocked is the USER'S "keep the rail open" pin — persisted, and separate
-   from schedPinned (a transient internal hold that keeps the rail up mid-drag).
-   Overloading schedPinned would let a card-drag silently release the user's pin. */
+let schedEnabled=true, schedLevel='mini', schedPinned=false, schedPeek=false;
+/* The day list down the side. schedLevel: 'mini' = always showing, 'hidden' = tucked away (the clock says what's on now, and a
+   tap on it brings the list out for a look). schedLocked was the old "pin it open" button: still honoured, it means showing.
+   schedPinned holds the list out while a subject card is being dragged onto it. */
 let schedLocked=false;
+const railRoom=()=>innerWidth>=1000;                      // on a smaller screen the tools need the space, so it waits behind the clock
+function railShown(){ return schedEnabled && railRoom() && (schedLevel!=='hidden'||schedLocked) && !document.body.classList.contains('hide-rail'); }
+const say12=t=>{ const [h,m]=String(t||'').split(':'); return m===undefined?String(t||''):`${(+h%12)||12}:${m}`; };
 function hmNow(){ const n=new Date(); return String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0'); }
 function todayList(){ return resolveDay(new Date().getDay(), todayKey()); }
 function activeIndex(list, now){ let idx=-1; for(let i=0;i<list.length;i++){ if(list[i].start<=now) idx=i; else break; } return idx; }
-function toggleSchedule(){ schedEnabled=!schedEnabled; SETTINGS.schedEnabled=schedEnabled; saveSettings(); schedHover=false; renderSchedule(); renderDock(); }
+function toggleSchedule(){
+  if(!railRoom()) return peekSchedule();
+  schedEnabled=!schedEnabled; SETTINGS.schedEnabled=schedEnabled; saveSettings(); schedPeek=false; renderSchedule(); renderDock(); refitMaxed();
+}
+/* a look at the day list while it's tucked away */
+function peekSchedule(){
+  if(railShown()) return openScheduleEditor();
+  schedPeek=!schedPeek; renderSchedule();
+  if(schedPeek) setTimeout(()=>document.addEventListener('pointerdown',function away(e){ if(e.target.closest('#sched-rail,#sched-flyout,#sched-cardtray,.modal-overlay')) return;
+    document.removeEventListener('pointerdown',away,true); if(schedPeek&&!e.target.closest('#clock-btn')){ schedPeek=false; renderSchedule(); } },true),0);
+}
+function setRail(shown){ schedLevel=shown?'mini':'hidden'; schedLocked=false; SETTINGS.schedLevel=schedLevel; SETTINGS.schedLocked=false; schedPeek=false; saveSettings(); renderSchedule(); refitMaxed(); }
+/* windows that fill the screen follow when the space changes */
+function refitMaxed(){ if(isPhone()) return; Object.values(openWindows).forEach(w=>{ if(w.dataset.max==='1') placeWin(w,workArea()); }); requestAnimationFrame(fitAllWindows); }
 function renderSchedule(){
   const rail=document.getElementById('sched-rail');
   if(!rail || !SCHEDULE || !SCHEDULE.days) return;   // not ready yet (can be called early via HIST.after)
   const list=todayList(), side=(SCHEDULE.side==='right'?'right':'left'), hasToday=list.length>0;
-  // NOTE: the rail stays up even on a day with no sessions (e.g. a weekend), otherwise
-  // there'd be no toggle tab left to click and no way back into the editor.
-  rail.style.display = schedEnabled?'flex':'none';
-  if(!schedEnabled) return;
-  rail.className = side+' '+schedLevel+((schedHover||schedLocked)?' open':'')+(schedPinned?' pinned':'')+(schedLocked?' locked':'');
-  // let the min-tray dodge to the opposite corner: rail visible on the left means
-  // the tray (also bottom-left) would collide, so flag the body to flip it right.
-  const railLeftVisible = schedEnabled && side==='left';
-  document.body.classList.toggle('rail-left', railLeftVisible);
-  const now=hmNow(), act=hasToday?activeIndex(list,now):-1;
-  const nowItem = (act>=0 && list[act]) ? list[act] : null;
-  const minIcon = nowItem ? (nowItem.emoji||'🗓️') : '🗓️';
-  const chevron = schedLevel==='hidden' ? minIcon : (side==='right'?'»':'«');
-  rail.innerHTML=`
-    <div class="sched-head">
-      <div class="sched-headrow">
-        <button class="sched-toggle" title="${schedLevel==='hidden'?('Show schedule'+(nowItem?' — now: '+esc(nowItem.label):'')):'Collapse to bar'}">${chevron}</button>
-        <button class="sched-hbtn sched-pin${schedLocked?' on':''}" title="${schedLocked?'Unpin — let the schedule tuck away':'Pin the schedule open'}">📌</button>
-        <button class="sched-hbtn sched-cards" title="Subject cards — drag onto a session">🎴</button>
-        <button class="sched-hbtn sched-cog" title="Edit schedule">⚙️</button>
-      </div>
-      <span class="sched-today">Today${(()=>{ const tw=termWeekFor(new Date());
-        if(!tw) return '';
-        const diff = !!dayOverride(tw.key, new Date().getDay());
-        return `<span class="sched-tw" title="Term ${tw.term}, Week ${tw.week}${diff?' — today differs from your usual timetable':''}">T${tw.term} · W${tw.week}${diff?' <span class="sched-diff" title="This day was planned separately">✱</span>':''}</span>`;
-      })()}</span>
-    </div>
-    <div class="sched-list">`
-    +(hasToday?'':`<div class="sched-item sched-empty"><div class="sched-emoji">💤</div><div class="sched-text"><span class="sched-label">Nothing on today</span><span class="sched-detail">Open the editor to add sessions</span></div></div>`)
-    +list.map((s,i)=>`<div class="sched-item ${i===act?'now':(i<act?'done':'')}">
-        <div class="sched-emoji">${s.emoji||'•'}</div>
-        <div class="sched-text"><span class="sched-label">${esc(s.label)}</span>
-          ${s.detail?`<span class="sched-detail">${esc(s.detail)}</span>`:''}
-          <span class="sched-time">${s.start}${list[i+1]?' – '+list[i+1].start:''}</span></div>
-      </div>`).join('')
-    +`</div>`;
+  const now=hmNow(), act=hasToday?activeIndex(list,now):-1, on=act>=0?list[act]:null, next=list[act+1];
+  const shown=railShown()||(schedEnabled||schedPeek)&&(schedPeek||schedPinned);
+  // the clock carries what's on now whenever the list isn't there to say it
+  const line=document.getElementById('td-date'), d=new Date();
+  line.textContent=schedEnabled&&!shown&&on?on.label+(next?' until '+say12(next.start):''):d.toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short'}).replace(',','');
+  rail.style.display=shown?'flex':'none';
+  document.body.classList.toggle('rail-left',railShown()&&side==='left'); document.body.classList.toggle('rail-right',railShown()&&side==='right');
+  if(!shown) return;
+  rail.className=side+' open'+(railShown()?'':' peek')+(schedPinned?' pinned':'');
+  const tw=termWeekFor(d), diff=tw&&!!dayOverride(tw.key,d.getDay()), tool=(cls,icon,label)=>`<button class="sched-hbtn ${cls}" title="${label}" aria-label="${label}">${I(icon)}</button>`;
+  rail.innerHTML=`<div class="sched-list">`
+    +(hasToday?'':`<button class="sched-item sched-empty"><span class="sched-label">Nothing on today</span><span class="sched-time">Tap to add sessions</span></button>`)
+    +list.map((s,i)=>{ const st=i===act?'now':i<act?'done':'', links=(s.links||[]).some(l=>l&&l.url);
+      return `<div class="sched-item ${st}${links?' has-links':''}" ${links?'role="button" tabindex="0"':''}>
+        <span class="sched-label">${s.emoji?`<span class="sched-emoji">${esc(s.emoji)}</span>`:''}<span>${esc(s.label)}</span>${links?I('link'):''}</span>
+        ${st==='done'?'':`<span class="sched-time">${st==='now'&&list[i+1]?'until '+say12(list[i+1].start):say12(s.start)}</span>`}
+        ${s.detail&&st!=='done'?`<span class="sched-detail">${esc(s.detail)}</span>`:''}</div>`; }).join('')
+    +`</div>
+    <div class="sched-head">${tw?`<span class="sched-tw" title="Term ${tw.term}, Week ${tw.week}${diff?'. Today was planned separately from your usual timetable':''}">Term ${tw.term}, wk ${tw.week}${diff?'<b class="sched-diff"> *</b>':''}</span>`:''}
+      <div class="sched-headrow">${tool('sched-cards','cards','Subject cards: drag one onto a session')}${tool('sched-cog','pencil','Change the day')}${railShown()?tool('sched-toggle','left','Tuck the list away'):railRoom()?tool('sched-toggle keep','lock','Keep the list showing'):tool('sched-toggle shut','x','Close')}</div></div>`;
+  const nowEl=rail.querySelector('.now'); if(nowEl) nowEl.scrollIntoView({block:'nearest'});
   rail.querySelectorAll('.sched-list .sched-item:not(.sched-empty)').forEach((el,i)=>{
     const sess=list[i]; if(!sess) return;
     const links=(sess.links||[]).filter(l=>l&&l.url);
-    if(links.length){ el.classList.add('has-links'); el.addEventListener('mouseenter',()=>showFlyout(el,links,sess)); el.addEventListener('mouseleave',hideFlyout); }
+    if(links.length){ el.addEventListener('mouseenter',()=>showFlyout(el,links,sess)); el.addEventListener('mouseleave',hideFlyout); el.onclick=()=>showFlyout(el,links,sess); el.onkeydown=e=>{ if(e.key==='Enter'){ e.stopPropagation(); showFlyout(el,links,sess); } }; }
     // drop a subject card straight onto today's session — the velcro board move.
     // Write to whichever layer today is actually being READ from: if this week
     // already differs, the change belongs to this week alone. Otherwise it's a
@@ -2038,14 +1947,7 @@ function renderSchedule(){
     });
   });
   const tgl=rail.querySelector('.sched-toggle');
-  if(tgl) tgl.onclick=e=>{ e.stopPropagation(); schedLevel = schedLevel==='hidden'?'mini':'hidden'; SETTINGS.schedLevel=schedLevel; saveSettings(); schedHover=false; renderSchedule(); };
-  const pin=rail.querySelector('.sched-pin');
-  if(pin) pin.onclick=e=>{ e.stopPropagation();
-    schedLocked=!schedLocked; SETTINGS.schedLocked=schedLocked;
-    // pinning a collapsed rail should actually reveal it, else nothing appears to happen
-    if(schedLocked && schedLevel==='hidden'){ schedLevel='mini'; SETTINGS.schedLevel=schedLevel; }
-    saveSettings(); renderSchedule();
-  };
+  if(tgl) tgl.onclick=e=>{ e.stopPropagation(); if(tgl.classList.contains('shut')){ schedPeek=false; renderSchedule(); } else setRail(tgl.classList.contains('keep')); };
   const cog=rail.querySelector('.sched-cog');
   if(cog) cog.onclick=e=>{ e.stopPropagation(); openScheduleEditor(); };
   const cards=rail.querySelector('.sched-cards');
@@ -2059,10 +1961,10 @@ function toggleCardTray(anchor){
   const t=document.getElementById('sched-cardtray');
   if(cardTrayOpen){ cardTrayOpen=false; t.style.display='none'; pinSchedule(false); return; }
   cardTrayOpen=true; pinSchedule(true);
-  t.innerHTML=`<div class="ct-head">🎴 Subject cards<button class="ct-x" title="Close">✕</button></div>
-    <div class="hint" style="font-size:11px;margin-bottom:2px">Drag a card onto a session in the rail to swap it for today.</div>
+  t.innerHTML=`<div class="ct-head">Subject cards<button class="x ct-x" title="Close" aria-label="Close"></button></div>
+    <div class="hint">Drag a card onto a session to swap it for today.</div>
     <div class="ct-list"></div>
-    <button class="btn sm ghost ct-edit">✎ Edit subjects…</button>`;
+    <button class="btn sm ct-edit">Edit subjects</button>`;
   const listEl=t.querySelector('.ct-list');
   if(!SUBJECTS.length) listEl.innerHTML='<span class="hint">No cards yet.</span>';
   SUBJECTS.forEach(s=>listEl.appendChild(makeSubjChip(s)));
@@ -2099,17 +2001,10 @@ function hideFlyout(){ flyTimer=setTimeout(()=>{ const f=document.getElementById
    card is being dragged — otherwise it collapses the moment the mouse leaves and
    the drop targets vanish mid-drag. */
 function pinSchedule(on){
-  schedPinned=!!on;
-  if(schedPinned){ clearTimeout(schedHoverTimer); if(!schedHover){ schedHover=true; renderSchedule(); } }
-  else { schedHoverTimer=setTimeout(()=>{ if(!schedPinned){ schedHover=false; renderSchedule(); } },300); }
+  if(schedPinned===!!on) return;
+  schedPinned=!!on; if(!on) schedPeek=false; renderSchedule();
 }
 function initSchedule(){
-  const rail=document.getElementById('sched-rail');
-  const onEnter=()=>{ clearTimeout(schedHoverTimer); if(!schedHover){ schedHover=true; renderSchedule(); } };
-  const onLeave=()=>{ clearTimeout(schedHoverTimer);
-    if(schedPinned||schedLocked) return;          // tray/drag active, or user pinned it open — stay
-    schedHoverTimer=setTimeout(()=>{ if(!schedPinned&&!schedLocked){ schedHover=false; renderSchedule(); } },160); };
-  rail.addEventListener('mouseenter',onEnter); rail.addEventListener('mouseleave',onLeave);
   // keep the rail up for the whole drag, wherever the card came from
   document.addEventListener('dragstart',e=>{ try{ if([...e.dataTransfer.types].includes('text/subject')) pinSchedule(true); }catch(_){} });
   document.addEventListener('dragend',()=>{ if(!cardTrayOpen && !document.querySelector('.modal-overlay')) pinSchedule(false); });
@@ -2117,7 +2012,8 @@ function initSchedule(){
   fly.addEventListener('mouseenter',()=>clearTimeout(flyTimer));
   fly.addEventListener('mouseleave',hideFlyout);
   renderSchedule();
-  setInterval(()=>{ if(!schedHover) renderSchedule(); }, 20000);
+  setInterval(()=>{ const f=document.getElementById('sched-flyout'); if(!schedPinned && f.style.display!=='flex') renderSchedule(); }, 20000);
+  let was=railShown(); window.addEventListener('resize',()=>{ renderSchedule(); if(!isPhone()&&(was!==railShown()||true)){ was=railShown(); refitMaxed(); } syncFront(); });
 }
 
 /* schedule editor modal (per-day, with copy) */
@@ -2126,23 +2022,27 @@ function initSchedule(){
    ============================================================ */
 function drawWheel(canvas, items){
   const ctx=canvas.getContext('2d'); const N=items.length||1;
-  const S=canvas.width=canvas.height=420; const r=S/2;
-  const cols=['#3a8dde','#27ae60','#f1a23b','#e2574c','#8e6cef','#16b5b5','#e85aa0','#6aa84f'];
+  const S=canvas.width=canvas.height=900; const r=S/2;
+  const css=getComputedStyle(document.documentElement), v=n=>css.getPropertyValue(n).trim();
+  const cols=['--violet','--coral','--green','--yellow','--blue','--orange','--teal','--pink'].map(v), ink=v('--onc'), font=getComputedStyle(document.body).fontFamily;
   ctx.clearRect(0,0,S,S);
-  if(!items.length){ctx.fillStyle='#ccc';ctx.beginPath();ctx.arc(r,r,r-4,0,7);ctx.fill();return;}
-  const ang=2*Math.PI/N;
+  if(!items.length){ctx.fillStyle=v('--line');ctx.beginPath();ctx.arc(r,r,r-4,0,7);ctx.fill();return;}
+  const ang=2*Math.PI/N, max=Math.min(64, r*2*Math.PI/N*.6);
   items.forEach((it,i)=>{
     ctx.beginPath();ctx.moveTo(r,r);ctx.arc(r,r,r-4,i*ang-Math.PI/2,(i+1)*ang-Math.PI/2);ctx.closePath();
-    ctx.fillStyle=cols[i%cols.length];ctx.fill();
+    ctx.fillStyle=cols[(i===N-1&&N%8===1)?3:i%8];ctx.fill();   // the last slice never matches the first one beside it
     ctx.save();ctx.translate(r,r);ctx.rotate(i*ang+ang/2-Math.PI/2);
-    ctx.fillStyle='#fff';ctx.font='bold 18px Nunito,sans-serif';ctx.textAlign='right';
-    ctx.fillText(String(it).slice(0,14), r-18, 6);ctx.restore();
+    let t=String(it), f=max; ctx.font=`700 ${f}px ${font}`; const w=ctx.measureText(t).width, room=r-110;
+    if(w>room){ f=Math.max(26,f*room/w); ctx.font=`700 ${f}px ${font}`; while(t.length>4&&ctx.measureText(t).width>room+4) t=t.slice(0,-2)+'…'; }
+    ctx.fillStyle=ink;ctx.textAlign='right';ctx.textBaseline='middle';
+    ctx.fillText(t, r-30, 2);ctx.restore();
   });
 }
 function spinWheel(canvas, items, cb){
   if(!items.length)return;
   const N=items.length, pick=Math.floor(Math.random()*N);
   const ang=360/N; const target=360*6 + (360 - (pick*ang + ang/2));
+  if(still()){ canvas.style.transition='none'; canvas.style.transform=`rotate(${target%360}deg)`; setTimeout(()=>cb(items[pick]),250); return; }
   canvas.style.transition='transform 4s cubic-bezier(.17,.67,.2,1)';
   canvas.style.transform=`rotate(${target}deg)`;
   setTimeout(()=>{ canvas.style.transition='none'; const final=target%360;
@@ -2389,9 +2289,9 @@ async function exitDemo(){
         if(s.min){ win.style.display='none'; } }
     });
     Object.values(openWindows).forEach(w=>delete w.dataset.restored);
-    renderMinTray();
+    syncFront();
   }
-  renderDock(); renderSchedule();
+  renderDock(); renderSchedule(); deskGreeting();
   try{ HIST.init(); }catch(e){}
   pushNote({emoji:'↩', title:'Back to your classroom', msg:'The sample is gone and your own setup is exactly as you left it.'});
 }
@@ -2492,10 +2392,7 @@ async function startDemo(focusTool){
   // same tools open, same positions, same schedule rail state.
   if(!demoMode){
     preDemo = {
-      wins: Object.values(openWindows).map(w=>({
-        app:w.dataset.app, x:w.offsetLeft, y:w.offsetTop, w:w.offsetWidth, h:w.offsetHeight,
-        z:+w.style.zIndex||0, min:w.style.display==='none'
-      })),
+      wins: captureSession(),
       schedEnabled, schedLevel, schedLocked,
       scroll:{x:window.scrollX, y:window.scrollY}
     };
@@ -2527,11 +2424,11 @@ function showDemoBar(focusTool){
   const ex=document.getElementById('demo-bar'); if(ex) ex.remove();
   const b=document.createElement('div'); b.id='demo-bar';
   const label = focusTool && APPS[focusTool]
-    ? `<b>${APPS[focusTool].emoji} ${esc(APPS[focusTool].name)} sandbox</b> — have a play, nothing here is saved.`
-    : `<b>Sample classroom</b> — explore freely, nothing here is saved.`;
+    ? `<b>${esc(APPS[focusTool].name)}, with a sample class.</b> Have a play: nothing here is saved.`
+    : `<b>Sample class.</b> Explore freely: nothing here is saved.`;
   b.innerHTML=`<span class="demo-dot"></span>
     <span class="demo-txt">${label}</span>
-    <button class="btn sm" data-exit>↩ Exit sample</button>`;
+    <button class="btn sm" data-exit>Exit sample</button>`;
   document.body.appendChild(b);
   b.querySelector('[data-exit]').onclick=()=>exitDemo();
   document.body.classList.add('has-demo-bar');
@@ -2546,8 +2443,8 @@ const TOUR=[
    msg:'Tap a student to award a point. Great for quiet, instant recognition on the projector.'},
   {app:'timer',  emoji:'⏱️', title:'The workhorse',
    msg:'Set a time and go. Tip: press <kbd>Shift</kbd>+<kbd>T</kbd> to open a <b>second</b> timer for group rotations.'},
-  {app:null,     emoji:'🗓️', title:'One last thing — the schedule',
-   msg:'See the rail on the left? That\'s today. Hit 🎴 on it to grab <b>subject cards</b> and drag them onto sessions — like a velcro board.'},
+  {app:null,     emoji:'🗓️', title:'One last thing: your day',
+   msg:'The list down the side is today, and it moves along by itself. Its <b>cards button</b> opens subject cards you can drag onto a session, like a velcro board.'},
 ];
 let tourIdx=0;
 function startTour(){ tourIdx=0; showTourStep(); }
@@ -2558,7 +2455,7 @@ function showTourStep(){
   const s=TOUR[tourIdx];
   if(s.app){ try{ openApp(s.app); }catch(e){} }
   const p=document.createElement('div'); p.id='tour-pop';
-  p.innerHTML=`<div class="tour-head"><span class="tour-emoji">${s.emoji}</span>
+  p.innerHTML=`<div class="tour-head">${tile(s.app||'schedule')}
       <span class="tour-title">${s.title}</span>
       <span class="tour-count">${tourIdx+1}/${TOUR.length}</span>
       <button class="tour-x" title="End tour">✕</button></div>
@@ -2609,7 +2506,7 @@ function openStudentEditor(onSaved){
   const overlay=document.createElement('div'); overlay.className='modal-overlay';
   overlay.innerHTML=`
     <div class="modal">
-      <div class="modal-head">👩‍🏫 Edit students
+      <div class="modal-head">Edit students
         <button class="btn sm nav-cards" data-sort title="Show the list alphabetically (doesn't change groups, seating or the picker)" style="margin-left:auto">A→Z</button>
         <span class="muted" data-n style="font-weight:700;margin-left:8px"></span></div>
       <div class="modal-body"><div data-rows></div>
@@ -2890,7 +2787,7 @@ function nudgeBackup(){
   b.innerHTML=`<span>💾 Time for a backup — it's been a while. Clearing your browser would wipe your setup.</span>
     <button class="btn sm primary" data-go>Back up now</button>
     <button class="nudge-x" title="Later">✕</button>`;
-  document.body.appendChild(b);
+  document.getElementById('bars').appendChild(b);
   b.querySelector('[data-go]').onclick=async()=>{ await runBackup(true); b.remove(); };
   b.querySelector('.nudge-x').onclick=()=>b.remove();
 }
@@ -2908,7 +2805,7 @@ function openExportSetup(){
     ['backend','Backend connection (Supabase keys)',false],
   ].filter(([k])=>!(MyApps.inClass() && (k==='students'||k==='grid')));   // My apps classes are shared in My apps
   const overlay=document.createElement('div'); overlay.className='modal-overlay';
-  overlay.innerHTML=`<div class="modal"><div class="modal-head">📤 Export setup</div>
+  overlay.innerHTML=`<div class="modal"><div class="modal-head">Export setup</div>
     <div class="modal-body">
       <input class="field" data-name placeholder="Name this setup (optional, e.g. Year 3 Term 1)" style="margin-bottom:10px">
       <div>${items.map(([k,l,d])=>`<label class="tool-toggle" style="margin-bottom:6px"><input type="checkbox" data-k="${k}" ${d?'checked':''}> ${l}</label>`).join('')}</div>
@@ -2940,7 +2837,7 @@ function openExportSetup(){
 }
 function openImportSetup(){
   const overlay=document.createElement('div'); overlay.className='modal-overlay';
-  overlay.innerHTML=`<div class="modal"><div class="modal-head">📥 Import setup</div>
+  overlay.innerHTML=`<div class="modal"><div class="modal-head">Import setup</div>
     <div class="modal-body">
       <div class="hint" style="margin-bottom:8px">Paste a setup code, or choose a .json file from another teacher. Importing replaces the matching parts of your screen.</div>
       <textarea class="field" data-code placeholder="Paste setup code here…" style="min-height:84px;font-size:11px"></textarea>
@@ -2969,15 +2866,19 @@ function openImportSetup(){
    THEME
    ============================================================ */
 function applyTheme(){
-  document.documentElement.setAttribute('data-theme', SETTINGS.theme==='daylight'?'':SETTINGS.theme);
-  document.documentElement.setAttribute('data-dys', SETTINGS.dysFont?'1':'0');
-  if(SETTINGS.accent){
-    document.documentElement.style.setProperty('--accent',SETTINGS.accent);
-    document.documentElement.style.setProperty('--accent-ink', isLight(SETTINGS.accent)?'#243042':'#ffffff');
+  const el=document.documentElement, t=THEMES[SETTINGS.theme]?SETTINGS.theme:'daylight';   // a saved name we don't know shows the main look
+  el.setAttribute('data-theme', t);
+  el.setAttribute('data-dys', SETTINGS.dysFont?'1':'0');
+  el.setAttribute('data-calm', SETTINGS.calm?'1':'0');
+  el.style.setProperty('--ns', NAME_SIZES.some(n=>n[0]===SETTINGS.nameSize)?SETTINGS.nameSize:1);
+  if(/^#[0-9a-f]{6}$/i.test(SETTINGS.accent||'')){
+    el.style.setProperty('--accent',SETTINGS.accent);
+    el.style.setProperty('--accent-ink', isLight(SETTINGS.accent)?'#1a1733':'#ffffff');
   }else{
-    document.documentElement.style.removeProperty('--accent');
-    document.documentElement.style.removeProperty('--accent-ink');
+    el.style.removeProperty('--accent');
+    el.style.removeProperty('--accent-ink');
   }
+  if(typeof openWindows!=='undefined') requestAnimationFrame(fitAllWindows);
 }
 function saveSettings(){ Store.set('settings',SETTINGS); }
 
@@ -3168,7 +3069,7 @@ function nudgeClassList(){
   b.innerHTML=`<span>📋 Add your class list to unlock the name picker, groups, seating and points.</span>
     <button class="btn sm primary" data-go>Add class list</button>
     <button class="nudge-x" title="Dismiss">✕</button>`;
-  document.body.appendChild(b);
+  document.getElementById('bars').appendChild(b);
   b.querySelector('[data-go]').onclick=()=>{ b.remove(); openWelcome(); };
   b.querySelector('.nudge-x').onclick=()=>b.remove();
 }
@@ -3232,7 +3133,7 @@ function showUpdatePrompt(reg){
   b.innerHTML=`<span>✨ <b>A new version of Classroom OS is ready.</b> Your setup is safe — nothing will be lost.</span>
     <button class="btn sm primary" data-go>Reload to update</button>
     <button class="nudge-x" title="Later">✕</button>`;
-  document.body.appendChild(b);
+  document.getElementById('bars').appendChild(b);
   b.querySelector('[data-go]').onclick=()=>{
     if(reg.waiting) reg.waiting.postMessage('SKIP_WAITING');   // controllerchange then reloads us
     else location.reload();
@@ -3256,9 +3157,7 @@ function openFromQuery(){
 
 /* clock */
 function clock(){
-  const now=new Date();
-  document.getElementById('td-clock').textContent=now.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
-  document.getElementById('td-date').textContent=now.toLocaleDateString([], {weekday:'long',day:'numeric',month:'long'});
+  document.getElementById('td-clock').textContent=new Date().toLocaleTimeString('en-AU',{hour:'numeric',minute:'2-digit'}).replace(/\s*[ap]\.?m\.?/i,'');
 }
 
 /* Type-safe loaders. Storage can hold anything — a half-finished write, a value
@@ -3402,7 +3301,7 @@ async function boot(){
   }catch(e){}
   openFromQuery();                              // PWA shortcut deep links (?open=timer)
   // re-fit scaled tool content when the viewport changes size
-  let _fitT; window.addEventListener('resize',()=>{ clearTimeout(_fitT); _fitT=setTimeout(fitAllWindows,120); });
+  let _fitT; window.addEventListener('resize',()=>{ clearTimeout(_fitT); _fitT=setTimeout(fitAllWindows,120); closePop(); });
   // marker: boot reached the end. A throw anywhere above silently skips the rest of
   // init (this is exactly how the schedule rail once vanished), so the smoke test
   // asserts this flag rather than merely that boot() didn't throw.
@@ -3434,14 +3333,14 @@ const KEYS = [
 ];
 function shortcutsHelp(){
   const rows = KEYS.filter(x=>APPS[x.id]).map(x=>
-    `<div class="ks-row"><kbd>${x.k===','?',':x.k.toUpperCase()}</kbd><span>${APPS[x.id].emoji} ${esc(x.d)}</span></div>`).join('');
+    `<div class="ks-row"><kbd>${x.k===','?',':x.k.toUpperCase()}</kbd>${tile(x.id)}<span>${esc(x.d)}</span></div>`).join('');
   const extra = [
-    ['S','Toggle schedule rail'],['L','Arrange open tools'],['Z','Undo'],['Y','Redo'],
+    ['S','Show or hide the day list'],['L','Tidy up the open tools'],['Z','Undo'],['Y','Redo'],
     ['Esc','Close top window / exit slides'],['?','This list'],
   ].map(([k,d])=>`<div class="ks-row"><kbd>${k}</kbd><span>${d}</span></div>`).join('');
   const ov=document.createElement('div'); ov.className='modal-overlay';
   ov.innerHTML=`<div class="modal wide" style="width:min(620px,94vw)">
-    <div class="modal-head">⌨️ Keyboard shortcuts<button class="x" data-close style="margin-left:auto">✕</button></div>
+    <div class="modal-head">Keyboard shortcuts<button class="x" data-close style="margin-left:auto">✕</button></div>
     <div class="modal-body">
       <div class="hint" style="margin-bottom:10px">Press a key on its own to open that tool. Hold <kbd>Shift</kbd> with a tool key to open a <b>second</b> copy. Shortcuts are ignored while you're typing.</div>
       <div class="ks-grid">${rows}</div>
@@ -3465,8 +3364,8 @@ function initKeys(){
     const k=(e.key||'').toLowerCase();
     if(k==='?'||(k==='/'&&e.shiftKey)){ e.preventDefault(); shortcutsHelp(); return; }
     if(k==='escape'){
-      const wins=[...document.querySelectorAll('.win')];
-      if(wins.length){ const top=wins.reduce((a,b)=>(+b.style.zIndex||0)>(+a.style.zIndex||0)?b:a);
+      const top=frontWin();   // never one that's put away: it would vanish unseen
+      if(top){
         const c=top.querySelector('.win-btn.close'); if(c){ e.preventDefault(); c.click(); } }
       return;
     }

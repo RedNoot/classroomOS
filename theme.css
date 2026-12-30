@@ -1,0 +1,74 @@
+/* Classroom OS: every colour, size and font in one place. Nothing else in the app should name a colour of its own.
+   To add a colour set (Rockpool, say): copy the first colour block below as [data-theme="rockpool"]{…}, change the
+   values, and add one line to THEMES in look.js. That is all: every tool reads these names. */
+@font-face{font-family:'Bricolage Grotesque';src:url(./fonts/bricolage.woff2) format('woff2');font-weight:200 800;font-display:swap}
+@font-face{font-family:'OpenDyslexic';src:url(./fonts/opendyslexic-400.woff2) format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:'OpenDyslexic';src:url(./fonts/opendyslexic-700.woff2) format('woff2');font-weight:700;font-display:swap}
+
+/* ===== Lorikeet (saved as "daylight", so nobody's saved choice changes) ===== */
+:root,[data-theme="daylight"]{
+  /* one bright colour per tool; dark words (--onc) sit on all of them */
+  --violet:#b9a2ff; --coral:#ff9684; --green:#7bd873; --yellow:#ffd83d; --orange:#ffab33; --blue:#62cbf5;
+  --lemon:#ffe66b; --grey:#c3d0e6; --pink:#ff9fcb; --teal:#5fd6c0;
+  --onc:#1a1733;
+  /* paper and words */
+  --paper:#fffefa; --ink:#1c1a3a; --soft:#565479; --line:#dcdcec;
+  /* the scene behind the windows */
+  --sky:#a9defa; --sky2:#d9f1ff; --hill1:#5cc08a; --hill2:#2f9e8f; --hill3:#ffd35a;
+  --now:#ffd83d;                     /* the session that is on now, and main buttons outside a tool */
+  --good:#1f8a54; --warn:#e08a00; --bad:#c8372b;   /* always with words or a shape beside them, never colour alone */
+  --mix:30%;                         /* how much of a tool's colour goes into its pale tint */
+}
+[data-theme="dusk"]{ color-scheme:dark;
+  --paper:#23214f; --ink:#ffffff; --soft:#c3c2ea; --line:#45438a;
+  --sky:#25306b; --sky2:#121135; --hill1:#2c4a80; --hill2:#1c2d5c; --hill3:#ffe39a;
+  --good:#5fd68f; --warn:#ffc04d; --bad:#ff9384; --mix:24%;
+}
+[data-theme="meadow"]{
+  --paper:#fdfff8; --ink:#1b3320; --soft:#46654b; --line:#d9e8cf;
+  --sky:#cdebc0; --sky2:#eef9e2; --hill1:#8fcb6b; --hill2:#4f9a4d; --hill3:#ffe07a; --now:#c9ec7c;
+}
+[data-theme="sunset"]{
+  --paper:#fffaf3; --ink:#3d1f14; --soft:#75503d; --line:#f0ddca;
+  --sky:#ffc998; --sky2:#ffead3; --hill1:#f08a4b; --hill2:#b9502f; --hill3:#ffe08a; --now:#ffc46b;
+}
+
+/* ===== each tool's colour: change it here and it changes everywhere ===== */
+:root,[data-theme]{
+  --timer:var(--violet); --names:var(--coral); --groups:var(--green); --queue:var(--yellow); --points:var(--orange);
+  --noise:var(--blue); --grid:var(--lemon); --settings:var(--grey); --task:var(--teal); --slides:var(--pink);
+  --cork:var(--orange); --seating:var(--teal); --schedule:var(--yellow); --spinner:var(--pink); --dice:var(--blue);
+  --jobs:var(--green); --scoreboard:var(--coral); --behavior:var(--violet); --pomodoro:var(--coral);
+  --countdown:var(--pink); --settle:var(--teal); --activity:var(--lemon); --reminders:var(--blue); --forms:var(--violet);
+}
+
+/* ===== type, spacing, corners, shadows, motion ===== */
+:root{
+  --font:'Bricolage Grotesque','Trebuchet MS',system-ui,sans-serif; --track:0; --word:0;
+  --text:18px; --text-s:16px; --title:22px; --btn:19px;   /* nothing on the board goes under 16px */
+  --name:22px;                                            /* a student's name is never smaller than this */
+  --ns:1;                                                 /* the teacher's "Size of names": 1, 1.15 or 1.3 */
+  --gap:12px; --pad:16px; --tap:50px; --tap-s:44px;
+  --r:5px;
+  --lift:0 1px 2px #0003,0 9px 20px -4px #0004;           /* windows and pop-ups */
+  --lift-s:0 2px 3px #0002;                               /* small paper cards */
+  --lay:.34s cubic-bezier(.2,.8,.3,1);                    /* a piece of paper being put down */
+  --shelf:84px;
+  /* z order: windows stay in 100..899 (the focus counter is held to that), everything above is fixed on purpose */
+  --z-win-min:100; --z-win-max:899; --z-chrome:1000; --z-popout:1100; --z-toast:2000; --z-nudge:2200;
+  --z-modal:3000; --z-modal-top:3100; --z-demobar:3500;
+}
+html[data-dys="1"]{--font:'OpenDyslexic','Comic Sans MS','Comic Neue',Verdana,sans-serif;--track:.02em;--word:.1em;--text:17px;--title:19px;--btn:17px}
+
+/* ===== the colour a thing takes =====
+   --c is "this tool's colour". A window sets it; everything inside just uses var(--c) and var(--tint).
+   Outside windows it is the teacher's accent colour if they chose one, otherwise --now. */
+:root{--accent:var(--now);--accent-ink:var(--onc);--c:var(--accent)}
+.win,[data-c]{--accent:var(--c);--accent-ink:var(--onc)}
+*{--tint:color-mix(in srgb,var(--c) var(--mix),var(--paper));
+  --edge:color-mix(in srgb,var(--c) 65%,#1a1733);           /* the darker side of a coloured block */
+  --accent-text:color-mix(in srgb,var(--c) 34%,var(--ink))} /* words in the tool's colour, dark enough to read on paper */
+
+/* ===== old names, so a tool that hasn't been restyled yet still gets the new colours ===== */
+:root,[data-theme]{--bg1:var(--sky2);--bg2:var(--sky);--surface:var(--paper);--ink-soft:var(--soft);--shadow:var(--lift);--radius:var(--r)}
+*{--surface-2:color-mix(in srgb,var(--c) 12%,var(--paper))}

@@ -322,7 +322,7 @@ const MyApps = (() => {
     document.getElementById('ma-note')?.remove();
     const b = document.createElement('div'); b.id = 'ma-note'; b.className = 'ma-bar'; b.setAttribute('role', 'status');
     b.innerHTML = `<span>${e(text)}</span><button class="nudge-x" title="Close" aria-label="Close">✕</button>`;
-    document.body.appendChild(b); const t = setTimeout(() => b.remove(), 9000);
+    $('#bars').appendChild(b); const t = setTimeout(() => b.remove(), 9000);
     $('.nudge-x', b).onclick = () => { clearTimeout(t); b.remove(); };
   }
   /* The button in the top bar: "Sign in", or the class that's open. */
@@ -337,13 +337,14 @@ const MyApps = (() => {
     const b = $('#cls-chip'); if(!b) return;
     const waiting = A && unsent().length, s = state === 'ok' && waiting ? 'saving' : state;
     b.className = A ? 'on ' + s : ''; b.title = A ? SAY[s] : 'Use your classes from My apps';
-    b.innerHTML = busyWith ? e(busyWith) : A ? `<span class="ma-name">${e(cls() ? roster(cls()).name : 'Typed class')}</span><i aria-hidden="true"></i><span aria-hidden="true">▾</span>` : 'Sign in';
+    b.innerHTML = busyWith ? e(busyWith) : A ? `<span class="ma-name">${e(cls() ? roster(cls()).name : 'Typed class')}</span><i aria-hidden="true"></i>${I('down')}` : 'Sign in';
+    deskGreeting();
     const m = $('#cls-menu [data-state]'); if(m) m.textContent = SAY[s];
     const bar = $('#ma-again');
     if(state === 'again' && A && !bar){
       const x = document.createElement('div'); x.id = 'ma-again'; x.className = 'ma-bar';
       x.innerHTML = '<span>Sign in again to keep your computers in step. Everything is still saving on this one.</span><button class="btn sm primary">Sign in</button><button class="nudge-x" title="Later" aria-label="Later">✕</button>';
-      document.body.appendChild(x); $('.btn', x).onclick = () => toSignIn(); $('.nudge-x', x).onclick = () => { x.hidden = true; };
+      $('#bars').appendChild(x); $('.btn', x).onclick = () => toSignIn(); $('.nudge-x', x).onclick = () => { x.hidden = true; };
     }else if(state !== 'again') bar?.remove();
   }
   const typed = () => (read('students') || []).length;
@@ -359,15 +360,17 @@ const MyApps = (() => {
     m.innerHTML = !A
       ? `<p><b>Use your classes from My apps</b></p><p class="hint">Sign in once and your class lists are here, the same as in the other robmakes apps. Points, seating, jobs and task boards follow you to your other computers. Behaviour notes stay on this one.</p>
          <button class="btn primary ma-wide" data-act="in">Sign in with My apps</button><p class="hint">Rather not? Typed names keep working, only on this computer.</p>${foot}`
-      : `<div class="ma-list">${A.classes.map(c => item('open', `<span class="ma-tick">${c.id === cls() ? '✓' : ''}</span><span class="ma-name">${e(c.name)}</span>`, `data-id="${e(c.id)}" ${c.id === cls() ? 'aria-current="true"' : ''}`)).join('')}
-         ${typed() || !cls() ? item('typed', `<span class="ma-tick">${cls() ? '' : '✓'}</span><span class="ma-name">Typed class <small>this computer only</small></span>`) : ''}</div>
+      : `<div class="ma-list">${A.classes.map(c => item('open', `<span class="ma-tick">${c.id === cls() ? I('tick') : ''}</span><span class="ma-name">${e(c.name)}</span>`, `data-id="${e(c.id)}" ${c.id === cls() ? 'aria-current="true"' : ''}`)).join('')}
+         ${typed() || !cls() ? item('typed', `<span class="ma-tick">${cls() ? '' : I('tick')}</span><span class="ma-name">Typed class <small>this computer only</small></span>`) : ''}</div>
          ${A.classes.length + (typed() || !cls() ? 1 : 0) > 1 ? `<label class="ma-keep"><input type="checkbox" data-keep ${keepsWindows() ? 'checked' : ''}><span>Keep my windows open when I switch class<small data-keep-hint>${windowsHint()}</small></span></label>` : ''}
-         ${state === 'again' ? item('in', '⚠ Sign in again') : ''}<div class="ma-sec">${A.canMake ? item('new', '＋ Make a new class') : ''}${cls() ? item('names', '↻ Check for name changes') : ''}${cls() && typed() ? item('bring', '⇢ Bring over my typed class…') : ''}${item('manage', '☑ Manage classes…')}</div>
+         ${state === 'again' ? item('in', 'Sign in again') : ''}<div class="ma-sec">${A.canMake ? item('new', I('plus')+'Make a new class') : ''}${cls() ? item('names', I('again')+'Check for name changes') : ''}${cls() && typed() ? item('bring', I('names')+'Bring over my typed class…') : ''}${item('manage', I('groups')+'Manage classes…')}</div>
          <div class="ma-sec"><p class="hint"><b>${e(A.name)}</b>${A.school ? ' · ' + e(A.school) : ''}<br><span data-state></span></p>
-         ${item('copy', '⬇ Save a copy of everything')}${item('apps', '▦ All my apps')}${item('out', '⎋ Sign out')}</div>${foot}`;
+         ${item('copy', I('backup')+'Save a copy of everything')}${item('apps', I('quarters')+'All my apps')}${item('out', I('back')+'Sign out')}</div>${foot}`;
     document.body.appendChild(m);
     const r = $('#cls-chip').getBoundingClientRect(), w = m.offsetWidth;
-    m.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.right - w)) + 'px'; m.style.top = r.bottom + 10 + 'px'; m.style.maxHeight = innerHeight - r.bottom - 20 + 'px';
+    m.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left)) + 'px';
+    if(r.top > innerHeight / 2){ m.style.bottom = innerHeight - r.top + 17 + 'px'; m.style.maxHeight = r.top - 27 + 'px'; }   // the shelf is at the bottom, except on a phone
+    else{ m.style.top = r.bottom + 8 + 'px'; m.style.maxHeight = innerHeight - r.bottom - 20 + 'px'; }
     const tick = $('[data-keep]', m); if(tick) tick.onchange = () => { SETTINGS.keepWindows = tick.checked; saveSettings(); $('[data-keep-hint]', m).textContent = windowsHint(); };
     m.onclick = async x => {
       const b = x.target.closest('[data-act]'); if(!b) return;

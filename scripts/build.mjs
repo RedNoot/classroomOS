@@ -2,7 +2,7 @@
    so teachers get the "Reload to update" bar). Used by scripts/deploy.mjs and the tests. */
 import fs from 'node:fs';
 
-const FILES = ['index.html', 'class-data.js', 'my-apps.js', 'my-apps.css', 'front.js', 'front.css', 'base.css', 'privacy.html', 'rednut-pill.svg', 'app-reporter.js', 'service-worker.js', 'manifest.json', '_headers',
+const FILES = ['index.html', 'class-data.js', 'my-apps.js', 'my-apps.css', 'front.js', 'front.css', 'theme.css', 'look.js', 'base.css', 'privacy.html', 'rednut-pill.svg', 'app-reporter.js', 'service-worker.js', 'manifest.json', '_headers',
   'icon.svg', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon-180.png', 'favicon.ico'];
 
 export function build(version){
