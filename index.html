@@ -288,7 +288,7 @@ function studentList(){
   return STUDENTS;
 }
 let ACTIVITIES = [];         // morning riddles/activities
-let REMINDERS = [];          // {id,label,time,recur,sound,dismiss,emoji,_firedToday}
+let REMINDERS = [];          // {id,label,time,days,sound,dismiss,emoji,_firedToday}
 let SPINNER = [];            // spinner entries
 let JOBS = [];               // job wheel entries
 let JOBASSIGN = {};          // { jobName: studentName }
@@ -2091,7 +2091,7 @@ function nextLabel(r){
   return DOW_SHORT[dt.getDay()]+' '+t;
 }
 function fireReminder(r){
-  toast({emoji:'🔔',title:r.label,msg:'Reminder · '+r.time,sound:r.sound,dismiss:r.dismiss,ms:8000,reminder:true});
+  toast({emoji:'🔔',title:r.label,msg:'Reminder · '+say12(r.time),sound:r.sound,dismiss:r.dismiss,ms:8000,reminder:true});
 }
 
 /* reminder clock loop */
@@ -2393,8 +2393,8 @@ function demoData(){
       '✍️ Finish it: "The classroom was as quiet as ____."','🌏 Name three things you\'d find in a rainforest.',
       '🎨 Draw an animal that doesn\'t exist and give it a name.'],
     reminders: [
-      {id:1, emoji:'📚', label:'Swap the home readers', time:'15:00', recur:[1,3], sound:'ding', dismiss:false},
-      {id:2, emoji:'🏃', label:'Sport — remind about hats', time:'13:20', recur:[4], sound:'bell', dismiss:false},
+      {id:1, emoji:'📚', label:'Swap the home readers', time:'15:00', days:[1,3], sound:'ding', dismiss:false},
+      {id:2, emoji:'🏃', label:'Sport — remind about hats', time:'13:20', days:[4], sound:'bell', dismiss:false},
     ],
     terms, weekplan,
   };
