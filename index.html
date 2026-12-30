@@ -77,7 +77,7 @@
   </div>
   <div class="center-col" style="height:auto;gap:1px;margin:6px 0 10px">
     <div style="font-size:46px" data-wx-emoji>⏳</div>
-    <div style="font-size:32px;font-weight:900" data-wx-temp>--°</div>
+    <div style="font-size:32px;font-weight:800" data-wx-temp>--°</div>
     <div class="muted" data-wx-cond></div>
   </div>
   <div class="row" style="text-align:center">
@@ -911,7 +911,7 @@ function reportBug(){
     <div class="modal-body">
       <div class="hint" style="margin-bottom:10px">Bugs, ideas, gripes — all welcome.</div>
       <div class="fb-kinds" data-kinds></div>
-      <textarea class="field" data-msg rows="6" placeholder="What happened, or what would you like?" style="width:100%;box-sizing:border-box;margin-top:12px;font-size:13.5px"></textarea>
+      <textarea class="field" data-msg rows="6" placeholder="What happened, or what would you like?" style="width:100%;box-sizing:border-box;margin-top:12px"></textarea>
       <div class="wc-privacy" style="margin-top:10px">🔒 We send your browser, the app version and any error details — <b>never your students' names</b>.</div>
     </div>
     <div class="modal-foot">
@@ -976,7 +976,7 @@ ${recent||'_None recorded._'}
     <div class="modal-head">${k.tag}<button class="x" data-close style="margin-left:auto">✕</button></div>
     <div class="modal-body">
       <div class="hint" style="margin-bottom:8px">Couldn't send automatically. Copy this and pass it on.</div>
-      <textarea class="field" readonly rows="14" style="width:100%;box-sizing:border-box;font-size:11px;font-family:monospace">${esc(body)}</textarea>
+      <textarea class="field" readonly rows="14" style="width:100%;box-sizing:border-box;font-size:16px;font-family:monospace">${esc(body)}</textarea>
     </div>
     <div class="modal-foot"><button class="btn sm" data-copy>📋 Copy</button><span style="flex:1"></span>
       <button class="btn primary" data-close>Done</button></div></div>`;
@@ -1428,7 +1428,7 @@ function makeAppButton(id){
 /* The dock shows as many tools as fit, then Settings and "All tools". A tool that's open is always in it. */
 function renderDock(){
   const dock=document.getElementById('dock'); if(!dock||dockDragId) return;
-  const each=isPhone()?74:innerWidth<1300?74:84, room=Math.max(3,Math.floor(dock.clientWidth/each)), withSettings=room>=6;
+  const each=isPhone()?74:SETTINGS.dysFont?100:innerWidth<1300?74:84, room=Math.max(3,Math.floor(dock.clientWidth/each)), withSettings=room>=6;
   const slots=room-1-(withSettings?1:0), ids=fullOrder().filter(toolOn), isOpen=id=>APPS[id].toggle?false:winsOf(id).length>0;
   let show=ids.slice(0,slots); const late=ids.filter(id=>isOpen(id)&&!show.includes(id)).slice(0,slots);
   if(!withSettings&&isOpen('settings')) late.push('settings');
@@ -1470,7 +1470,7 @@ function initDock(){
   document.getElementById('notif-btn').insertAdjacentHTML('afterbegin',I('bell'));
   syncAppFullBtn();
   document.getElementById('clock-btn').onclick=()=>peekSchedule();
-  if(typeof ResizeObserver!=='undefined') new ResizeObserver(()=>renderDock()).observe(document.getElementById('shelf'));
+  if(typeof ResizeObserver!=='undefined') new ResizeObserver(()=>renderDock()).observe(document.getElementById('dock'));
   syncFront();
 }
 
@@ -2808,10 +2808,10 @@ function openExportSetup(){
   overlay.innerHTML=`<div class="modal"><div class="modal-head">Export setup</div>
     <div class="modal-body">
       <input class="field" data-name placeholder="Name this setup (optional, e.g. Year 3 Term 1)" style="margin-bottom:10px">
-      <div>${items.map(([k,l,d])=>`<label class="tool-toggle" style="margin-bottom:6px"><input type="checkbox" data-k="${k}" ${d?'checked':''}> ${l}</label>`).join('')}</div>
+      <div>${items.map(([k,l,d])=>`<label class="check-row"><input type="checkbox" data-k="${k}" ${d?'checked':''}> ${l}</label>`).join('')}</div>
       <div class="hint" data-warn style="margin-top:4px"></div>
       <div data-out style="display:none;margin-top:10px">
-        <textarea class="field" data-code readonly style="min-height:84px;font-size:11px"></textarea>
+        <textarea class="field" data-code readonly style="min-height:84px;font-size:16px"></textarea>
         <div class="row" style="margin-top:6px"><button class="btn primary sm" data-copy>Copy code</button><button class="btn sm" data-dl>Download .json file</button></div>
         <div class="hint" style="margin-top:6px">Send the code (or file) to another teacher. They paste it into Import setup.</div>
       </div>
@@ -2840,7 +2840,7 @@ function openImportSetup(){
   overlay.innerHTML=`<div class="modal"><div class="modal-head">Import setup</div>
     <div class="modal-body">
       <div class="hint" style="margin-bottom:8px">Paste a setup code, or choose a .json file from another teacher. Importing replaces the matching parts of your screen.</div>
-      <textarea class="field" data-code placeholder="Paste setup code here…" style="min-height:84px;font-size:11px"></textarea>
+      <textarea class="field" data-code placeholder="Paste setup code here…" style="min-height:84px;font-size:16px"></textarea>
       <div class="row" style="margin-top:6px"><input type="file" accept=".json,application/json" data-file><button class="btn sm" data-check>Preview</button></div>
       <div data-preview class="hint" style="margin-top:8px"></div>
     </div>
@@ -2904,7 +2904,7 @@ function openWelcome(){
   const fromMyApps=MyApps.inClass();   // the names are already here
   let step=fromMyApps?2:1;
   const ov=document.createElement('div'); ov.className='modal-overlay welcome-overlay';
-  ov.innerHTML=`<div class="modal welcome-modal" style="width:min(620px,95vw)">
+  ov.innerHTML=`<div class="modal welcome-modal" style="width:min(720px,95vw)">
     <div class="modal-body" data-body></div>
     <div class="modal-foot" data-foot></div>
   </div>`;
@@ -2932,7 +2932,7 @@ function openWelcome(){
       <div class="wc-q">Who's in your class?</div>
       <div class="hint" style="margin-bottom:8px">This powers the name picker, groups, seating chart, points and jobs — it's the one thing worth doing first.</div>
       <div class="wc-tip">💡 Just trying it out? <b>Start with 2–3 names</b> — you don't need your whole class. You can add the rest any time.</div>
-      <textarea class="field" data-names rows="8" placeholder="Ava&#10;Ben&#10;Chloe&#10;&#10;…or paste your whole class list" style="width:100%;box-sizing:border-box;font-size:14px;line-height:1.5;margin-top:8px">${esc(names.join('\n'))}</textarea>
+      <textarea class="field" data-names rows="8" placeholder="Ava&#10;Ben&#10;Chloe&#10;&#10;…or paste your whole class list" style="width:100%;box-sizing:border-box;font-size:19px;line-height:1.5;margin-top:8px">${esc(names.join('\n'))}</textarea>
       <div class="row" style="margin-top:8px"><span class="hint" data-count>${names.length} student${names.length===1?'':'s'}</span></div>`;
     const ma=bodyEl.querySelector('[data-myapps]'); if(ma) ma.onclick=()=>MyApps.signIn();
     const ta=bodyEl.querySelector('[data-names]'), cnt=bodyEl.querySelector('[data-count]');
@@ -3344,7 +3344,7 @@ function shortcutsHelp(){
     <div class="modal-body">
       <div class="hint" style="margin-bottom:10px">Press a key on its own to open that tool. Hold <kbd>Shift</kbd> with a tool key to open a <b>second</b> copy. Shortcuts are ignored while you're typing.</div>
       <div class="ks-grid">${rows}</div>
-      <div style="font-weight:900;margin:14px 0 6px">Other</div>
+      <div style="font-weight:800;margin:14px 0 6px">Other</div>
       <div class="ks-grid">${extra}</div>
     </div>
     <div class="modal-foot"><button class="btn primary" data-close style="margin-left:auto">Done</button></div>

@@ -4,6 +4,14 @@
 **Way back:** `6260dabd-12b5-4b83-bce1-055244c705da` = 17-243a645, or `477f9f2f-f21b-4668-9d02-dbab4b62b960` = the set-up release 13-fff927a (the old page, no sign-in, plus the empty storage class). Saved class data stays on the server. Can't go back further than that.
 **Checked by Rob 2026-12-28:** real Google sign-in and a real iPad.
 
+## Overhaul, phase 1 (branch `overhaul`, folder D:\classroomOS-overhaul, NOT live, NOT merged)
+Cut paper look, Lorikeet colours, Settings as big cards. How to restyle a tool: `docs/design/overhaul/GUIDE.md`.
+- **Done:** the desktop, bottom bar and "All tools" tray, day list, windows, menus, dialogs, messages, Settings, Name picker, Timer. Each tool is now its own file in `tools/`, colours in `theme.css`, shared parts in `base.css`, icons in `look.js`, fonts in `fonts/`.
+- **Still to restyle:** the other 21 tools. They work and have the new colours, but not the new layouts.
+- **Saved settings:** nothing saved is rewritten. Daylight is now Lorikeet; Dusk, Meadow and Sunset are kept and redrawn. A saved accent colour colours the session that is on now and main buttons outside the tools. The dyslexia font now comes with the app (before, it only showed if the computer had it). New and optional: calm screen, size of names.
+- **Works differently:** a running timer stops when its window is closed; 1/5/10 min set the time and +1 adds a minute; tap the time to type one. Put-away tools come back from the bottom bar. On a phone one tool shows at a time and the board's layout is left alone.
+- **Next:** restyle the tools in four sets, then an independent check, then Rob plays with it. Deploy only when Rob says.
+
 ## Built, not live yet (29 Dec 2026, from Rob's dev notes)
 - **Names stay readable (8g3v):** Queue, Points, Behaviour, Jobs and Reminders used to shrink the whole list to fit (28 names in Queue came out under 3 px). Names are now 22 px or more at any window size, 25 px in a big window, in columns when there's room, and the list scrolls. Task Grid still shrinks, as Rob decided.
 - **Windows when you switch class (22wq):** a tick box in the class menu, "Keep my windows open when I switch class". Ticked is how it always worked. Unticked, each class brings back the windows it last had on that computer (`@<teacher>:<class>:windows`, tool names and positions only, never sent), and a class with none starts clear. The choice is saved with the other settings. A class-code form's QR or results screen goes back to the forms list on a switch, because it names the old class.

@@ -1,7 +1,7 @@
 /* Classroom OS in a real browser against a local My apps. Each story has its own teacher and browser window, so they run
    side by side. `npm run dev` in one window and PAIR=1 for quick reruns; SHOTS=folder saves pictures; ONLY=word picks stories. */
 import assert from 'node:assert/strict';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readdirSync } from 'node:fs';
 import { chromium } from 'playwright';
 import { startPair, ports, client, acctTeacher, inAccountsDb } from './local.mjs';
 
@@ -67,7 +67,7 @@ const stories = {
     assert.deepEqual(await pc.points(), { 'Ava T':5, 'Ava S':2, Ben:7 });
     assert.equal(await pc.page.evaluate(() => BEHAVIOR[0].name), 'Ben'); await pc.saved();
     // on the server and in this browser's copies: ids, never names; behaviour never sent; the typed class untouched
-    const here = await pc.page.evaluate(() => Object.entries(localStorage).filter(([k]) => /^cos_@.*:(points|seating|jobassign|grid|behavior)$/.test(k)).map(x => x[1]).join()); assert.ok(!/Ava|Ben|Chloe/.test(here), here);
+    const here = await pc.page.evaluate(() => Object.entries(localStorage).filter(([k]) => /^cos_@.*:(points|seating|jobassign|grid|behavior)$/.test(k)).map(x => x[1]).join()); const slip = here.match(/.{0,60}"(Ava|Ben|Chloe)( \w+)?["\\].{0,60}/); assert.ok(!slip, slip?.[0]);
     assert.deepEqual((await pc.ls('students')), TYPED.students); assert.equal((await pc.ls('points')).students.Zed, 9);
     // their other computer: straight in, same points, no behaviour notes
     const two = await computer(a, { view:{ width:390, height:780 } }); await two.open('/api/accounts/start'); await until('the class on the other computer', async () => (await two.points()).Ben === 7);
@@ -235,7 +235,7 @@ const stories = {
       const lists = { queue:'[data-list]', points:'[data-students]', behavior:'[data-log]', jobs:'[data-list]', reminders:'[data-list]' };
       await p.evaluate(names => { BEHAVIOR = names.map((name, i) => ({ id:i, name, type:'positive', note:'kind', time:'09:40' })); JOBS = names.map((_, i) => 'Job ' + i); POINTS.mode = 'students'; REMINDERS = names.map((_, i) => ({ id:i, label:'Library books ' + i, time:'10:00', days:[1, 2, 3], sound:'ding' })); }, students);
       for(const [id, sel] of Object.entries(lists)){
-        await show(id); if(id === 'queue') await p.locator('[data-all]').click();
+        await show(id); await p.evaluate(() => Promise.all(document.getAnimations().filter(a => a.effect.getTiming().iterations !== Infinity).map(a => a.finished.catch(() => 0)))); if(id === 'queue') await p.locator('[data-all]').click();
         for(const how of ['as it opens', 'small', 'maximised']){
           await p.evaluate(how => { const w = document.querySelector('.win'); if(how === 'small'){ w.style.width = '300px'; w.style.height = '260px'; fitWindowContent(w); } if(how === 'maximised') toggleWinMax(w); }, how); await p.waitForTimeout(120);
           const r = await p.evaluate(sel => { const b = document.querySelector('.win .win-body'), l = b.querySelector(sel), items = [...l.querySelectorAll('.list-item')], names = items.map(x => x.querySelector('.nm')); items.at(-1).scrollIntoView();
@@ -303,6 +303,9 @@ const stories = {
     await pc.done();
   },
 };
+/* Stories for one tool or a set of them can live in their own file: test/stories/<name>.mjs with
+   export default ({ computer, until, assert, NAMES }) => ({ async 'what it shows'(){ … } }) */
+for(const f of readdirSync(new URL('./stories/', import.meta.url)).filter(f => f.endsWith('.mjs'))) Object.assign(stories, (await import('./stories/' + f)).default({ computer, until, assert, NAMES, pair, mkClass, client, acctTeacher }));
 let bad = 0;
 try{
   await Promise.all(Object.entries(stories).filter(([n]) => !process.env.ONLY || n.includes(process.env.ONLY)).map(async ([name, fn]) => {

@@ -60,7 +60,7 @@ function buildSettings(body, win){
   body.innerHTML=`<div class="set">
     <div class="set-home"><input class="field" type="search" placeholder="Find a setting" aria-label="Find a setting" data-find>
       <div class="set-cards"></div></div>
-    ${Object.entries(PANES).map(([k,html])=>`<section class="set-sec" data-sec="${k}" style="--c:var(--${SETTING_CARDS[k].c})" hidden>
+    ${Object.entries(PANES).map(([k,html])=>`<section class="set-sec" data-c data-sec="${k}" style="--c:var(--${SETTING_CARDS[k].c})" hidden>
       <div class="set-back"><button class="btn" data-back>${I('back')}All settings</button><h3>${SETTING_CARDS[k].name}</h3></div><div class="set-pane">${html}</div></section>`).join('')}</div>`;
   const home=body.querySelector('.set-home'), cards=body.querySelector('.set-cards'), find=body.querySelector('[data-find]');
   function drawCards(){

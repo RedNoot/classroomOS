@@ -43,6 +43,10 @@ body.rail-right #desk-empty{right:172px}
 .dock-app:nth-child(4n+1) .tile{transform:rotate(-4deg)}.dock-app:nth-child(4n+2) .tile{transform:rotate(3deg)}.dock-app:nth-child(4n+3) .tile{transform:rotate(-2deg)}.dock-app:nth-child(4n) .tile{transform:rotate(5deg)}
 .dock-app:hover .tile,.dock-app:focus-visible .tile{transform:translateY(-5px)}
 .dock-app small{font-size:15px;font-weight:700;line-height:1.15;white-space:nowrap}
+[data-dys="1"] .dock-app{width:100px}
+[data-dys="1"] .tray .dock-app{width:auto}
+@media(max-width:699px){[data-dys="1"] #dock .dock-app{width:74px}[data-dys="1"] #dock small{font-size:13px}}
+[data-dys="1"] .tray .dock-app small{font-size:13px}
 .dock-app.dragging{opacity:.35}
 .dock-app.all-tools .tile{background:var(--ink);color:var(--paper)}
 /* open = a tab at the top edge; in front = a wide one; put away = an outline */
@@ -69,7 +73,7 @@ body.rail-right #desk-empty{right:172px}
 #sched-rail{position:fixed;top:14px;bottom:calc(var(--shelf) + 14px);z-index:var(--z-chrome);width:158px;display:none;flex-direction:column;gap:8px}
 #sched-rail.left{left:14px}#sched-rail.right{right:14px}
 body.has-demo-bar #sched-rail{top:62px}
-#sched-rail.peek{z-index:var(--z-popout);width:min(300px,calc(100vw - 28px));padding:12px;background:var(--sky2);border-radius:var(--r);box-shadow:var(--lift)}
+#sched-rail.peek{left:auto;right:14px;top:auto;bottom:calc(var(--shelf) + 12px);max-height:calc(100vh - 110px);z-index:var(--z-popout);width:min(300px,calc(100vw - 28px));padding:12px;background:var(--sky2);border-radius:var(--r);box-shadow:var(--lift)}
 #sched-rail.pinned,#sched-cardtray,#sched-flyout{z-index:var(--z-modal-top)}   /* so a subject card can be dropped on today from inside a pop-up */
 .sched-list{flex:0 1 auto;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:6px;scrollbar-width:none;padding:0 12px 5px;margin:0 -12px}
 .sched-list::-webkit-scrollbar{display:none}
@@ -117,6 +121,7 @@ body.hide-rail #sched-rail{display:none!important}
 .win.maxed .win-resize{display:none}
 /* full screen: the window is the whole screen, and only the ways out are left on its bar */
 .win.winfull,.win.winfull:fullscreen{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;max-width:none!important;max-height:none!important;z-index:var(--z-modal-top)!important;background:var(--c)}
+#desktop:has(.winfull){z-index:1150}   /* where the browser has no full screen of its own (an iPad): over the shelf, under messages */
 .win.winfull::before,.win.winfull .win-resize,.win.winfull :is(.more,.min,.max){display:none}
 .win.winfull .win-btn.full{display:grid}
 
@@ -272,6 +277,8 @@ textarea.field{resize:vertical;min-height:90px;line-height:1.5}
 input[type=checkbox],input[type=radio]{width:26px;height:26px;margin:0;flex:none;accent-color:var(--good);cursor:pointer}
 input[type=range]{accent-color:var(--edge);height:36px;cursor:pointer}
 input[type=color]{width:52px;height:46px;padding:3px;border:2px solid var(--soft);border-radius:var(--r);background:var(--paper);cursor:pointer}
+input[type=file]{font-size:17px;max-width:100%}
+input[type=file]::file-selector-button{min-height:var(--tap-s);border:0;border-radius:var(--r);background:var(--tint);color:var(--ink);padding:0 14px;margin-right:10px;font:700 17px var(--font);cursor:pointer}
 /* one of a few: .seg with buttons, the chosen one has .on (or aria-pressed=true) */
 .seg{display:inline-flex;gap:4px;padding:4px;border-radius:var(--r);background:var(--tint)}
 .seg button{border:0;border-radius:4px;background:none;color:var(--ink);min-height:42px;padding:0 15px;font-size:18px;font-weight:700;white-space:nowrap}
@@ -358,6 +365,7 @@ canvas.wheel{display:block;width:100%;height:100%;border-radius:50%}
   .win-body{padding:12px}
   .tray{grid-template-columns:repeat(4,1fr)}
   #notif-panel,#wx-panel{right:8px}
+  #sched-rail.peek{top:66px;bottom:auto;max-height:calc(100vh - 66px - var(--shelf) - 12px)}
   #demo-bar{justify-content:space-between}
   .modal-head{font-size:23px;padding-left:16px}.modal-body,.modal-foot{padding-left:16px;padding-right:16px}
 }
@@ -366,3 +374,4 @@ canvas.wheel{display:block;width:100%;height:100%;border-radius:50%}
 /* ===== stillness: the calm setting, or the computer's own "reduce motion" ===== */
 [data-calm="1"] *,[data-calm="1"] *::before,[data-calm="1"] *::after{animation:none!important;transition:none!important}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.check-row{display:flex;align-items:center;gap:10px;min-height:var(--tap-s);font-weight:600;cursor:pointer}
