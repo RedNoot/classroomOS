@@ -1,6 +1,7 @@
 /* reminders: this tool's own styles. Shared parts are in base.css. */
-.rem[hidden],.rem-form[hidden]{display:none}
+.rem[hidden],.rem-form[hidden],.rem [hidden]{display:none}
 .rem-foot{display:flex;gap:10px;flex:none}
+.rem>.big-list{flex:1 0 100px!important}
 .rem-foot .btn{white-space:nowrap}
 .rem-foot .primary{flex:1}
 .rem .list-item{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 14px;padding:8px 8px 8px 14px;box-shadow:inset 8px 0 0 var(--edge)}
@@ -32,6 +33,7 @@
 .dow{min-width:0;min-height:var(--tap);padding:0;border:0;border-radius:var(--r);background:var(--tint);color:var(--ink);font-size:18px;font-weight:700}
 .dow.on{background:var(--c);color:var(--onc);box-shadow:inset 0 0 0 3px var(--ink)}
 .rem-more{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px;font-size:18px}
+.rem-more .snd-pick{flex-wrap:wrap;max-width:100%}
 .rem-say{margin:0;font-size:17px;color:var(--soft)}
 .rem-say.bad{padding:8px 12px;border-left:8px solid var(--bad);background:color-mix(in srgb,var(--bad) 12%,var(--paper));color:var(--ink);font-weight:700}
 .rem-vol{padding:8px 12px;min-width:min(300px,80vw)}
@@ -59,3 +61,4 @@
   [data-dys="1"] .dow{letter-spacing:-.05em;font-size:14px}
 }
 @container (max-width:290px){.rem-foot .primary .i{display:none}.rem-foot .btn{padding-inline:10px}}
+@container (max-height:430px){.rem-say:not(.bad){display:none}.rem-fields{gap:9px}.rem-fields :is(.rem-what,.rem-time) .field,.rem-time .btn{min-height:48px}.rem-dow{margin-top:6px}}

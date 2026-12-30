@@ -1,7 +1,7 @@
 /* countdown: this tool's own styles. Shared parts are in base.css. */
 .cd{height:100%;container-type:size}
 .cd-main{height:100%;display:flex;flex-direction:column;align-items:center;gap:10px;min-height:0}
-.cd-main[hidden],.cd-form[hidden]{display:none}
+.cd [hidden]{display:none}
 /* the calendar page, hung on two rings */
 .cd-page{position:relative;flex:1;min-height:0;width:100%;display:flex;flex-direction:column;align-items:center;margin-top:12px;padding:0;border:0;border-radius:var(--r);background:var(--paper);color:var(--ink);box-shadow:var(--lift-s),0 0 0 1px var(--line),4px 5px 0 -1px var(--paper),4px 5px 0 0 var(--line),8px 10px 0 -2px var(--paper),8px 10px 0 -1px var(--line);animation:cd-hang var(--lay)}
 .cd-page::before,.cd-page::after{content:"";position:absolute;top:-12px;width:12px;height:26px;border-radius:8px;background:var(--ink);box-shadow:0 0 0 3px var(--paper)}

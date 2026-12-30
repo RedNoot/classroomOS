@@ -181,7 +181,7 @@
   .tt .modal-head h2{white-space:nowrap}
   .tt-scope{display:contents}.tt-bar .tt-gap{order:1}.tt [data-cards]{order:2}.tt-scope .field{order:3;flex:1;min-width:120px;max-width:none}.tt-weektools{order:4}
   .tt-time .btn{min-width:46px}
-  [data-dys="1"] .tt .modal-head h2{display:none}[data-dys="1"] .tt .seg button{padding:0 6px;font-size:16px;letter-spacing:0;word-spacing:0}
+  [data-dys="1"] .tt .modal-head h2{display:none}[data-dys="1"] .tt .seg button{padding:0 3px;font-size:16px;letter-spacing:0;word-spacing:0}
   .tt .modal-head{padding:10px 8px 8px 12px;gap:8px;font-size:20px}.tt .modal-head .tile{display:none}.tt-headgap{flex:1}
   .tt [data-cards] span{display:none}.tt [data-cards]{padding:3px 12px}
   .tt-time .field{width:136px;font-size:21px;padding:2px 8px}.tt-time ::-webkit-calendar-picker-indicator{display:none}

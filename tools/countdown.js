@@ -30,7 +30,7 @@ function buildCountdown(body, win){
         <span class="cd-num${n?'':' word'}" style="--n:${n?big.length:4}"><b>${big}</b></span>
         <span class="cd-sub">${n>0?`day${n>1?'s':''} to go`:n?`day${n<-1?'s':''} ago`:'It’s here!'}<small>${when}${n>13?`. ${spell(n)}`:''}</small></span></button>
       ${links?`<div class="cd-chain" style="--most:${Math.max(6,most)};--rows:${rows.length}" role="img" aria-label="A paper chain with ${n} link${n>1?'s':''} left">${links}</div>`:''}
-      <button class="btn sm cd-edit" data-edit title="Change it" aria-label="Change it">${I('pencil')}${n<0?'Count to something else':''}</button>`;
+      <button class="btn sm cd-edit" data-edit title="Change it" aria-label="Change it">${I('pencil')}</button>`;
     main.querySelector('.cd-page').onclick=main.querySelector('[data-edit]').onclick=()=>edit(true);
     if(!n&&countdownCheered!==d.date+name){ countdownCheered=d.date+name; setTimeout(()=>{ if(root.isConnected) party(main.querySelector('.cd-page')); },350); }
     firstTime=false;

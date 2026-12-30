@@ -15,7 +15,7 @@ function buildActivity(body, win){
   const st=win.act=win.act||{line:null,flip:false,seen:[],kind:'',draft:null};
   body.innerHTML=`<div class="act"><div class="act-main" data-main><button class="act-card" data-card></button>
         <div class="row act-foot"><button class="btn primary" data-new>${I('cards')}New card</button><button class="btn" data-reveal></button>
-          <select class="field sm" data-kind aria-label="Which cards"></select><button class="btn ghost" data-edit>${I('pencil')}<span>Edit cards</span></button></div></div>
+          <select class="field sm" data-kind aria-label="Which cards"></select><button class="btn ghost" data-edit title="Edit cards" aria-label="Edit cards">${I('pencil')}<span>Edit cards</span></button></div></div>
       <div class="act-edit" data-editor hidden><label for="act-${win.dataset.key}"><b>One card on each line</b><span class="hint">For an answer on the back, add <b>::</b> and then the answer. What has keys but opens no locks? <b>::</b> A piano</span></label>
         <textarea class="field" id="act-${win.dataset.key}" data-entries spellcheck="true"></textarea>
         <div class="row"><button class="btn primary" data-save>Save cards</button><button class="btn" data-cancel>Cancel</button><span class="muted" data-cnt></span></div></div></div>`;

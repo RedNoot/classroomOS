@@ -1,13 +1,13 @@
 /* activity: this tool's own styles. Shared parts are in base.css. */
 .act{height:100%;container-type:size}
 .act-main{height:100%;display:flex;flex-direction:column;gap:16px}
-.act-main[hidden],.act-edit[hidden]{display:none}
+.act [hidden]{display:none!important}
 /* the top card of the deck, with the rest peeking out under it */
 .act-card{--k:var(--c);position:relative;flex:1;min-height:0;width:calc(100% - 12px);display:flex;flex-direction:column;align-items:stretch;padding:0;border:0;border-radius:var(--r);background:var(--paper);color:var(--ink);text-align:center;box-shadow:inset 0 0 0 6px var(--k),var(--lift-s),6px 6px 0 -1px var(--paper),6px 6px 0 0 var(--line),12px 12px 0 -1px var(--c),12px 12px 0 0 var(--edge);cursor:default}
 .act-card.flips{cursor:pointer}
 .act-tab{align-self:flex-start;flex:none;max-width:100%;display:inline-flex;align-items:center;gap:9px;padding:9px 18px 9px 16px;border-radius:var(--r) 0 var(--r) 0;background:var(--k);color:var(--onc);font-size:clamp(18px,4.5cqmin,34px);font-weight:800;line-height:1.1}
 .act-tab i{font-style:normal;font-size:1.25em;line-height:1}
-.act-text{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;padding:8px 24px 16px;font-size:calc(clamp(21px,5.6cqmin,58px)*var(--fit,1));font-weight:800;line-height:1.2;text-wrap:balance}
+.act-text{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;padding:8px 24px 16px;font-size:calc(clamp(21px,7.5cqmin,78px)*var(--fit,1));font-weight:800;line-height:1.2;text-wrap:balance}
 .act-text .nm{margin:auto;max-width:100%;overflow-wrap:anywhere}
 .act-text.sizing .nm{overflow-wrap:normal}
 .act-q{flex:none;padding:10px 24px 0;font-size:clamp(17px,3.4cqmin,30px);font-weight:600;line-height:1.25;opacity:.85}
@@ -25,6 +25,7 @@
 .act-edit label{display:flex;flex-direction:column;gap:3px;font-size:20px}
 .act-edit textarea{flex:1;min-height:0;width:100%;resize:none;line-height:1.7;font-size:18px}
 .act-edit .row{display:flex;align-items:center;gap:10px}
+@container (max-width:860px){[data-dys="1"] .act-foot [data-edit] span{display:none}}
 @container (max-width:720px){.act-foot [data-edit] span{display:none}}
 @container (max-width:620px){.act-foot :is(select,[data-edit]){display:none}.act-foot .btn{flex:1;padding-inline:8px}}
 @container (max-width:400px){.act-foot .long{display:none}.act-foot .short{display:inline}}
