@@ -69,7 +69,9 @@ function inDb(state, fn){
 }
 
 export const DEV_PORTS = { port:8843, accountsPort:8844 };
-export const ports = own => process.env.PAIR ? DEV_PORTS : own;
+/* Two people testing at once: give each their own PORT_OFFSET (10, 20, …). */
+const OFF = Number(process.env.PORT_OFFSET) || 0;
+export const ports = own => process.env.PAIR ? DEV_PORTS : { port:own.port + OFF, accountsPort:own.accountsPort + OFF };
 
 /* A client that keeps cookies, one per teacher. Redirects are returned, not followed. */
 export function client(base){

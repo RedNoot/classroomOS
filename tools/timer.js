@@ -56,6 +56,7 @@ function buildTimer(body, win){
     if(s>0&&s!==total) set(Math.min(Math.round(s),86399)); };
   type.onkeydown=e=>{ if(e.key==='Enter') type.blur(); if(e.key==='Escape'){ e.stopPropagation(); type.value=''; type.blur(); } };
   // the sound lives in the window's menu (the three dots), so the face gets the room
-  win.moreMenu=()=>{ const d=document.createElement('div'); d.innerHTML=soundPickerHTML(toolSound('timer'),'When time’s up'); wireSoundPicker(d,v=>setToolSound('timer',v)); return d; };
+  win.moreMenu=()=>{ const d=document.createElement('div'); d.innerHTML=soundPickerHTML(toolSound('timer'),'When time’s up'); wireSoundPicker(d,v=>setToolSound('timer',v));
+    const more=hiddenRows(body,[['[data-m=count]','timer','Countdown'],['[data-m=watch]','timer','Stopwatch'],['[data-set="60"]','timer','1 minute'],['[data-set="300"]','timer','5 minutes'],['[data-set="600"]','timer','10 minutes'],['[data-add]','plus','Add a minute']]); if(more) d.prepend(more); return d; };
   show();
 }

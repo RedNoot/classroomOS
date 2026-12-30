@@ -53,6 +53,7 @@ function buildNames(body, win){
   body.querySelectorAll('[data-mode] button').forEach(b=>b.onclick=()=>{ if(busy) return; st.mode=b.dataset.m; showMode(); });
   $('[data-noRepeat]').onchange=e=>{ st.noRep=e.target.checked; upd(); };
   $('[data-restart]').onclick=()=>{ if(busy) return; st.done=[]; showMode(); };
+  win.moreMenu=()=>hiddenRows(body,[['[data-m=classic]','names','Shuffle'],['[data-m=wheel]','spinner','Wheel'],['[data-noRepeat]','groups','No repeats'],['[data-restart]','again','Start over'],['[data-edit]','pencil','Edit list']]);
   $('[data-edit]').onclick=()=>inApps?MyApps.editStudents():edit(ed.hidden);
   $('[data-cancel]').onclick=()=>edit(false);
   $('[data-save]').onclick=()=>{ STUDENTS=parseCSV(ta.value); Store.set('students',STUDENTS); st.done=[]; edit(!STUDENTS.length); showMode(); refreshOpen(['groups','queue','points','behavior','grid','settings','seating']); };

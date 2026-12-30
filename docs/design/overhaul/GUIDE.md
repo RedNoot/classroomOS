@@ -6,7 +6,8 @@ The look is **Cut paper** in **Lorikeet** colours. The target is `index.html` in
 - Each tool is `tools/<id>.js` and `tools/<id>.css`. Edit only those two for your tools.
 - Leave `index.html`, `theme.css`, `base.css`, `look.js`, `my-apps.css` and `service-worker.js` alone: they are shared. If you need a change there (a new icon, a different window size, a missing part), do what you can in your own files and put the change you want in your report.
 - Never edit `front.js`, `front.css` or `front/`: they are generated.
-- Tests for your tools go in a new file, `test/stories/<your-set>.mjs`. It is picked up by itself. See the top of `test/browser.mjs`.
+- Tests for your tools go in a new file, `test/stories/<your-set>.mjs`. It is picked up by itself. Copy `test/stories/look.mjs`.
+- One git worktree and one branch each. Run tests with your own `PORT_OFFSET` (10, 20, 30, 40), so two people's tests don't collide.
 - Start every CSS rule with your tool's own class (`.dice …`), so it can't touch another tool.
 
 ## Colours and sizes: never type one in
@@ -36,7 +37,7 @@ Inside a window, `--c` is already this tool's colour. Use:
 1. Put `body.dataset.nofit='1'` at the start of your build function (unless `APPS` already says `nofit:true`). The window then stops shrinking your tool to fit.
 2. Make the outer element `height:100%; display:flex; flex-direction:column; container-type:size`.
 3. The thing the class looks at gets `flex:1; min-height:0` and grows with `cqw`/`cqh`. The controls sit below at a fixed size.
-4. Use `@container` rules for narrow and short windows, never `@media`: a small window on a big board matters as much as a phone. Hide the least-used controls first.
+4. Use `@container` rules for narrow and short windows, never `@media`: a small window on a big board matters as much as a phone. Hide the least-used controls first, and put every control you hide in the three-dot menu with `win.moreMenu = () => hiddenRows(body, [['[data-edit]','pencil','Edit list']])` (Name picker does this).
 
 ## The three-dot menu and the tips
 - Seldom-used options go in the window's menu: `win.moreMenu = () => element` (Timer keeps its sound there).

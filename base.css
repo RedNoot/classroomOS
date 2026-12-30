@@ -43,10 +43,12 @@ body.rail-right #desk-empty{right:172px}
 .dock-app:nth-child(4n+1) .tile{transform:rotate(-4deg)}.dock-app:nth-child(4n+2) .tile{transform:rotate(3deg)}.dock-app:nth-child(4n+3) .tile{transform:rotate(-2deg)}.dock-app:nth-child(4n) .tile{transform:rotate(5deg)}
 .dock-app:hover .tile,.dock-app:focus-visible .tile{transform:translateY(-5px)}
 .dock-app small{font-size:15px;font-weight:700;line-height:1.15;white-space:nowrap}
-[data-dys="1"] .dock-app{width:100px}
+[data-dys="1"] .dock-app{width:112px}
+[data-dys="1"] .dock-app small{font-size:16px;letter-spacing:0;word-spacing:0;white-space:normal;line-height:1}
+[data-dys="1"] #sched-rail{width:190px}
 [data-dys="1"] .tray .dock-app{width:auto}
-@media(max-width:699px){[data-dys="1"] #dock .dock-app{width:74px}[data-dys="1"] #dock small{font-size:13px}}
-[data-dys="1"] .tray .dock-app small{font-size:13px}
+@media(max-width:699px){[data-dys="1"] #dock .dock-app{width:74px}[data-dys="1"] .tray{grid-template-columns:repeat(3,1fr)}}
+[data-dys="1"] .tray{grid-template-columns:repeat(auto-fill,minmax(124px,1fr))}
 .dock-app.dragging{opacity:.35}
 .dock-app.all-tools .tile{background:var(--ink);color:var(--paper)}
 /* open = a tab at the top edge; in front = a wide one; put away = an outline */
@@ -375,3 +377,5 @@ canvas.wheel{display:block;width:100%;height:100%;border-radius:50%}
 [data-calm="1"] *,[data-calm="1"] *::before,[data-calm="1"] *::after{animation:none!important;transition:none!important}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .check-row{display:flex;align-items:center;gap:10px;min-height:var(--tap-s);font-weight:600;cursor:pointer}
+.tool-toggle{display:flex;align-items:center;gap:10px;min-height:var(--tap-s);font-weight:600}
+.tool-toggle .switch{margin-left:auto}

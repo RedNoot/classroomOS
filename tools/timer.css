@@ -5,12 +5,12 @@
 .timer-pair{height:100%;display:flex;align-items:center;justify-content:center;gap:5cqw}
 .timer-face{position:relative;flex:none;width:min(34cqw,94cqh);aspect-ratio:1;border-radius:50%;background:conic-gradient(var(--c) calc(var(--p)*360deg),var(--tint) 0);box-shadow:inset 0 0 0 6px var(--paper),0 0 0 4px var(--ink)}
 .timer-face::after{content:"";position:absolute;inset:44%;border-radius:50%;background:var(--ink)}
-.timer-time{border:0;background:none;padding:0;color:var(--ink);font-size:min(23cqw,70cqh);font-weight:800;line-height:.85;font-variant-numeric:tabular-nums;letter-spacing:-.02em;white-space:nowrap;border-radius:var(--r)}
+.timer-time{border:0;background:none;padding:0;color:var(--ink);font-size:min(calc(23cqw/var(--num,1)),70cqh);font-weight:800;line-height:.85;font-variant-numeric:tabular-nums;letter-spacing:-.02em;white-space:nowrap;border-radius:var(--r)}
 .timer-time:disabled{cursor:default}
 .timer-time:hover:not(:disabled){background:var(--tint)}
-.long .timer-time{font-size:min(15cqw,60cqh)}
+.long .timer-time{font-size:min(calc(15cqw/var(--num,1)),60cqh)}
 .timer-type{width:3.2em;height:auto;font-size:min(20cqw,56cqh);font-weight:800;text-align:center;padding:0 .1em}
-.done .timer-time{font-size:min(17cqw,60cqh);animation:throb .6s ease-in-out infinite alternate}
+.done .timer-time{font-size:min(calc(17cqw/var(--num,1)),60cqh);animation:throb .6s ease-in-out infinite alternate}
 .done .timer-face{background:var(--c)}
 @keyframes throb{to{transform:scale(1.06)}}
 .timer-row{flex:none;justify-content:center;gap:10px 18px}
@@ -21,4 +21,4 @@
 @container(max-width:430px){.timer-sets span{display:none}.timer-row .btn{padding:4px 12px}.timer-go .primary{min-width:84px}}
 @container(max-width:430px) and (max-height:330px){.timer-mode{display:none}}
 @container(max-width:330px) and (max-height:330px){.timer-sets{display:none}}
-@container(max-aspect-ratio:1/1){.timer-pair{flex-direction:column;gap:5cqh}.timer-face{width:min(80cqw,56cqh)}.timer-time{font-size:min(35cqw,34cqh)}.done .timer-time{font-size:min(20cqw,30cqh)}.long .timer-time{font-size:min(22cqw,30cqh)}}
+@container(max-aspect-ratio:1/1){.timer-pair{flex-direction:column;gap:5cqh}.timer-face{width:min(80cqw,56cqh)}.timer-time{font-size:min(calc(35cqw/var(--num,1)),34cqh)}.done .timer-time{font-size:min(calc(20cqw/var(--num,1)),30cqh)}.long .timer-time{font-size:min(calc(22cqw/var(--num,1)),30cqh)}}

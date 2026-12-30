@@ -493,7 +493,7 @@ const APPS = {
   activity: {name:'Morning',     build:(b,w)=>buildActivity(b,w), w:600, h:400},
   reminders:{name:'Reminders',   build:(b,w)=>buildReminders(b,w), w:600, h:480, nofit:true},
   forms:    {name:'Forms & QR',  short:'Forms', build:(b,w)=>buildForms(b,w), w:640, h:480},
-  settings: {name:'Settings',    build:(b,w)=>buildSettings(b,w), w:900, h:640, nofit:true},
+  settings: {name:'Settings',    build:(b,w)=>buildSettings(b,w), w:900, h:640, tall:900, nofit:true},
 };
 const shortName=id=>APPS[id].short||APPS[id].name;
 /* the order in the dock until a teacher drags one somewhere else (their own order is SETTINGS.order) */
@@ -704,7 +704,7 @@ function openApp(id, forceNew){
   win.className='win'+(id==='settings'?' win-settings':'');
   win.dataset.app=id; win.dataset.key=key;
   win.style.setProperty('--c',`var(--${id})`);
-  placeWin(win, freeSpot(app.w||560, app.h||420));
+  { const a=workArea(); placeWin(win, freeSpot(app.w||560, a.h>a.w&&app.tall||app.h||420)); }
   if(zTop>=Z_WIN_MAX) restackWindows();
   win.style.zIndex = ++zTop; win.style.display='flex';
   win.setAttribute('role','dialog'); win.setAttribute('aria-label',app.name);
@@ -770,8 +770,20 @@ function winMenu(win, btn){
   const on=(c,f)=>{ const b=el.querySelector('.win-btn-'+c); if(b) b.onclick=()=>{ closePop(); f(); }; };
   on('help',()=>openGuide(id)); on('full',()=>toggleWinFull(win)); on('dup',()=>openApp(id,true));
   on('left',()=>snapHalf(win,'left')); on('right',()=>snapHalf(win,'right'));
-  if(win.moreMenu){ const x=document.createElement('div'); x.className='menu-extra'; x.append(win.moreMenu()); el.append(x); }   // a tool's own seldom-used options
+  const own=win.moreMenu&&win.moreMenu();   // a tool's own seldom-used options
+  if(own){ const x=document.createElement('div'); x.className='menu-extra'; x.append(own); el.append(x); }
   openPop(btn, el);
+}
+/* Controls a small window has no room for go in the three-dot menu, so nothing is ever out of reach:
+   win.moreMenu = () => hiddenRows(body, [['[data-edit]','pencil','Edit list'], …]). Only the ones hidden right now are listed. */
+function hiddenRows(body, list){
+  const el=document.createElement('div');
+  for(const [sel,icon,label] of list){
+    const c=body.querySelector(sel); if(!c||c.offsetParent||c.hidden) continue;
+    const b=document.createElement('button'), on=c.matches('input')?c.checked:c.classList.contains('on'); b.className='menu-row'; b.disabled=c.disabled;
+    b.innerHTML=`${I(on?'tick':icon)}<span>${esc(label)}</span>`; b.onclick=()=>{ closePop(); c.click(); }; el.append(b);
+  }
+  return el.children.length?el:null;
 }
 const app_lower=id=>APPS[id].name.toLowerCase().replace(' qr',' QR');
 
@@ -1077,7 +1089,7 @@ async function sendFeedback(kind, text){
    so snapped windows never hide under the chrome. */
 function workArea(){
   if(isPhone()) return { x:14, y:14, w:1100, h:580 };          // a phone fills its screen by CSS; this is what gets remembered for the board
-  const pad=14, top=pad+(document.body.classList.contains('has-demo-bar')?48:0), rail=railShown()?186:pad, right=SCHEDULE?.side==='right';
+  const pad=14, top=pad+(document.body.classList.contains('has-demo-bar')?48:0), rail=railShown()?(SETTINGS.dysFont?218:186):pad, right=SCHEDULE?.side==='right';
   return { x:right?pad:rail, y:top, w:innerWidth-rail-pad-6, h:innerHeight-top-84-20 };   // 84 = the shelf, 20 and 6 leave room for a window's paper edge
 }
 function placeWin(win, r){
@@ -1428,7 +1440,7 @@ function makeAppButton(id){
 /* The dock shows as many tools as fit, then Settings and "All tools". A tool that's open is always in it. */
 function renderDock(){
   const dock=document.getElementById('dock'); if(!dock||dockDragId) return;
-  const each=isPhone()?74:SETTINGS.dysFont?100:innerWidth<1300?74:84, room=Math.max(3,Math.floor(dock.clientWidth/each)), withSettings=room>=6;
+  const each=isPhone()?74:SETTINGS.dysFont?112:innerWidth<1300?74:84, room=Math.max(3,Math.floor(dock.clientWidth/each)), withSettings=room>=6;
   const slots=room-1-(withSettings?1:0), ids=fullOrder().filter(toolOn), isOpen=id=>APPS[id].toggle?false:winsOf(id).length>0;
   let show=ids.slice(0,slots); const late=ids.filter(id=>isOpen(id)&&!show.includes(id)).slice(0,slots);
   if(!withSettings&&isOpen('settings')) late.push('settings');

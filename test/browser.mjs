@@ -21,6 +21,9 @@ async function computer(a, { typed, view = { width:1280, height:800 }, sw = 'blo
   if(a) await cx.addCookies([...a.jar].map(([name, value]) => ({ name, value, url:pair.acc.base })));
   await cx.route(/relay\.robmakes|devnotes\.robmakes|cdnjs|open-meteo|fonts\./, r => r.abort());
   if(typed) await cx.addInitScript(t => { if(!localStorage.getItem('cos_seen')) for(const [k, v] of Object.entries(t)) localStorage.setItem('cos_' + k, JSON.stringify(v)); }, { seen:true, ...typed });
+  // every single write of class data is watched, not just what is there at the end: a student's name must never be in one
+  await cx.exposeFunction('__slip', t => errors.push('a name was saved: ' + t));
+  await cx.addInitScript(() => { const set = Storage.prototype.setItem; Storage.prototype.setItem = function(k, v){ const m = /^cos_@.*:(points|seating|jobassign|grid|behavior)$/.test(k) && String(v).match(/.{0,40}["\\0](Ava|Ben|Chloe|Dev|Zed)( \w+)?["\\].{0,40}/); if(m) globalThis.__slip(k.split(':').pop() + ' ' + m[0]); return set.call(this, k, v); }; });
   const page = await cx.newPage();
   page.on('request', r => { if(r.url().startsWith(OS + '/api/')) apis.push(r.url().slice(OS.length)); });
   page.on('pageerror', e => errors.push(e.message)); page.on('dialog', d => d.accept());
@@ -69,8 +72,10 @@ const stories = {
     // on the server and in this browser's copies: ids, never names; behaviour never sent; the typed class untouched
     const here = await pc.page.evaluate(() => Object.entries(localStorage).filter(([k]) => /^cos_@.*:(points|seating|jobassign|grid|behavior)$/.test(k)).map(x => x[1]).join()); const slip = here.match(/.{0,60}"(Ava|Ben|Chloe)( \w+)?["\\].{0,60}/); assert.ok(!slip, slip?.[0]);
     assert.deepEqual((await pc.ls('students')), TYPED.students); assert.equal((await pc.ls('points')).students.Zed, 9);
-    // their other computer: straight in, same points, no behaviour notes
-    const two = await computer(a, { view:{ width:390, height:780 } }); await two.open('/api/accounts/start'); await until('the class on the other computer', async () => (await two.points()).Ben === 7);
+    await pc.page.evaluate(() => { Object.assign(SETTINGS, { calm:true, nameSize:1.3 }); applyTheme(); saveSettings(); }); await new Promise(r => setTimeout(r, 300)); await pc.saved();
+    assert.deepEqual(await pc.page.evaluate(async () => { const t = JSON.stringify(await buildFullBackup()); return [/calm\W+true/.test(t), /nameSize\W+1\.3/.test(t)]; }), [true, true], 'the new settings are in a backup');
+    // their other computer: straight in, same points, no behaviour notes, and the same look
+    const two = await computer(a, { view:{ width:390, height:780 } }); await two.open('/api/accounts/start'); await until('the class on the other computer', async () => (await two.points()).Ben === 7); await until('the look on the other computer', () => two.page.evaluate(() => SETTINGS.calm === true && SETTINGS.nameSize === 1.3));
     assert.equal(await two.page.evaluate(() => BEHAVIOR.length), 0); assert.equal(await two.page.locator('.welcome-overlay').count(), 0);
     await two.page.click('#cls-chip'); await two.shot('04-phone-menu'); await two.page.keyboard.press('Escape');
     // changed on one: the other catches up when it's looked at
