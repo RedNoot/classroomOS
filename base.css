@@ -42,7 +42,7 @@ body.rail-right #desk-empty{right:172px}
 .dock-app .tile .i{width:28px;height:28px}
 .dock-app:nth-child(4n+1) .tile{transform:rotate(-4deg)}.dock-app:nth-child(4n+2) .tile{transform:rotate(3deg)}.dock-app:nth-child(4n+3) .tile{transform:rotate(-2deg)}.dock-app:nth-child(4n) .tile{transform:rotate(5deg)}
 .dock-app:hover .tile,.dock-app:focus-visible .tile{transform:translateY(-5px)}
-.dock-app small{font-size:15px;font-weight:700;line-height:1.15;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.dock-app small{font-size:15px;font-weight:700;line-height:1.15;white-space:nowrap}
 .dock-app.dragging{opacity:.35}
 .dock-app.all-tools .tile{background:var(--ink);color:var(--paper)}
 /* open = a tab at the top edge; in front = a wide one; put away = an outline */
@@ -189,9 +189,10 @@ body.hide-rail #sched-rail{display:none!important}
 .gd-h{font-size:19px;font-weight:800;margin-bottom:6px}
 .gd-list{margin:0 0 16px;padding-left:26px;display:flex;flex-direction:column;gap:8px}
 .gd-tip b{display:block}
-/* the note a tool shows the first time it opens */
-.coach{position:absolute;left:14px;right:14px;bottom:14px;z-index:8;background:var(--ink);color:var(--paper);border-radius:var(--r);box-shadow:var(--lift);padding:13px 16px;font-size:18px;animation:rise .2s ease-out}
-.coach-foot{display:flex;align-items:center;gap:8px;margin-top:10px}
+/* the note a tool shows the first time it opens: under the tool, never over it */
+.coach{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;max-height:55%;overflow:auto;background:var(--ink);color:var(--paper);border-radius:0 0 4px 4px;padding:12px 16px;font-size:18px}
+.coach-msg{flex:1 1 300px}
+.coach-foot{display:flex;align-items:center;gap:8px;margin-left:auto}
 .coach .btn.ghost{color:inherit;background:none;box-shadow:none;text-decoration:underline}
 .coach .btn.primary{background:var(--c);color:var(--onc)}
 #tour-pop{position:fixed;right:18px;bottom:calc(var(--shelf) + 18px);z-index:var(--z-nudge);width:min(400px,calc(100vw - 24px));background:var(--paper);border-top:7px solid var(--c);border-radius:var(--r);box-shadow:var(--lift);padding:12px 16px 16px;animation:rise .2s ease-out}
@@ -322,6 +323,7 @@ canvas.wheel{display:block;width:100%;height:100%;border-radius:50%}
 .big-list>:is(.empty,.hint,.muted){grid-column:1/-1}
 .big-list .list-item{min-width:0;min-height:56px;height:max-content;font-size:var(--fs);line-height:1.15}
 .big-list .nm{flex:1;min-width:0;overflow-wrap:anywhere}
+.big-list.sizing .nm{overflow-wrap:normal}
 .big-list .nm small{display:block;font-size:16px;font-weight:500;color:var(--soft);margin-top:2px}
 .big-list .nm small b{color:var(--ink)}
 .big-list .tag{flex:none;white-space:nowrap}

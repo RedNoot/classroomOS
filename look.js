@@ -98,7 +98,9 @@ function party(from){
 function growLists(win){
   win.querySelectorAll('.big-list,[data-grow]').forEach(el=>{
     if(!el.clientHeight) return;
-    let f=1.9; const over=()=>el.scrollHeight>el.clientHeight+1||el.scrollWidth>el.clientWidth+1;
+    let f=1.9; el.classList.add('sizing');   // while measuring, a long word pokes out instead of breaking, so it counts as too big
+    const over=()=>el.scrollHeight>el.clientHeight+1||el.scrollWidth>el.clientWidth+1||[...el.querySelectorAll('.nm')].some(x=>x.scrollWidth>x.clientWidth+1);
     for(;;f=Math.round((f-.1)*10)/10){ el.style.setProperty('--fit',f); if(f<=1||!over()) break; }
+    el.classList.remove('sizing');
   });
 }

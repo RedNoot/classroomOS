@@ -3,11 +3,11 @@
    ============================================================ */
 function buildTimer(body, win){
   body.innerHTML=`<div class="timer">
-      <div class="timer-main">
+      <div class="timer-main"><div class="timer-pair">
         <div class="timer-face" data-face></div>
         <button class="timer-time" data-disp title="Type a time"></button>
         <input class="field timer-type" data-type inputmode="numeric" aria-label="Minutes, or minutes:seconds" hidden>
-      </div>
+      </div></div>
       <div class="row timer-row">
         <div class="seg timer-mode" data-mode><button data-m="count" class="on">Countdown</button><button data-m="watch">Stopwatch</button></div>
         <span class="row timer-sets" data-presets>

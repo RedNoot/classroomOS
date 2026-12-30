@@ -225,7 +225,7 @@ const stories = {
       const apart = () => p.evaluate(() => { const r = [...document.querySelectorAll('.seat')].map(s => s.getBoundingClientRect()); return !r.some((a, i) => r.some((b, j) => j > i && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom)); });
       assert.ok(await apart(), 'no desk sits on another'); await p.locator('[data-add]').click(); assert.ok(await apart(), 'one more desk finds a free spot');
       const last = p.locator('.seat').last(); const lb = await last.boundingBox(), fl = await size('.seat-scroll'); assert.ok(lb.y + lb.height <= fl.y + fl.height + 1, 'the new desk is scrolled into view');
-      await p.mouse.move(lb.x + 50, lb.y + 30); await p.mouse.down(); await p.mouse.move(lb.x + 250, lb.y + 20, { steps:4 }); await p.mouse.up(); assert.ok(Math.abs((await last.boundingBox()).x - lb.x - 200) < 3, 'desks drag on a scrolled floor');
+      await p.mouse.move(lb.x + 50, lb.y + 30); await p.mouse.down(); await p.mouse.move(lb.x - 150, lb.y + 20, { steps:4 }); await p.mouse.up(); assert.ok(Math.abs((await last.boundingBox()).x - lb.x + 200) < 3, 'desks drag on a scrolled floor');
       await p.locator('.seat .seat-x').last().evaluate(b => b.click()); await p.locator('.seat-scroll').evaluate(e => { e.scrollTop = 0; });
       const f = await size('.seat-floor'), d = await size('.seat'); assert.ok(d.y >= f.y && d.y + d.height <= f.y + f.height, 'the first desk is on the floor');
       await p.locator('[data-fill]').click(); assert.match(await p.textContent('#undo-toast.show'), /^Seated/); assert.ok(await p.locator('.seat.filled').count() > 0); await pc.shot(`14-${n}-seating`);
@@ -256,6 +256,51 @@ const stories = {
         assert.deepEqual(over, [], id + ' runs off its right edge'); }
       await pc.done();
     }
+  },
+  async 'the look: old saved settings still work, every setting is on a card, and a phone leaves the board alone'(){
+    // a teacher from before the new look: dark theme, own accent, own dock order, a tool turned off, windows left open
+    const wins = [{ app:'points', x:333, y:111, w:640, h:420, z:5 }, { app:'names', x:20, y:40, w:560, h:380, z:4, min:true }];
+    const settings = { theme:'dusk', accent:'#112233', dysFont:true, enabled:{ dice:false }, order:['noise', 'timer', 'names'], schedLevel:'hidden' };
+    const pc = await computer(null, { view:{ width:1536, height:695 }, typed:{ students:NAMES, settings, session_wins:wins } }), p = pc.page; await pc.open();
+    assert.deepEqual(await p.evaluate(() => { const c = getComputedStyle(document.documentElement), d = document.documentElement.dataset; return [d.theme, d.dys, d.calm, c.getPropertyValue('--accent').trim(), c.getPropertyValue('--accent-ink').trim()]; }), ['dusk', '1', '0', '#112233', '#ffffff']);
+    assert.ok(await p.evaluate(() => document.fonts.load('700 20px OpenDyslexic').then(f => f.length > 0)), 'the friendly font comes with the app');
+    assert.deepEqual(await p.$$eval('#dock [data-appid]', l => l.slice(0, 3).map(b => b.dataset.appid)), ['noise', 'timer', 'names']);
+    await p.click('.all-tools'); assert.equal(await p.locator('#dock-submenu [data-appid=dice]').count(), 0); assert.equal(await p.locator('#dock-submenu [data-appid=task]').count(), 1); await p.keyboard.press('Escape');
+    assert.equal(await p.locator('#dock-submenu').count(), 0); assert.equal(await p.evaluate(() => Object.keys(openWindows).length), 2, 'Escape closed the menu, not a tool');
+    assert.equal((await pc.ls('settings')).theme, 'dusk', 'what was saved is not rewritten');
+    // a put-away tool comes back from the dock, and goes again
+    const gone = () => p.evaluate(() => Object.values(openWindows).find(w => w.dataset.app === 'names').style.display === 'none');
+    await p.click('#dock [data-appid=names]'); assert.equal(await gone(), false); await p.click('#dock [data-appid=names]'); assert.equal(await gone(), true);
+    // on a phone the tool fills the screen, and where it sits on the board is remembered as it was
+    await p.waitForTimeout(500); const before = (await pc.ls('session_wins')).map(({ app, x, y, w, h }) => ({ app, x, y, w, h }));
+    assert.deepEqual(before.find(w => w.app === 'points'), { app:'points', x:333, y:111, w:640, h:420 });
+    await p.setViewportSize({ width:390, height:844 }); await pc.open(); await p.waitForTimeout(500); const box = await p.locator('.win.front').boundingBox(); assert.ok(box.width > 360 && box.x >= 0 && box.x + box.width <= 390);
+    await p.click('#dock [data-appid=names]'); assert.equal(await p.locator('.win:visible').count(), 1, 'one tool at a time'); await p.evaluate(() => { autoSnap(); applySnap('2h'); saveSession(); }); await p.waitForTimeout(500);
+    const after = (await pc.ls('session_wins')).map(({ app, x, y, w, h }) => ({ app, x, y, w, h })); for(const w of before) assert.deepEqual(after.find(x => x.app === w.app), w);
+    // Settings: everything is behind a card, and nothing is behind none
+    await p.setViewportSize({ width:1536, height:695 }); await pc.open(); await p.evaluate(() => openSettings()); const cards = await p.$$eval('.set-card', l => l.map(b => b.dataset.card)); assert.equal(cards.length, 9);
+    const want = 'class save-class edit-students class-count themes name-size accent accent-reset dys calm-set keys sched-on sched-side edit-sched edit-subj storage-info bk-status bk-restore rerun demo demo-note bug tools sb-url sb-key form-page save-backend test-hook test-stat export import wipe'.split(' '), seen = new Set();
+    for(const c of cards){ await p.click(`.set-card[data-card=${c}]`); for(const k of await p.evaluate(want => want.filter(k => { const e = document.querySelector(`.win-settings [data-${k}]`); return e && !e.closest('[hidden]'); }), want)) seen.add(k); await p.locator('.set-sec:not([hidden]) [data-back]').click(); }
+    assert.deepEqual(want.filter(k => !seen.has(k)), []);
+    await p.fill('[data-find]', 'timetable'); assert.equal(await p.locator('.set-card').count(), 1); await p.click('.set-card'); await p.evaluate(() => refreshOpen(['settings'])); assert.ok(await p.locator('[data-edit-sched]').isVisible(), 'a redraw comes back to the same section');
+    await p.evaluate(() => openSettings('look')); await p.click('[data-name-size] [data-v="1.3"]'); await p.click('[data-theme-key=meadow]'); await p.evaluate(() => openSettings('read')); await p.click('[data-calm-set]'); await p.waitForTimeout(100);
+    await pc.open(); assert.deepEqual(await p.evaluate(() => { const d = document.documentElement; return [d.dataset.theme, d.dataset.calm, d.style.getPropertyValue('--ns')]; }), ['meadow', '1', '1.3']);
+    await p.evaluate(() => { SETTINGS.theme = 'something old'; applyTheme(); }); assert.equal(await p.evaluate(() => document.documentElement.dataset.theme), 'daylight');
+    await pc.done();
+  },
+  async 'Name picker and Timer: everyone gets a turn, and the time is right'(){
+    const students = ['Ava T', 'Ava T', 'Persephone-Rose Xanthopoulos', 'Bo'], pc = await computer(null, { typed:{ students } }), p = pc.page; await p.emulateMedia({ reducedMotion:'reduce' }); await pc.open();
+    await p.evaluate(() => openApp('names')); const got = [], big = () => p.evaluate(() => { const b = document.querySelector('.names-main b.got'), r = b.getBoundingClientRect(), m = b.closest('.win-body').getBoundingClientRect(); return { name:b.textContent, size:parseFloat(getComputedStyle(b).fontSize), fits:r.left >= m.left - 1 && r.right <= m.right + 1 }; });
+    for(let i = 0; i < 4; i++){ await p.click('[data-pick]'); const b = await big(); got.push(b.name); assert.ok(b.fits && b.size >= 22, JSON.stringify(b)); }
+    assert.deepEqual(got.sort(), [...students].sort(), 'no repeats, and two students can share a name'); assert.equal(await p.textContent('.win [data-count]'), 'Everyone has had a turn'); assert.equal(await p.locator('canvas.party').count(), 0, 'no confetti when things should be still');
+    await p.click('[data-restart]'); assert.match(await p.textContent('.win [data-count]'), /^4 of 4/); await p.click('.names [data-m=wheel]'); await p.click('[data-pick]'); await until('the wheel to land', () => p.locator('[data-wheelresult].got').count()); assert.match(await p.textContent('.win [data-count]'), /^3 of 4/);
+    await p.evaluate(() => refreshOpen(['names'])); assert.match(await p.textContent('.win [data-count]'), /^3 of 4/, 'a redraw keeps who has been picked');
+    await p.clock.install(); await p.evaluate(() => { closePop(); document.querySelector('.win .close').click(); openApp('timer'); }); const time = () => p.textContent('.win [data-disp]');
+    await p.click('.timer [data-set="60"]'); assert.equal(await time(), '01:00'); await p.click('.timer [data-go]'); await p.clock.runFor(10000); assert.equal(await time(), '00:50'); await p.click('.timer [data-add]'); await p.clock.runFor(400); assert.match(await time(), /^01:(50|49)$/); 
+    await p.click('.timer [data-go]'); const held = await time(); await p.clock.runFor(5000); assert.equal(await time(), held, 'paused'); await p.click('.timer [data-go]'); await p.clock.runFor(111000); assert.equal(await time(), "Time's up"); assert.match(await p.textContent('#toasts'), /Time is up/);
+    await p.click('.timer [data-reset]'); await p.click('.timer [data-disp]'); await p.fill('.timer [data-type]', '2:30'); await p.keyboard.press('Enter'); assert.equal(await time(), '02:30');
+    await p.click('.timer [data-m=watch]'); await p.click('.timer [data-go]'); await p.clock.runFor(65000); assert.equal(await time(), '01:05'); await p.click('.win .more'); assert.ok(await p.locator('.menu [data-snd]').isVisible(), 'the sound is in the menu');
+    await pc.done();
   },
 };
 let bad = 0;
