@@ -81,12 +81,15 @@ try{
   await db(d => d.prepare('INSERT INTO enrolments (class_id, student_id, year) SELECT ?, student_id, year FROM enrolments WHERE student_id = ?').run(dc2, kids[1]));
   await sync(del, dc2);
   const kept = (await sync(del, from)).class.students[0].id, gone = (await sync(del, into)).class.students[0].id;
-  const everything = async (cls, ids) => {
+  const rounds = {}, everything = async (cls, ids) => {
     const first = ids[0], last = ids[ids.length - 1];
     is(await save(del, cls, 'points', 0, pts(Object.fromEntries(ids.map(i => [i, 5])))), 200, 'points');
     is(await save(del, cls, 'seating', 0, { seats:ids.map((student, i) => ({ id:i, x:i, y:i, student })), pairs:[[first, last]], apartPairs:[[first, last]], prefs:{ [first]:[last], [last]:[first] } }), 200, 'seating');
     is(await save(del, cls, 'jobassign', 0, { Tidy:last }), 200, 'jobs');
     is(await save(del, cls, 'grid', 0, { active:'b' + cls, boards:[{ id:'b' + cls, name:'B', stages:[{ emoji:'a', label:'one' }, { emoji:'b', label:'two' }], status:{ [last]:1 }, notes:{ [last + '\u00001']:'Moves across' } }] }), 200, 'board');
+    const f = is(await del.post('/api/t/forms/save', { form:{ title:'Quiz', named:true, fields:[{ type:'short', label:'Word' }] } }), 200, 'form').id, round = is(await del.post('/api/t/forms/start', { id:f, class:cls }), 200, 'round').round;
+    for(const student of ids) is(await client(base).post('/api/f/send', { link:round.link, student, sent:'sent-' + student, answers:{ q1:'hello' } }), 200, 'answer');
+    rounds[cls] = round.id;
   };
   await everything(dc, kids); await everything(dc2, [kids[1]]); await everything(from, [kept]); await everything(into, [gone]);
   const teacherId = (await db(d => d.prepare("SELECT id FROM teachers WHERE email = ?").get(mail('del')))).id;
@@ -99,9 +102,12 @@ try{
       return holds(kind, id);
     },
     ids:{ teacher:teacherId, student:kids[2], cls:dc, keep:kids[1], merge:{ from, into, gone, kept, moved:async () => {
+      const f = is(await del.post('/api/t/forms/answers', { id:rounds[from] }), 200, 'the joined class’s form'); if(f.round.class !== into || f.answers[0]?.student !== kept) return false;
+      const g = is(await del.post('/api/t/forms/answers', { id:rounds[into] }), 200, 'form'); if(g.answers.length !== 1 || g.answers[0].student !== kept) return false;
       const m = await sync(del, into), t = JSON.stringify(m.docs), k = m.docs;
       return !t.includes(gone) && k.points.data.students[kept] === 10 && k.points.data.class === 4 && k.grid.data.boards.length === 2 && k.grid.data.boards.every(b => b.status[kept] === 1 && b.notes[kept + '\u00001'] === 'Moves across') && k.jobassign.data.Tidy === kept;
     } } } });
+  { const f = is(await dev.get('/api/dev/directory?what=forms'), 200, 'forms').value; assert.deepEqual([f.forms, f.rounds, f.answers, f.lost], [0, 0, 0, 0], 'nothing left of their forms'); }
   assert.ok(staleDone >= 1, 'the offline computer was tried');
   is(await del.post('/api/t/me'), 401, 'a deleted teacher is signed out');
   ok('kit/deletion-check.mjs passes, and a computer that was offline can’t bring anyone back');

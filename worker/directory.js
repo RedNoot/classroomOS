@@ -1,5 +1,5 @@
 /* The directory: one Durable Object holding everything the server knows. Teachers and their sign-ins, classes and ticks,
-   student names, how far My apps' lists of joined and deleted ids have been read, and each teacher's points, seating,
+   student names, forms and their answers (forms.js), how far My apps' lists of joined and deleted ids have been read, and each teacher's points, seating,
    jobs and task boards for each class (in which students are only ever ids: class-data.js).
    (A normal database would do this job; the Cloudflare account is at its limit of them.)
 
@@ -9,6 +9,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { HttpError, now, DAY, KEEP_DAYS } from './util.js';
 import { reporter } from './report.js';
 import { ownerMethods } from './owner.js';
+import { FORMS_SCHEMA, formMethods, formUpkeep } from './forms.js';
 import '../class-data.js';
 const { SERVER_KEYS, SHARED_KEYS, mapStudents, joinCopies, displayNames, toNames, sendable } = globalThis.ClassData;
 
@@ -41,7 +42,7 @@ CREATE TABLE docs (              -- one teacher's points, seating, jobs or task 
 CREATE INDEX docs_class ON docs(class_id);
 CREATE TABLE shared (            -- one teacher's timetable, look and tool set-up. No student data
   teacher_id TEXT NOT NULL, key TEXT NOT NULL, rev INTEGER NOT NULL, data TEXT NOT NULL, PRIMARY KEY (teacher_id, key)) WITHOUT ROWID;
-`];
+`, FORMS_SCHEMA];
 
 /* A class nobody may open: paused in the Owner Console, or gone from its owner's list. `c` is the classes table. */
 const OPEN = 'c.gone_at IS NULL AND NOT EXISTS (SELECT 1 FROM spaces z WHERE z.id = c.space_id AND z.locked = 1)';
@@ -100,10 +101,12 @@ class DirectoryObject extends DurableObject {
     this.setMeta('tidied', t);
     this.run('DELETE FROM sessions WHERE expires < ?', t);
     this.run('DELETE FROM docs WHERE used < ?', t - KEEP_DAYS * DAY);
+    this.tidyForms(t);
     this.run(`DELETE FROM spaces WHERE locked = 0 AND id NOT IN (SELECT space_id FROM teachers WHERE space_id IS NOT NULL) AND id NOT IN (SELECT space_id FROM classes WHERE space_id IS NOT NULL)`);
   }
 
   /* ---------- shared checks ---------- */
+  listClasses(teacherId){ return API.myClasses.call(this, teacherId); }
   myClass(teacherId, classId){
     const c = this.one(`SELECT c.*, a.shared, a.can_delete FROM access a JOIN classes c ON c.id = a.class_id WHERE a.teacher_id = ? AND a.class_id = ? AND ${MINE}`, teacherId, String(classId));
     if(!c) throw new HttpError('no-class', 404);
@@ -256,7 +259,7 @@ const API = {
         }
       }
     }
-    return rows;
+    return rows.concat(this.copyForms(teacherId));
   },
 
   /* ---------- My apps' two lists ----------
@@ -282,17 +285,18 @@ const API = {
   holds(kind, id){
     const has = (...qs) => qs.some(q => this.one(q + ' LIMIT 1', id));
     if(kind === 'teacher') return has('SELECT 1 FROM teachers WHERE id = ?', 'SELECT 1 FROM sessions WHERE teacher_id = ?', 'SELECT 1 FROM access WHERE teacher_id = ?', 'SELECT 1 FROM classes WHERE owner_id = ?',
-      'SELECT 1 FROM docs WHERE teacher_id = ?', 'SELECT 1 FROM shared WHERE teacher_id = ?', `SELECT 1 FROM spaces WHERE id = 'own:' || ?`);
-    if(kind === 'class') return has('SELECT 1 FROM classes WHERE id = ?', 'SELECT 1 FROM class_students WHERE class_id = ?', 'SELECT 1 FROM access WHERE class_id = ?', 'SELECT 1 FROM docs WHERE class_id = ?');
-    return has('SELECT 1 FROM students WHERE id = ?', 'SELECT 1 FROM class_students WHERE student_id = ?', 'SELECT 1 FROM docs WHERE instr(data, ?) > 0');
+      'SELECT 1 FROM docs WHERE teacher_id = ?', 'SELECT 1 FROM shared WHERE teacher_id = ?', 'SELECT 1 FROM forms WHERE teacher_id = ?', 'SELECT 1 FROM rounds WHERE teacher_id = ?', `SELECT 1 FROM spaces WHERE id = 'own:' || ?`);
+    if(kind === 'class') return has('SELECT 1 FROM classes WHERE id = ?', 'SELECT 1 FROM class_students WHERE class_id = ?', 'SELECT 1 FROM access WHERE class_id = ?', 'SELECT 1 FROM docs WHERE class_id = ?', 'SELECT 1 FROM rounds WHERE class_id = ?');
+    return has('SELECT 1 FROM students WHERE id = ?', 'SELECT 1 FROM class_students WHERE student_id = ?', 'SELECT 1 FROM docs WHERE instr(data, ?) > 0', 'SELECT 1 FROM answers WHERE student_id = ?');
   },
-  dev(what, n){ if(what === 'days') this.tidy(now() + n * DAY); if(what === 'docs') return this.one('SELECT COUNT(*) AS n FROM docs').n; },
+  dev(what, n){ if(what === 'days') this.tidy(now() + n * DAY); if(what === 'docs') return this.one('SELECT COUNT(*) AS n FROM docs').n;
+    if(what === 'forms') return this.one('SELECT (SELECT COUNT(*) FROM forms) AS forms, (SELECT COUNT(*) FROM rounds) AS rounds, (SELECT COUNT(*) FROM answers) AS answers, (SELECT COUNT(*) FROM answers WHERE round_id NOT IN (SELECT id FROM rounds)) AS lost'); },
 };
-Object.assign(API, ownerMethods);
+Object.assign(API, ownerMethods, formMethods);
 
 /* Joins and deletions, kept beside the tables they touch. Every table with a student, class or teacher id is here: when
    you add one, add it to these and to holds() above. */
-Object.assign(DirectoryObject.prototype, {
+Object.assign(DirectoryObject.prototype, formUpkeep, {
   /* Rewrites every saved copy that could mention a student. save() only ever lets in students on the class's list, so
      the classes they are or were in are all there is to look at. */
   rewrite(studentId, fn){
@@ -303,6 +307,7 @@ Object.assign(DirectoryObject.prototype, {
     const had = this.one('SELECT first, initial, created FROM students WHERE id = ?', from);
     if(!had) return;
     this.rewrite(from, id => id === from ? to : id);
+    this.joinStudentForms(from, to);
     this.run('INSERT OR IGNORE INTO students (id, first, initial, created) VALUES (?, ?, ?, ?)', to, had.first, had.initial, had.created);
     this.run(`INSERT INTO class_students (class_id, student_id, removed_at) SELECT class_id, ?2, removed_at FROM class_students WHERE student_id = ?1
       ON CONFLICT(class_id, student_id) DO UPDATE SET removed_at = NULL WHERE excluded.removed_at IS NULL`, from, to);
@@ -326,11 +331,13 @@ Object.assign(DirectoryObject.prototype, {
       if(kept) this.run('UPDATE docs SET rev = rev + 1, data = ?, used = MAX(used, ?) WHERE teacher_id = ? AND class_id = ? AND key = ?', JSON.stringify(joinCopies(d.key, JSON.parse(kept.data), JSON.parse(d.data))), d.used, d.teacher_id, to, d.key);
       else this.run('INSERT INTO docs (teacher_id, class_id, key, rev, data, used) VALUES (?, ?, ?, ?, ?, ?)', d.teacher_id, to, d.key, d.rev, d.data, d.used);
     }
+    this.run('UPDATE rounds SET class_id = ? WHERE class_id = ?', to, from);
     this.forgetClasses([from]);
   },
   forgetStudents(ids){
     for(const id of ids){
       this.rewrite(id, x => x === id ? null : x);
+      this.forgetStudentForms(id);
       this.run('DELETE FROM class_students WHERE student_id = ?', id);
       this.run('DELETE FROM students WHERE id = ?', id);
     }
@@ -338,12 +345,14 @@ Object.assign(DirectoryObject.prototype, {
   /* Its students who are really gone come as their own entries; anyone still in another class is kept. */
   forgetClasses(ids){
     for(const id of ids){
+      this.forgetClassForms(id);
       for(const t of ['docs', 'access', 'class_students']) this.run(`DELETE FROM ${t} WHERE class_id = ?`, id);
       this.run('DELETE FROM classes WHERE id = ?', id);
     }
   },
   forgetTeachers(ids){
     for(const id of ids){
+      this.forgetTeacherForms(id);
       for(const t of ['sessions', 'access', 'docs', 'shared']) this.run(`DELETE FROM ${t} WHERE teacher_id = ?`, id);
       this.run('UPDATE classes SET owner_id = NULL WHERE owner_id = ?', id);
       this.run('DELETE FROM teachers WHERE id = ?', id);

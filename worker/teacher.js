@@ -4,6 +4,7 @@
    Everything here is POST, even reading: the service worker keeps every GET answer from this address (and older ones
    already on teachers' computers always will), and class lists must never end up in there. */
 import { json, err, body, now, dir } from './util.js';
+import { formRoute } from './forms.js';
 import { accountsUrl, isLive, live, refreshList, refreshStudents } from './my-apps.js';
 
 const MAX = 400 * 1024;
@@ -18,6 +19,7 @@ export async function teacherRoute(req, env, url, me){
   if(p === '/sync') return sync(req, env, me);
   if(p === '/save') return save(req, env, me);
   if(p === '/export') return fullCopy(env, me);
+  if(p.startsWith('/forms/')) return formRoute(req, env, me, p.slice('/forms/'.length));
   return err('not-found', 404);
 }
 const meOut = (env, me) => ({ id:me.id, email:me.email, name:me.name || me.email, school:me.school ? JSON.parse(me.school) : null, canMake:!!me.can_make, myApps:accountsUrl(env), chosen:!!me.chosen_at });

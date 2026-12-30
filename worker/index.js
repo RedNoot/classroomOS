@@ -1,7 +1,8 @@
-/* Classroom OS: one Worker, for teachers who sign in. The app itself is static files and works without any of this.
+/* Classroom OS: one Worker, for teachers who sign in and students answering their forms. The app itself is static files and works without any of this.
 
      /api/accounts/*   signing in with My apps, and My apps saying "something was deleted"
      /api/t/*          a signed-in teacher   (worker/teacher.js)
+     /api/f/*          a student answering a form, with its link and no sign-in   (worker/forms.js)
 
    Who may open what, and each class's points, seating, jobs and task boards: worker/directory.js. Plan: STATUS.md. */
 import { WorkerEntrypoint } from 'cloudflare:workers';
@@ -9,6 +10,7 @@ import { HttpError, json, err, limited, isLocal, dir } from './util.js';
 import { start, comeBack, logout, teacher } from './sessions.js';
 import { feedsNow } from './my-apps.js';
 import { teacherRoute } from './teacher.js';
+import { studentRoute } from './forms.js';
 import { ownerDoor } from './owner.js';
 import { reporter } from './report.js';
 
@@ -41,6 +43,7 @@ async function route(req, env, url){
   }
   if(p === '/api/logout' && m === 'POST') return logout(req, env, url);
   if(p.startsWith('/api/t/')) return teacherRoute(req, env, url, await teacher(req, env));
+  if(p.startsWith('/api/f/')) return studentRoute(req, env, p.slice('/api/f/'.length));
   if(p.startsWith('/api/dev/') && env.DEV_TESTS === '1' && isLocal(url)) return devRoute(req, env, url);
   return err('not-found', 404);
 }

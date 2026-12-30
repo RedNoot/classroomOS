@@ -32,6 +32,9 @@ const toItem = r => ({
 
 /* Bottom up. [what the console calls it, table, its key, which rows] */
 const STEPS = [
+  ['Form answers', 'answers', 'round_id, id', `round_id IN (SELECT id FROM rounds WHERE class_id IN (${CLASSES}) OR teacher_id IN (${TEACHERS}))`],
+  ['Forms shown', 'rounds', 'id', `class_id IN (${CLASSES}) OR teacher_id IN (${TEACHERS})`],
+  ['Forms', 'forms', 'id', `teacher_id IN (${TEACHERS})`],
   ['Points, seating, jobs and boards', 'docs', 'teacher_id, class_id, key', `class_id IN (${CLASSES}) OR teacher_id IN (${TEACHERS})`],
   ['Timetables and set-up', 'shared', 'teacher_id, key', `teacher_id IN (${TEACHERS})`],
   ['Ticks', 'access', 'teacher_id, class_id', `class_id IN (${CLASSES}) OR teacher_id IN (${TEACHERS})`],
@@ -64,8 +67,9 @@ export const ownerMethods = {
     const r = this.one(`SELECT (SELECT COUNT(*) FROM spaces) AS customers, (SELECT COUNT(*) FROM teachers) AS teachers, (SELECT COUNT(*) FROM classes) AS classes,
       (SELECT COUNT(DISTINCT student_id) FROM class_students WHERE removed_at IS NULL) AS students,
       (SELECT COUNT(DISTINCT m.student_id) FROM class_students m JOIN classes c ON c.id = m.class_id WHERE m.removed_at IS NULL AND c.last_active >= ?1) AS active_week,
-      (SELECT COUNT(*) FROM classes WHERE last_active >= ?1) AS week`, now() - 7 * DAY);
-    return { customers:n(r.customers), teachers:n(r.teachers), classes:n(r.classes), students:n(r.students), activeWeek:n(r.active_week), extra:{ 'Classes this week':n(r.week) } };
+      (SELECT COUNT(*) FROM classes WHERE last_active >= ?1) AS week,
+      (SELECT COUNT(*) FROM rounds WHERE created >= ?1) AS shown, (SELECT COUNT(*) FROM answers WHERE at >= ?1) AS answers`, now() - 7 * DAY);
+    return { customers:n(r.customers), teachers:n(r.teachers), classes:n(r.classes), students:n(r.students), activeWeek:n(r.active_week), extra:{ 'Classes this week':n(r.week), 'Forms shown this week':n(r.shown), 'Form answers this week':n(r.answers) } };
   },
   /* Signs the customer's teachers out and shuts their classes until unlocked. Nothing is deleted. */
   ownerLock(id, locked){

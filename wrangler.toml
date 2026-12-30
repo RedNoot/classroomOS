@@ -23,8 +23,15 @@ new_sqlite_classes = ["Directory"]
 # Too many tries in a minute (worker/util.js limited()). Namespace ids are shared across the Cloudflare account.
 [[ratelimits]]
 name = "LIMIT"
-namespace_id = "7801"
+namespace_id = "7811"
 simple = { limit = 60, period = 60 }
+
+# Students answering forms (worker/forms.js): counted for each link and each internet address. A whole school can share
+# one address, so this only stops a flood: about 20 classes opening and sending a form in the same minute.
+[[ratelimits]]
+name = "FORM_LIMIT"
+namespace_id = "7812"
+simple = { limit = 1200, period = 60 }
 
 # My apps: sign-in and classes. The app's secret is a Worker secret, ACCOUNTS_SECRET.
 [[services]]
