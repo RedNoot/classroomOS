@@ -1,21 +1,33 @@
-.settle-snd{margin-top:10px;display:flex;justify-content:center}
-/* ===== Settle (breather + countdown) ===== */
-.settle-wrap{display:flex;flex-direction:column;height:100%;align-items:center;justify-content:center;gap:12px;text-align:center;padding:14px}
-.settle-title{font-size:20px;font-weight:900}
-.settle-sub{color:var(--ink-soft);font-size:13px;max-width:280px;line-height:1.35}
-.settle-bignum{font-size:46px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1}
-.settle-bignum span{font-size:18px;color:var(--ink-soft);margin-left:2px}
-.settle-presets{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
-.settle-controls{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap}
-.settle-in{width:84px;text-align:center}
-.settle-start{font-size:16px;padding:10px 30px}
-.settle-orb-area{position:relative;flex:1;width:100%;display:flex;align-items:center;justify-content:center;min-height:160px}
-.settle-orb{width:min(72%,300px);aspect-ratio:1;border-radius:50%;transform:scale(.6);
-  background:radial-gradient(circle at 50% 38%, color-mix(in srgb,var(--accent) 38%, #ffffff) 0%, var(--accent) 72%);
-  box-shadow:0 0 70px color-mix(in srgb,var(--accent) 40%, transparent), inset 0 -10px 30px rgba(0,0,0,.12)}
-.settle-orb.run{animation:breathe 8s ease-in-out infinite}
-.settle-orb.paused{animation-play-state:paused}
-@keyframes breathe{0%,100%{transform:scale(.6)}50%{transform:scale(1)}}
-.settle-num{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;pointer-events:none;
-  font-size:clamp(42px,13vw,104px);font-weight:900;color:#fff;text-shadow:0 3px 14px rgba(0,0,0,.3);font-variant-numeric:tabular-nums;line-height:1}
-.settle-cap{font-weight:800;color:var(--ink-soft);font-size:15px;min-height:20px;letter-spacing:.5px}
+/* Settle: one flower, breathing. Shared parts are in base.css. */
+.settle{height:100%;display:flex;flex-direction:column;align-items:center;gap:10px;container-type:size}
+.settle-top{flex:1;min-height:0;width:100%;display:flex;flex-direction:column;align-items:center;gap:10px}
+.settle-main{flex:1;min-height:0;min-width:0;width:100%;position:relative;display:grid;place-items:center;container-type:size}
+.lotus{display:block;width:min(100cqw,100cqh);height:min(100cqw,100cqh)}
+.lotus g{transform-origin:0 0}
+.lotus-pond{fill:var(--tint)}
+.lotus-back path{fill:color-mix(in srgb,var(--c) 62%,var(--onc));stroke:var(--tint);stroke-width:3}
+.lotus-front path{fill:var(--c);stroke:color-mix(in srgb,var(--c) 55%,var(--onc));stroke-width:3}
+.lotus-heart{fill:var(--paper)}
+.lotus-face{display:none}
+.lotus-face path{fill:none;stroke:var(--ink);stroke-width:6;stroke-linecap:round}
+.settle:is([data-state=run],[data-state=paused]) .lotus-back{animation:breathe 8s ease-in-out var(--at,0s) infinite}
+.settle:is([data-state=run],[data-state=paused]) .lotus-front{animation:breathe2 8s ease-in-out var(--at,0s) infinite}
+.settle[data-state=paused] .lotus g{animation-play-state:paused}
+@keyframes breathe{0%,100%{transform:scale(.5) rotate(-22deg)}50%{transform:none}}
+@keyframes breathe2{0%,100%{transform:scale(.58)}50%{transform:none}}
+.settle[data-state=done] .lotus-face{display:block;transform:translateY(-52px) scale(1.25)}
+.settle-num{position:absolute;inset:0;display:grid;place-items:center;font-size:calc(min(100cqw,100cqh)*.66/(var(--n,2) + .6)/var(--num,1));font-weight:800;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums;pointer-events:none}
+.settle-cap{flex:none;font-size:clamp(20px,min(9cqw,8cqh),64px);font-weight:800;line-height:1.1;text-align:center}
+.settle[data-state=setup] .settle-cap{font-size:clamp(17px,3.2cqw,26px);font-weight:600;color:var(--soft)}
+.settle-foot{flex:none;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px 16px}
+.settle-foot .primary{min-width:150px;font-size:21px}
+.settle-pre button{min-height:44px;padding:0 14px;white-space:nowrap}
+.settle-own{flex-wrap:nowrap}
+.settle-own label{display:flex;align-items:center;gap:7px;font-size:18px;font-weight:600}
+.settle-own .field{width:78px;text-align:center;padding:4px;font-weight:800;font-size:20px}
+@container(max-width:430px){.settle-own{display:none}}
+@container(max-width:320px){.settle-foot{gap:8px}.settle-foot .btn{padding:4px 12px}.settle-foot .primary{min-width:0;font-size:19px}}
+@container(max-height:420px){.settle-own{display:none}}
+@container(max-height:300px){.settle-pre,.settle[data-state=setup] .settle-cap{display:none}}
+/* small: the words stand beside the flower */
+@container(max-height:240px){.settle-top{flex-direction:row}.settle-main{height:100%}.settle-cap{flex:1;min-width:0;text-align:left;font-size:clamp(20px,8cqw,34px)}}
