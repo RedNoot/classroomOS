@@ -63,6 +63,8 @@ export default ({ computer, until, assert, pair, mkClass, client, acctTeacher })
       await set('12'); assert.equal(await stars(), 13); await p.click('.points [data-d="5"]'); assert.match(await say(), /^11 more to fill the next jar/, '13 of 12: one jar full and one started');
       await p.click('.points [data-reset]'); assert.match(await say(), /^12 more to fill the jar/, 'starting again keeps the target');
       await set('5'); await p.click('.points [data-d="5"]'); assert.match(await say(), /jar is full/); assert.equal(await stars(), 20);
+      await p.evaluate(() => { const w = document.querySelector('.win[data-app=points]'); w.style.width = '300px'; w.style.height = '240px'; }); await p.waitForTimeout(300); assert.ok(!await p.locator('.points [data-goal]').isVisible());
+      await p.click('.win[data-app=points] .win-btn.more'); await p.click('.menu-row:has-text("Set the target")'); await p.waitForTimeout(200); await p.keyboard.type('40'); await p.keyboard.press('Enter'); assert.equal((await pc.ls('points')).goal, 40, 'from the menu of a small window');
       const bad = await computer(null, { view:{ width, height }, typed:{ coach_seen:SEEN, students:KIDS, points:{ mode:'class', class:8, goal:'lots', students:{} } } }); await bad.open(); await show(bad.page, 'points'); assert.match(await bad.page.textContent('[data-jarsay]'), /^12 more/, 'nonsense saved: twenty'); await bad.done();
       await pc.done();
     }
