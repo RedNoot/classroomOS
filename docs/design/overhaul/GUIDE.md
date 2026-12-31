@@ -20,7 +20,7 @@ Inside a window, `--c` is already this tool's colour. Use:
 | paper, words, quieter words, thin lines | `--paper`, `--ink`, `--soft`, `--line` |
 | right, careful, wrong (always with a word or shape too) | `--good`, `--warn`, `--bad` |
 | corners, small shadow, gaps, tap size, settling movement | `--r`, `--lift-s`, `--gap`, `--pad`, `--tap`, `--lay` |
-| a student's name | `calc(var(--name)*var(--ns))`: 22 px or more, and it follows the teacher's "Size of names". One exception: Seating always shows the whole room, so its names shrink when they must |
+| a student's name | `calc(var(--name)*var(--ns))`: 22 px or more, and it follows the teacher's "Size of names". One exception: Seating shows the whole room (except on a very small phone, or a phone with the dyslexia font), so its names shrink when they must |
 | any other words | 16 px or more |
 
 `--surface`, `--ink-soft`, `--surface-2`, `--accent` are old names kept so unrestyled tools work. Replace them as you go.

@@ -15,9 +15,10 @@
 - The Day list button in the tray is marked as open only while the list is out.
 
 ## Two of Rob's dev notes, 31 Dec 2026 (NOT live: branch `displays-taskbar`, waiting for his OK to merge and deploy)
-- **Tools get the window (q9dh):** slimmer title bar and one row of buttons in every tool. Seating always shows the whole room: desks and names shrink to fit instead of scrolling. In a narrow window the less-used buttons move to the three-dot menu. Only long lists scroll (Queue, Points, Behaviour). Rules for new tools: "The board comes first" in `docs/design/overhaul/GUIDE.md`.
+- **Tools get the window (q9dh):** slimmer title bar and one row of buttons in every tool. Seating shows the whole room on boards, iPads and an ordinary phone: desks and names shrink to fit (long names get down to about 9 px on a phone). A phone with the dyslexia font, or a very small one, can still scroll. In a narrow window the less-used buttons move to the three-dot menu. Only long lists scroll (Queue, Points, Behaviour). Rules for new tools: "The board comes first" in `docs/design/overhaul/GUIDE.md`.
 - **The tray slides away (pwmv):** the class, tools and Tidy up slide off after about half a second. The clock, bell and temperature stay on a see-through strip. The bottom edge (mouse), the "Tools" button (tap) or Tab brings it back. It stays while a menu from it is open, and on an empty desk. Windows never move for it. Phones keep the tray as it was.
 - No migration, a normal deploy.
+- **Tests:** the full run passed except one browser story (the empty Groups window at 300x260). Fixed, and that story passed when run again by itself.
 
 ## LIVE 2026-12-31 as 89-0c419bc
 - **Noise meter:** the microphone goes off when the window is put away or covered (another tool on a phone, slides full screen). Press Start to listen again; the count stays. If only the browser tab is hidden, the meter pauses but the microphone stays on.
