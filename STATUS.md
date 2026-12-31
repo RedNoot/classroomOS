@@ -1,11 +1,11 @@
 # Classroom OS: STATUS
 
-**Live:** 89-0c419bc at https://classroomos.robmakes.app since 2026-12-31 (Cloudflare version `b9c5a20e-2f9d-44be-944f-f7cb01dbc6d8`). The new look and Forms on our own server have been live since 2026-12-30.
-**Way back:** `f27b73e2-ccc8-4a9d-9fa3-676990662342` = 87-1b9bef4 (new look). Before that, `7cdafb00-a091-44e3-bf47-4f717077d93d` = 22-9bb5245, the old look. Saved forms and class data stay on the server. Never further back than the set-up release 13-fff927a (`477f9f2f-f21b-4668-9d02-dbab4b62b960`).
+**Live:** 103-98ca97a at https://classroomos.robmakes.app since 2026-12-31 (Cloudflare version `89a48091-39cb-4b19-adf5-a75fffd64a84`). The new look and Forms on our own server have been live since 2026-12-30.
+**Way back:** `b9c5a20e-2f9d-44be-944f-f7cb01dbc6d8` = 89-0c419bc (before the 31 Dec dev notes). Before that, `f27b73e2-ccc8-4a9d-9fa3-676990662342` = 87-1b9bef4 (new look). Before that, `7cdafb00-a091-44e3-bf47-4f717077d93d` = 22-9bb5245, the old look. Saved forms and class data stay on the server. Never further back than the set-up release 13-fff927a (`477f9f2f-f21b-4668-9d02-dbab4b62b960`).
 **Not checked yet on the live site:** a real sign-in since the new look, and a form scanned with a real iPad camera.
 **Checked by Rob 2026-12-28:** real Google sign-in and a real iPad.
 
-## From Rob's dev notes, 31 Dec 2026 (NOT LIVE, waits for the next deploy)
+## From Rob's dev notes, 31 Dec 2026 (LIVE 2026-12-31 as 103-98ca97a)
 - **Subject cards (uyfc):** open beside the day list, never on top of it, so a card can be dragged onto a session.
 - **Day list from the clock (xigm):** follows Settings > The day > Which side. Its links open towards the middle of the screen. On a phone there isn't room side by side, so they overlap but stay on the screen.
 - **Tucked-away list (dttr):** a yellow "Day list" tab on its edge brings it back; so do S and the Day list button in one press. Screens under 1000 px wide have no tab, because there the list opens from the clock.
@@ -14,11 +14,11 @@
 - Needs a normal deploy, no migration. The full `npm test` passed in one go, before a last small fix (the tab coming back after Slides); the day list, slides and points tests passed again after it.
 - The Day list button in the tray is marked as open only while the list is out.
 
-## Two of Rob's dev notes, 31 Dec 2026 (NOT live: branch `displays-taskbar`, waiting for his OK to merge and deploy)
+## Two of Rob's dev notes, 31 Dec 2026 (LIVE 2026-12-31 as 103-98ca97a)
 - **Tools get the window (q9dh):** slimmer title bar and one row of buttons in every tool. Seating shows the whole room on boards, iPads and an ordinary phone: desks and names shrink to fit (long names get down to about 9 px on a phone). A phone with the dyslexia font, or a very small one, can still scroll. In a narrow window the less-used buttons move to the three-dot menu. Only long lists scroll (Queue, Points, Behaviour). Rules for new tools: "The board comes first" in `docs/design/overhaul/GUIDE.md`.
 - **The tray slides away (pwmv):** the class, tools and Tidy up slide off after about half a second. The clock, bell and temperature stay on a see-through strip. The bottom edge (mouse), the "Tools" button (tap) or Tab brings it back. It stays while a menu from it is open, and on an empty desk. Windows never move for it. Phones keep the tray as it was.
 - No migration, a normal deploy.
-- **Tests:** the full run passed except one browser story (the empty Groups window at 300x260). Fixed, and that story passed when run again by itself.
+- **Tests:** on the merged code the full run passed except the browser story "installed app" (the local sign-in took 17 s on a busy PC). It then passed three times out of three alone. Checked live at 1536x695, 1180x820 and 390x844 with pretend names. Not yet tried on a real iPad.
 
 ## LIVE 2026-12-31 as 89-0c419bc
 - **Noise meter:** the microphone goes off when the window is put away or covered (another tool on a phone, slides full screen). Press Start to listen again; the count stays. If only the browser tab is hidden, the meter pauses but the microphone stays on.
