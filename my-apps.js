@@ -355,6 +355,7 @@ const MyApps = (() => {
   const outside = x => { if(!x.target.closest('#cls-menu,#cls-chip')) hideMenu(); };
   const esc27 = x => { if(x.key === 'Escape'){ x.stopPropagation(); hideMenu(); $('#cls-chip')?.focus(); } };
   function menu(){
+    openTray(true);
     const m = document.createElement('div'); m.id = 'cls-menu';
     const foot = '<div class="ma-foot"><a href="/privacy" target="_blank" rel="noopener">Privacy</a><a class="ma-pill" href="https://robmakes.app" target="_blank" rel="noopener" aria-label="Made by RedNut"><img src="./rednut-pill.svg" alt="made by rednut"></a></div>';
     const item = (act, label, extra = '') => `<button class="ma-item" data-act="${act}" ${extra}>${label}</button>`;

@@ -21,8 +21,8 @@ async function mkClass(a, name, names = NAMES){
   return id;
 }
 /* A teacher's computer. `typed` = what was already saved in this browser. */
-async function computer(a, { typed, view = { width:1280, height:800 }, sw = 'block' } = {}){
-  const cx = await browser.newContext({ viewport:view, serviceWorkers:sw, ...(shots ? { deviceScaleFactor:2 } : {}) }), apis = [], errors = [];
+async function computer(a, { typed, view = { width:1280, height:800 }, sw = 'block', touch = false } = {}){
+  const cx = await browser.newContext({ viewport:view, serviceWorkers:sw, hasTouch:touch, ...(shots ? { deviceScaleFactor:2 } : {}) }), apis = [], errors = [];
   if(a) await cx.addCookies([...a.jar].map(([name, value]) => ({ name, value, url:pair.acc.base })));
   await cx.route(/relay\.robmakes|devnotes\.robmakes|cdnjs|open-meteo|fonts\./, r => r.abort());
   if(typed) await cx.addInitScript(t => { if(!localStorage.getItem('cos_seen')) for(const [k, v] of Object.entries(t)) localStorage.setItem('cos_' + k, JSON.stringify(v)); }, { seen:true, ...typed });
@@ -30,6 +30,8 @@ async function computer(a, { typed, view = { width:1280, height:800 }, sw = 'blo
   await cx.exposeFunction('__slip', t => errors.push('a name was saved: ' + t));
   await cx.addInitScript(() => { const set = Storage.prototype.setItem; Storage.prototype.setItem = function(k, v){ const m = /^cos_@.*:(points|seating|jobassign|grid|behavior)$/.test(k) && String(v).match(/.{0,40}["\\0](Ava|Ben|Chloe|Dev|Zed)( \w+)?["\\].{0,40}/); if(m) globalThis.__slip(k.split(':').pop() + ' ' + m[0]); return set.call(this, k, v); }; });
   const page = await cx.newPage(); watch(page);
+  // the tools slide away when nobody is using them: bring them back the way a teacher does, then click
+  const click = page.click.bind(page); page.click = async (sel, o) => { if(/^(#cls-chip|#dock |\.all-tools|#dock-layout|#layout-more|#undo-btn|#redo-btn|#appfull-btn)/.test(sel) && await page.evaluate(() => document.querySelector('#shelf')?.classList.contains('away'))) await click('#tray-tab'); return click(sel, o); };
   page.on('request', r => { if(r.url().startsWith(OS + '/api/')) apis.push(r.url().slice(OS.length)); });
   page.on('pageerror', e => errors.push(e.message)); page.on('dialog', d => d.accept());
   const pc = { cx, page, apis, errors,

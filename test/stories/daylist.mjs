@@ -53,13 +53,14 @@ export default ({ computer, assert }) => {
     async 'Day list: once tucked away, a tab on its side brings it back, and so do S and the Day list button'(){
       for(const size of SIZES.slice(0, 2)) for(const side of ['left', 'right']){
         const [pc, p, what] = await at(size, side), out = () => p.locator('#sched-rail:visible:not(.peek)').count();
+        await p.evaluate(() => { SETTINGS.order = ['schedule']; renderDock(); }); const marked = () => p.evaluate(() => document.querySelector('#dock [data-appid=schedule]').classList.contains('active')); assert.equal(await marked(), true, 'the button is marked while the list is out');
         await p.evaluate(() => { openSettings('day'); toggleWinMax(winsOf('settings')[0]); }); await p.waitForTimeout(100);
         const wide = (await box(p, '.win-settings')).r - (await box(p, '.win-settings')).l;
-        await p.click('.sched-toggle'); assert.equal(await out(), 0); assert.equal(await p.getAttribute('[data-sched-on]', 'aria-checked'), 'false', 'Settings agrees');
+        await p.click('.sched-toggle'); assert.equal(await out(), 0); assert.equal(await marked(), false, 'and not once it is tucked away'); assert.equal(await p.getAttribute('[data-sched-on]', 'aria-checked'), 'false', 'Settings agrees');
         const t = await box(p, '#sched-tab'), w = await box(p, '.win-settings'); assert.ok(t && t.r - t.l >= 44 && t.b - t.t >= 44 && t.l >= 0 && t.r <= t.w && t.b <= t.shelf, what + ': a tab to tap ' + JSON.stringify(t));
         assert.equal(t.l + t.r < t.w ? 'left' : 'right', side); assert.ok(side === 'left' ? w.l >= t.r : w.r <= t.l, what + ': the tab covers nothing of a tool filling the screen'); assert.ok(w.r - w.l > wide, 'which still gains room');
         await pc.shot('daylist-tab-' + what.replace(' ', '-')); await pc.open(); assert.ok(await box(p, '#sched-tab'), 'still there after a reload');
-        await p.click('#sched-tab'); assert.equal(await out(), 1, what + ': back'); assert.equal(await box(p, '#sched-tab'), null);
+        await p.click('#sched-tab'); assert.equal(await out(), 1, what + ': back'); await p.evaluate(() => { SETTINGS.order = ['schedule']; renderDock(); }); assert.equal(await marked(), true, 'marked again'); assert.equal(await box(p, '#sched-tab'), null);
         await p.click('.sched-toggle'); await p.evaluate(() => document.activeElement.blur()); await p.keyboard.press('s'); assert.equal(await out(), 1, 'S brings it back in one go');
         await p.keyboard.press('s'); assert.equal(await out(), 0); assert.equal(await box(p, '#sched-tab'), null, 'turned off: no tab'); await p.evaluate(() => openApp('schedule')); assert.equal(await out(), 1, 'and the Day list button');
         await p.click('.sched-toggle'); await p.evaluate(() => { openSettings('day'); }); await p.click('[data-sched-on]'); assert.equal(await out(), 1, 'and the switch in Settings');

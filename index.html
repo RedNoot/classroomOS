@@ -85,6 +85,7 @@
 <div id="shelf">
   <div id="topbar"></div>
   <div id="dock" role="toolbar" aria-label="Tools"></div>
+  <button id="tray-tab" class="shelf-btn" aria-expanded="false" title="Show the tools"></button>
   <div id="shelf-end">
     <button id="dock-layout" class="shelf-btn" title="Tidy up the open tools (L)"></button>
     <button id="undo-btn" class="shelf-btn icon" title="Undo (Ctrl+Z)" aria-label="Undo" disabled></button>
@@ -790,6 +791,7 @@ function closePop(){
 const popAway=e=>{ if(popNow && !popNow.el.contains(e.target) && !popNow.anchor.contains(e.target)) closePop(); };
 const popEsc=e=>{ if(e.key==='Escape'&&popNow){ e.stopPropagation(); e.preventDefault(); const a=popNow.anchor; closePop(); a.focus(); } };
 function openPop(anchor, el){
+  if(anchor.closest('#shelf')) openTray(true);
   const same=popNow&&popNow.anchor===anchor; closePop(); if(same) return;
   el.classList.add('pop'); document.body.appendChild(el);
   const r=anchor.getBoundingClientRect(), w=el.offsetWidth, h=el.offsetHeight, up=r.top>innerHeight/2;
@@ -1083,7 +1085,7 @@ async function sendFeedback(kind, text){
 function workArea(){
   if(isPhone()) return { x:14, y:14, w:1100, h:580 };          // a phone fills its screen by CSS; this is what gets remembered for the board
   const pad=14, top=pad+(document.body.classList.contains('has-demo-bar')?48:0), rail=railShown()?(SETTINGS.dysFont?218:186):railTucked()?58:pad, right=SCHEDULE?.side==='right';
-  return { x:right?pad:rail, y:top, w:innerWidth-rail-pad-6, h:innerHeight-top-84-20 };   // 84 = the shelf, 20 and 6 leave room for a window's paper edge
+  return { x:right?pad:rail, y:top, w:innerWidth-rail-pad-6, h:innerHeight-top-48-20 };   // 48 = the tray when it's away (--low), so windows never move when it comes and goes; 20 and 6 leave room for a window's paper edge
 }
 function placeWin(win, r){
   win.style.left=Math.round(r.x)+'px'; win.style.top=Math.round(r.y)+'px';
@@ -1414,7 +1416,7 @@ function dockTap(id){
 let dockDragId=null;
 function makeAppButton(id){
   const a=APPS[id], b=document.createElement('button'), all=winsOf(id), f=frontWin();
-  const open=a.toggle?(id==='schedule'&&schedEnabled):all.length>0, away=open&&!a.toggle&&all.every(w=>w.style.display==='none');
+  const open=a.toggle?(id==='schedule'&&railShown()):all.length>0, away=open&&!a.toggle&&all.every(w=>w.style.display==='none');
   b.className='dock-app'+(open?' active':'')+(away?' away':'')+(all.includes(f)?' front':'');
   b.innerHTML=tile(id)+`<small>${esc(shortName(id))}</small>`;
   b.title=a.name+(away?' (put away)':''); b.setAttribute('aria-label',a.name+(away?', put away':open?', open':''));
@@ -1466,7 +1468,47 @@ function layoutMenu(btn){
   el.querySelectorAll('[data-lay]').forEach(b=>b.onclick=()=>{ closePop(); b.dataset.lay?applySnap(b.dataset.lay):autoSnap(); });
   openPop(btn, el);
 }
+/* ---------- the tray ----------
+   The shelf slides away when nobody is using it. A mouse at the bottom edge brings it back, so does the Tools button (a tap, for
+   boards and iPads) and so does Tab. It stays while the mouse is on it, a menu from it is open, a tool is being dragged, the
+   keyboard is in it, the tour is running, or the desk is empty (there's nothing for it to cover). A phone always shows it. */
+const tray={ tapped:false, mouse:false, wait:0, beat:0, idle:0 };
+const trayEl=()=>document.getElementById('shelf');
+function trayWanted(){
+  const f=document.activeElement, on=s=>!!document.querySelector(s);
+  return isPhone() || tray.tapped || tray.mouse || !!dockDragId || !!(popNow&&popNow.anchor.closest('#shelf')) || on('#cls-menu,#tour-pop')
+    || !!(f&&f.closest('#shelf')&&f.matches(':focus-visible')) || (!visibleWins().length&&!document.body.classList.contains('presenting'));
+}
+function openTray(now){
+  const s=trayEl(); clearTimeout(tray.wait); tray.wait=0; tray.idle=0;
+  if(now) s.classList.add('now');   // a menu is about to be placed beside a button, so the button has to be there already
+  s.classList.remove('away'); document.getElementById('tray-tab').setAttribute('aria-expanded','true');
+  if(now){ void s.offsetHeight; requestAnimationFrame(()=>s.classList.remove('now')); }
+}
+function closeTray(){ trayEl().classList.add('away'); document.getElementById('tray-tab').setAttribute('aria-expanded','false'); }
+function initTray(){
+  const s=trayEl(), tab=document.getElementById('tray-tab'), covered=()=>!!document.querySelector('.winfull,.modal-overlay');
+  tab.innerHTML=`${I('up')}<span>Tools</span>`;
+  tab.onclick=e=>{ tray.tapped=!tray.mouse; openTray(); if(!e.detail) document.querySelector('#dock .dock-app')?.focus(); };   // from the keyboard, go straight to the tools
+  document.addEventListener('pointermove',e=>{
+    if(e.pointerType!=='mouse') return;
+    const open=!s.classList.contains('away'), up=innerHeight-e.clientY;
+    if(open){ tray.mouse=up<=s.offsetHeight+10; return; }
+    // only the strip itself: not the clock, bell or temperature, and not while something is being dragged
+    if(up>48||e.buttons||covered()||e.target.closest?.('#shelf-end')){ clearTimeout(tray.wait); tray.wait=0; return; }
+    if(!tray.wait) tray.wait=setTimeout(()=>{ tray.mouse=true; openTray(); },90);
+  },{passive:true});
+  document.documentElement.addEventListener('mouseleave',()=>{ tray.mouse=false; clearTimeout(tray.wait); tray.wait=0; });
+  document.addEventListener('pointerdown',e=>{ if(e.pointerType!=='mouse') tray.mouse=false; if(!e.target.closest('#shelf,#dock-submenu,#layout-menu,#cls-menu')) tray.tapped=false; },true);
+  document.addEventListener('click',e=>{ if(e.target.closest('.dock-app:not(.all-tools)')) tray.tapped=false; });   // the tool is open: job done
+  s.addEventListener('focusin',e=>{ if(e.target!==tab&&e.target.matches(':focus-visible')) openTray(true); });
+  setInterval(()=>{   // it goes once nothing has wanted it for half a second
+    if(trayWanted()){ tray.idle=0; if(s.classList.contains('away')) openTray(); }
+    else if(!s.classList.contains('away')&&++tray.idle>=3) closeTray();
+  },200);
+}
 function initDock(){
+  initTray();
   const lay=document.getElementById('dock-layout');
   lay.innerHTML=`${I('tidy')}<span>Tidy up</span>`; lay.onclick=()=>autoSnap();
   const more=document.createElement('button'); more.id='layout-more'; more.className='shelf-btn'; more.title='More layouts'; more.setAttribute('aria-label','More layouts'); more.setAttribute('aria-haspopup','true');
@@ -1879,6 +1921,7 @@ function renderSchedule(){
   document.body.classList.toggle('rail-left',railShown()&&side==='left'); document.body.classList.toggle('rail-right',railShown()&&side==='right');
   const tab=document.getElementById('sched-tab'), tucked=railTucked(); tab.hidden=!tucked||shown; tab.className=side;
   document.body.classList.toggle('tab-left',tucked&&side==='left'); document.body.classList.toggle('tab-right',tucked&&side==='right');
+  const dockBtn=document.querySelector('#dock [data-appid=schedule]'); if(dockBtn&&dockBtn.classList.contains('active')!==railShown()) renderDock();   // marked as open only while the list is out
   document.querySelectorAll('[data-sched-on]').forEach(b=>{ const on=schedEnabled&&(schedLevel!=='hidden'||schedLocked); b.classList.toggle('on',on); b.setAttribute('aria-checked',on); });   // the switch in Settings
   if(!shown){ document.getElementById('sched-flyout').style.display='none'; return; }
   rail.className=side+' open'+(railShown()?'':' peek')+(schedPinned?' pinned':'');

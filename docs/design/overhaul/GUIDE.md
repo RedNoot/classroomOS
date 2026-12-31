@@ -29,6 +29,7 @@ Inside a window, `--c` is already this tool's colour. Use:
 - What the class looks at gets the window. The title bar is `--head` (36px), the edges are `--pad` (10px inside a window).
 - One row of buttons, never two. Put `data-strip` on the row and `data-drop="1"`, `"2"`… on what can leave it, first to go first. `fitStrips` in `look.js` hides them when there's no room, and each one must be in `win.moreMenu`. A window taller than it is wide may wrap, unless the row is `data-strip="one"`.
 - A board or a picture always fits, with nothing cut off. Only long lists scroll.
+- The tray at the bottom slides away (`initTray` in index.html). Windows end above its `--low` strip whether it's open or not. Menus hung off a button in it must call `openTray(true)` first (`openPop` does). In a test, click tray buttons with `page.click`, which brings the tray back first.
 
 ## Parts that are already made (`base.css`)
 - `.btn`, with `.primary` (one per tool), `.sm`, `.ghost`, `.danger`, or `aria-pressed="true"`

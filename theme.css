@@ -54,7 +54,7 @@
   --lift:0 1px 2px #0003,0 9px 20px -4px #0004;           /* windows and pop-ups */
   --lift-s:0 2px 3px #0002;                               /* small paper cards */
   --lay:.34s cubic-bezier(.2,.8,.3,1);                    /* a piece of paper being put down */
-  --shelf:84px;
+  --shelf:84px; --low:48px;   /* the tray at the bottom: open, and slid away */
   /* z order: windows stay in 100..899 (the focus counter is held to that), everything above is fixed on purpose */
   --z-win-min:100; --z-win-max:899; --z-chrome:1000; --z-popout:1100; --z-toast:2000; --z-nudge:2200;
   --z-modal:3000; --z-modal-top:3100; --z-demobar:3500;
