@@ -1,7 +1,7 @@
 # Classroom OS: STATUS
 
-**Live:** 103-98ca97a at https://classroomos.robmakes.app since 2026-12-31 (Cloudflare version `89a48091-39cb-4b19-adf5-a75fffd64a84`). The new look and Forms on our own server have been live since 2026-12-30.
-**Way back:** `b9c5a20e-2f9d-44be-944f-f7cb01dbc6d8` = 89-0c419bc (before the 31 Dec dev notes). Before that, `f27b73e2-ccc8-4a9d-9fa3-676990662342` = 87-1b9bef4 (new look). Before that, `7cdafb00-a091-44e3-bf47-4f717077d93d` = 22-9bb5245, the old look. Saved forms and class data stay on the server. Never further back than the set-up release 13-fff927a (`477f9f2f-f21b-4668-9d02-dbab4b62b960`).
+**Live:** 108-0481333 at https://classroomos.robmakes.app since 2026-12-31 (Cloudflare version `82ffc172-665a-4a73-99b5-08dbfd779fa7`). The new look and Forms on our own server have been live since 2026-12-30.
+**Way back:** `89a48091-39cb-4b19-adf5-a75fffd64a84` = 103-98ca97a (before the timetable change). Before that, `b9c5a20e-2f9d-44be-944f-f7cb01dbc6d8` = 89-0c419bc (before the 31 Dec dev notes). Before that, `f27b73e2-ccc8-4a9d-9fa3-676990662342` = 87-1b9bef4 (new look). Before that, `7cdafb00-a091-44e3-bf47-4f717077d93d` = 22-9bb5245, the old look. Saved forms and class data stay on the server. Never further back than the set-up release 13-fff927a (`477f9f2f-f21b-4668-9d02-dbab4b62b960`).
 **Not checked yet on the live site:** a real sign-in since the new look, and a form scanned with a real iPad camera.
 **Checked by Rob 2026-12-28:** real Google sign-in and a real iPad.
 
@@ -20,13 +20,13 @@
 - No migration, a normal deploy.
 - **Tests:** on the merged code the full run passed except the browser story "installed app" (the local sign-in took 17 s on a busy PC). It then passed three times out of three alone. Checked live at 1536x695, 1180x820 and 390x844 with pretend names. Not yet tried on a real iPad.
 
-## Built, not merged or deployed: using a day again (branch `timetable-setup`)
+## Using a day again in the timetable (LIVE 2026-12-31 as 108-0481333)
 Dev note 20261231-105602-vcra. Rob picked B ("On the day"). Mockup: https://claude.ai/artifact/QEB1E5nHQiK1JoFGGkqoF6 (source `docs/design/timetable-setup/`).
 - **Day tab:** "Use Monday on other days" and "Fill Monday". Both ask every time whether to bring everything or just the subjects, and for which weeks, and show the result first. "Set up" is now "Once a year": term dates, subject cards, saved days.
 - **Which week:** the button names the term, week and dates.
 - **Saved days (`sched_tpl`):** `slots` is unchanged and the whole day sits beside it in `list`. Old patterns hold subjects only, and no longer blank a typed name. Saved days now wait for Save, and Undo covers them.
 - Try it: https://claude.ai/artifact/MaNPnSxhXD7B7GFjKkbPVe (private playable copy, slug a69f805b-fec7-4a6b-a1d9-7ca343367455). In a worktree with Windows line endings `scripts/playable.mjs` stops at answer.js; build from a copy with LF.
-- Needs a normal deploy, no migration. The full `npm test` passed in one go on top of 103. After that came a small fix ("For" no longer changes which day is copied; no old weeks after the last term); all nine timetable tests passed again, the full run wasn't repeated. Seen once, not changed: the Forms test "nothing about the class or teacher" can fail by chance, because it looks for "3A" or "ann" and the reply holds random codes.
+- Needs a normal deploy, no migration. The full `npm test` passed in one go on top of 103. It passed again on the merged code just before the deploy. Seen once, not changed: the Forms test "nothing about the class or teacher" can fail by chance, because it looks for "3A" or "ann" and the reply holds random codes.
 - Tests: `test/stories/reuse.mjs`. Don't run them with PAIR=1 while the dev server is reading a rebuild: it can miss files, and no page starts. Restart `npm run dev`.
 
 ## LIVE 2026-12-31 as 89-0c419bc
