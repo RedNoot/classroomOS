@@ -58,15 +58,6 @@
 
 <div id="notif-panel" class="nhide">
   <h4>Today's notifications <button class="btn sm ghost" data-clear-notes style="margin-left:auto">Clear</button></h4>
-  <div class="notif-pushrow">
-    <span class="notif-pushlbl">Also show as browser pop-ups:</span>
-    <div class="seg sm" data-pushmode>
-      <button data-pm="off" title="No browser pop-ups">Off</button>
-      <button data-pm="reminders" title="Only timed reminders pop up">Reminders</button>
-      <button data-pm="all" title="Every notification pops up">All</button>
-    </div>
-    <div class="notif-pushhint" data-pushhint></div>
-  </div>
   <div data-notes></div>
 </div>
 
@@ -1630,31 +1621,8 @@ function renderNotes(){
 function initNotif(){
   const btn=document.getElementById('notif-btn'), panel=document.getElementById('notif-panel');
   btn.onclick=()=>{ notifOpen=!notifOpen; panel.classList.toggle('nhide',!notifOpen);
-    if(notifOpen){ unseen=0; updateBadge(); renderNotes(); syncPushUI(); } };
+    if(notifOpen){ unseen=0; updateBadge(); renderNotes(); } };
   document.querySelector('[data-clear-notes]').onclick=()=>{ NOTES=[]; Store.set('notes',{date:new Date().toDateString(),items:[]}); renderNotes(); };
-
-  // browser-notification mode buttons
-  const seg=panel.querySelector('[data-pushmode]'), hint=panel.querySelector('[data-pushhint]');
-  function syncPushUI(){
-    const mode=browserNotifyMode();
-    seg.querySelectorAll('button').forEach(b=>b.classList.toggle('on', b.dataset.pm===mode));
-    if(location.protocol==='file:'){ hint.textContent='⚠️ Browser pop-ups need the app to be hosted (not opened from a file).'; hint.className='notif-pushhint warn'; return; }
-    if(typeof Notification==='undefined'){ hint.textContent='This browser doesn\u2019t support pop-up notifications.'; hint.className='notif-pushhint warn'; return; }
-    if(mode!=='off' && Notification.permission==='granted'){ hint.textContent='✅ Pop-ups on'+(mode==='reminders'?' for reminders.':' for everything.'); hint.className='notif-pushhint ok'; }
-    else if(Notification.permission==='denied'){ hint.textContent='Pop-ups are blocked in your browser settings — allow notifications for this site to use them.'; hint.className='notif-pushhint warn'; }
-    else { hint.textContent='Off. Choose Reminders or All to enable browser pop-ups.'; hint.className='notif-pushhint'; }
-  }
-  seg.querySelectorAll('button').forEach(b=>b.onclick=()=>{
-    setBrowserNotify(b.dataset.pm, res=>{
-      syncPushUI();
-      if(res==='denied') hint.textContent='Your browser blocked notifications. Enable them for this site in the address-bar site settings.';
-      else if(res==='file') hint.textContent='⚠️ Pop-ups need the hosted app (not a file).';
-      else if(res==='granted' && b.dataset.pm!=='off'){ try{ new Notification('🔔 Classroom OS', {body:'Browser pop-ups are on.', silent:true}); }catch(e){} }
-    });
-  });
-  syncPushUI();
-  // keep a handle so opening the panel refreshes status (permission can change)
-  initNotif._syncPushUI=syncPushUI;
 
   document.addEventListener('click',e=>{
     if(notifOpen && !panel.contains(e.target) && e.target!==btn && !btn.contains(e.target)){

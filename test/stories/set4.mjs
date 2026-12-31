@@ -10,6 +10,24 @@ const mic = p => p.evaluate(() => { window.LOUD = .02; window.TRACKS = []; windo
 const live = p => p.evaluate(() => TRACKS.filter(t => t.readyState === 'live').length);
 
 export default ({ computer, assert, until, pair, mkClass, acctTeacher }) => ({
+    async 'Browser pop-ups are chosen in Settings, not in the notifications panel'(){
+      for(const [width, height] of [[1536, 695], [820, 1180], [390, 844]]){
+        const pc = await computer(null, { view:{ width, height }, typed:{ students:['Student 1'], settings:{ theme:'daylight', enabled:{}, order:[], browserNotify:'reminders' } } }), p = pc.page;
+        await p.addInitScript(() => { let perm = sessionStorage.perm || 'granted'; globalThis.sent = []; globalThis.asked = 0; globalThis.answer = x => { sessionStorage.perm = perm = x; };
+          globalThis.Notification = class { constructor(t){ sent.push(t); } static get permission(){ return perm; } static async requestPermission(){ asked++; return perm = sessionStorage.next; } }; });
+        await pc.open(); const on = () => p.textContent('[data-pushmode] .on'), hint = () => p.textContent('[data-pushhint]'), mode = async () => (await pc.ls('settings')).browserNotify;
+        if(width > 400){ await p.click('#notif-btn'); assert.equal(await p.locator('#notif-panel [data-pushmode]').count(), 0); assert.ok(await p.locator('#notif-panel [data-clear-notes]').isVisible(), 'the panel still opens'); await p.click('#notif-btn'); }
+        await p.evaluate(() => openSettings()); await p.fill('[data-find]', 'notification'); await p.click('.set-card'); assert.ok(await p.locator('[data-pushmode]').isVisible());
+        assert.equal(await on(), 'Reminders', 'the choice already made is kept'); assert.match(await hint(), /on for reminders/);
+        assert.ok(await p.evaluate(() => { const s = document.querySelector('[data-pushmode]').getBoundingClientRect(), w = document.querySelector('.set-pane:has([data-pushmode])').getBoundingClientRect(); return s.left >= w.left && s.right <= w.right + 1 && s.height >= 44; }), 'fits');
+        await p.locator('[data-pushmode]').scrollIntoViewIfNeeded(); await pc.shot(`popups-${width}x${height}`);
+        await p.click('[data-pm=all]'); assert.equal(await mode(), 'all'); assert.equal(await p.evaluate(() => sent.length), 1, 'one to show it works');
+        await p.click('[data-pm=off]'); assert.equal(await mode(), 'off'); assert.match(await hint(), /^Off/);
+        await p.evaluate(() => { answer('default'); sessionStorage.next = 'denied'; }); await p.click('[data-pm=all]'); assert.equal(await p.evaluate(() => asked), 1, 'the browser is asked'); await p.waitForFunction(() => /blocked/.test(document.querySelector('[data-pushhint]').textContent)); assert.equal(await mode(), 'off', 'blocked: nothing changes');
+        await p.evaluate(() => { answer('default'); sessionStorage.next = 'granted'; openSettings('day'); }); assert.match(await hint(), /^Off/, 'looked at again: up to date'); await p.click('[data-pm=reminders]'); await p.waitForFunction(() => /on for reminders/.test(document.querySelector('[data-pushhint]').textContent)); assert.equal(await mode(), 'reminders');
+        await pc.done();
+      }
+    },
   async 'Jobs: switching class after Clear names never puts the last class back'(){
     const a = await acctTeacher(pair, `jobs.${Date.now().toString(36)}@example.com`, 'Nia'); await mkClass(a, 'Red Gum'); await mkClass(a, 'Blue Gum', ['Quinn R', 'Tilly W', 'Uma X']);
     const pc = await computer(a), p = pc.page; await pc.open('/api/accounts/start'); await p.waitForSelector('.ma-opt'); for(const o of await p.$$('.ma-opt[aria-pressed=false]')) await o.click(); await p.click('.ma-picker [data-done]');

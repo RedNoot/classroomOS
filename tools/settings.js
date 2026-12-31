@@ -8,7 +8,7 @@ const SETTING_CARDS = {   // icon, the card's colour, words the search also know
   class: {name:'Class list', icon:'groups', c:'groups', wide:true, find:'students names edit paste add remove', sum:()=>STUDENTS.length?`${MyApps.inClass()&&!demoMode?MyApps.className()+', ':''}${STUDENTS.length} students`:'No names yet: start here'},
   look:  {name:'Look', icon:'look', c:'names', wide:true, find:'theme colour color accent size bigger names daylight lorikeet dusk dark meadow sunset', sum:()=>`${(THEMES[SETTINGS.theme]||THEMES.daylight).name}, names ${(NAME_SIZES.find(n=>n[0]===SETTINGS.nameSize)||NAME_SIZES[0])[1].toLowerCase()}`},
   tools: {name:'Tools', icon:'more', c:'points', find:'dock hide show turn off on order '+Object.values(APPS).map(a=>a.name).join(' '), sum:()=>{ const n=DEFAULT_ORDER.filter(toolOn).length; return n===DEFAULT_ORDER.length?`All ${n} showing`:`${n} of ${DEFAULT_ORDER.length} showing`; }},
-  day:   {name:'The day', icon:'schedule', c:'queue', find:'schedule timetable subject cards sessions rail list side left right bell times', sum:()=>{ const l=todayList(), a=activeIndex(l,hmNow()); return a>=0&&l[a]?`${l[a].label} now${l[a+1]?', '+l[a+1].label+' next':''}`:l.length?`${l.length} sessions today`:'No timetable yet'; }},
+  day:   {name:'The day', icon:'schedule', c:'queue', find:'schedule timetable subject cards sessions rail list side left right bell times notifications reminders browser pop-ups popups', sum:()=>{ const l=todayList(), a=activeIndex(l,hmNow()); return a>=0&&l[a]?`${l[a].label} now${l[a+1]?', '+l[a+1].label+' next':''}`:l.length?`${l.length} sessions today`:'No timetable yet'; }},
   read:  {name:'Reading and motion', icon:'read', c:'noise', find:'accessibility dyslexia font calm animation keyboard shortcuts keys', sum:()=>[SETTINGS.dysFont&&'Dyslexia-friendly font',SETTINGS.calm&&'Calm screen'].filter(Boolean).join(', ')||'Font, calm screen, shortcuts'},
   backup:{name:'Backup', icon:'backup', c:'timer', find:'data restore save folder storage where saved privacy', sum:()=>SETTINGS.bkMode==='folder'?'Every day, to your folder':SETTINGS.bkMode==='download'?'When you ask':'Not backed up yet'},
   share: {name:'Share your setup', icon:'share', c:'slides', find:'transfer export import code copy another teacher computer', sum:()=>'Send it, or load one'},
@@ -34,7 +34,8 @@ function buildSettings(body, win){
     day:`${line('Your timetable','Each weekday’s sessions and times. The one you’re in lights up by itself',`<button class="btn primary" data-edit-sched>Edit schedule</button>`)}
       ${line('Subject cards','Cards you make once and drag onto a session',`<button class="btn" data-edit-subj>${I('cards')}Subject cards</button>`)}
       ${line('Show the day down the side','Or press S. On an iPad or phone it waits behind the clock',`<button class="switch" data-sched-on aria-label="Show the day down the side"></button>`)}
-      ${line('Which side','',`<div class="seg" data-sched-side><button data-v="left">Left</button><button data-v="right">Right</button></div>`)}`,
+      ${line('Which side','',`<div class="seg" data-sched-side><button data-v="left">Left</button><button data-v="right">Right</button></div>`)}
+      ${line('Browser pop-ups for notifications','<span data-pushhint></span>',`<div class="seg" data-pushmode><button data-pm="off" title="No browser pop-ups">Off</button><button data-pm="reminders" title="Only timed reminders pop up">Reminders</button><button data-pm="all" title="Every notification pops up">All</button></div>`)}`,
     read:`${line('Dyslexia-friendly font','The whole screen changes to OpenDyslexic, with more space between letters and lines',`<button class="switch" data-dys aria-label="Dyslexia-friendly font"></button>`)}
       ${line('Calm screen','No confetti, and nothing slides or shakes',`<button class="switch" data-calm-set aria-label="Calm screen"></button>`)}
       ${line('Keyboard shortcuts','Or press <kbd>?</kbd> any time',`<button class="btn" data-keys>See them all</button>`)}`,
@@ -69,7 +70,7 @@ function buildSettings(body, win){
     if(!PANES[sec]) sec='';
     win.dataset.sec=sec;   // so a redraw (a class change, say) comes back to the same place
     body.querySelectorAll('.set-sec').forEach(x=>x.hidden=x.dataset.sec!==sec);
-    home.hidden=!!sec; if(!sec) drawCards();
+    home.hidden=!!sec; if(!sec) drawCards(); if(sec==='day') paintPush();   // the browser's permission may have changed since
   }
   win.showSection=show; find.oninput=drawCards;
   body.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>show(''));
@@ -79,6 +80,22 @@ function buildSettings(body, win){
   body.querySelectorAll('[data-sched-side] button').forEach(b=>b.onclick=()=>{ SCHEDULE.side=b.dataset.v; Store.set('schedule',SCHEDULE); setSchedSide(b.dataset.v); renderSchedule(); refitMaxed(); });
   const flip=(sel,on,set)=>{ const b=body.querySelector(sel), paint=v=>{ b.classList.toggle('on',v); b.setAttribute('role','switch'); b.setAttribute('aria-checked',v); }; paint(!!on); b.onclick=()=>{ const v=!b.classList.contains('on'); paint(v); set(v); }; };
   flip('[data-sched-on]', schedEnabled&&(schedLevel!=='hidden'||schedLocked), v=>{ schedEnabled=v; SETTINGS.schedEnabled=v; saveSettings(); if(v) setRail(true); else{ renderSchedule(); refitMaxed(); } renderDock(); });
+  // browser pop-ups
+  const pushHint=body.querySelector('[data-pushhint]'), pushBtns=body.querySelectorAll('[data-pushmode] button');
+  function paintPush(){
+    const mode=browserNotifyMode(), say=(t,warn)=>{ pushHint.textContent=t; pushHint.classList.toggle('warn',!!warn); };
+    pushBtns.forEach(b=>b.classList.toggle('on',b.dataset.pm===mode));
+    if(location.protocol==='file:') say('Browser pop-ups need the app to be hosted (not opened from a file).',true);
+    else if(typeof Notification==='undefined') say('This browser doesn’t support pop-up notifications.',true);
+    else if(mode!=='off'&&Notification.permission==='granted') say('Pop-ups on'+(mode==='reminders'?' for reminders.':' for everything.'));
+    else if(Notification.permission==='denied') say('Pop-ups are blocked in your browser settings. Allow notifications for this site to use them.',true);
+    else say('Off. Choose Reminders or All to turn them on.');
+  }
+  pushBtns.forEach(b=>b.onclick=()=>setBrowserNotify(b.dataset.pm,res=>{   // asks the browser straight from the tap, or it may refuse
+    paintPush();
+    if(res==='denied'){ pushHint.textContent='Your browser blocked notifications. Turn them on for this site in the address bar’s site settings.'; pushHint.classList.add('warn'); }
+    else if(res==='granted'&&b.dataset.pm!=='off'){ try{ new Notification('🔔 Classroom OS',{body:'Browser pop-ups are on.',silent:true}); }catch(e){} }
+  }));
   body.querySelector('[data-edit-sched]').onclick=()=>openScheduleEditor();
   body.querySelector('[data-edit-subj]').onclick=()=>openSubjectsEditor();
   body.querySelector('[data-export]').onclick=openExportSetup;

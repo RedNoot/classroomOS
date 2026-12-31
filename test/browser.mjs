@@ -291,7 +291,7 @@ const stories = {
     const after = (await pc.ls('session_wins')).map(({ app, x, y, w, h }) => ({ app, x, y, w, h })); for(const w of before) assert.deepEqual(after.find(x => x.app === w.app), w);
     // Settings: everything is behind a card, and nothing is behind none
     await p.setViewportSize({ width:1536, height:695 }); await pc.open(); await p.evaluate(() => openSettings()); const cards = await p.$$eval('.set-card', l => l.map(b => b.dataset.card)); assert.equal(cards.length, 9);
-    const want = 'class save-class edit-students class-count themes name-size accent accent-reset dys calm-set keys sched-on sched-side edit-sched edit-subj storage-info bk-status bk-restore rerun demo demo-note bug tools test-hook test-stat export import wipe'.split(' '), seen = new Set();
+    const want = 'class save-class edit-students class-count themes name-size accent accent-reset dys calm-set keys sched-on sched-side pushmode pushhint edit-sched edit-subj storage-info bk-status bk-restore rerun demo demo-note bug tools test-hook test-stat export import wipe'.split(' '), seen = new Set();
     for(const c of cards){ await p.click(`.set-card[data-card=${c}]`); for(const k of await p.evaluate(want => want.filter(k => { const e = document.querySelector(`.win-settings [data-${k}]`); return e && !e.closest('[hidden]'); }), want)) seen.add(k); await p.locator('.set-sec:not([hidden]) [data-back]').click(); }
     assert.deepEqual(want.filter(k => !seen.has(k)), []);
     await p.fill('[data-find]', 'timetable'); assert.equal(await p.locator('.set-card').count(), 1); await p.click('.set-card'); await p.evaluate(() => refreshOpen(['settings'])); assert.ok(await p.locator('[data-edit-sched]').isVisible(), 'a redraw comes back to the same section');
