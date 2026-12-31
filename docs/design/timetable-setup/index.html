@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Timetable set up options</title>
+<meta name="claude:search" content="A playable mockup of a class timetable editor with three ways, A, B and C, to reuse a school day. Copy a day, save a day under a name, and choose everything or just the subjects. Pretend data, bright cut-paper look, works on phone and iPad.">
+<!-- Mockup for dev note 20261231-105602-vcra. Published as its own artifact with the app's real theme.css, base.css,
+     tools/schedule.css (as schedule.css), look.js and fonts/bricolage.woff2 beside it: see README.md here. -->
+<link rel="stylesheet" href="./theme.css"><link rel="stylesheet" href="./base.css"><link rel="stylesheet" href="./schedule.css">
+<style>
+html{color-scheme:light}
+body{--c:var(--schedule);--accent:var(--c);display:flex;flex-direction:column;background:linear-gradient(var(--sky),var(--sky2));color:var(--ink)}
+#top{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:10px 14px;background:var(--ink);color:var(--paper)}
+#top .opts{display:flex;gap:6px;flex:1 1 330px}
+#top .opts button{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:4px 10px;border:0;border-radius:var(--r);background:color-mix(in srgb,var(--paper) 16%,transparent);color:inherit;font-size:17px;font-weight:700;line-height:1.1}
+#top .opts b{font-size:24px;font-weight:800}
+#top .opts .on{background:var(--c);color:var(--onc)}
+#top label{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:600}
+#top select{width:auto;min-height:44px}
+#why{flex:1 1 100%;font-size:16px;font-weight:500}
+#stage{flex:1;min-height:0;padding:12px;display:grid;justify-items:center}
+#stage>.modal{width:min(1120px,100%);height:100%;max-height:none;max-width:none;min-height:0;animation:none}
+#msg{position:fixed;left:50%;bottom:104px;transform:translateX(-50%);z-index:4000;width:max-content;max-width:92vw;background:var(--now);color:var(--onc);padding:12px 18px;border-radius:var(--r);box-shadow:var(--lift);font-size:18px;font-weight:700}
+#msg:empty{display:none}
+.tt-row .nt{grid-column:2/4;padding-left:46px;font-size:18px;color:var(--soft)}.tt-row.now .nt{color:inherit}
+.em{font-size:24px;width:38px;text-align:center;flex:none}
+h3{font-size:22px;font-weight:800}
+.zone{margin-bottom:22px}.zone>h3{margin:4px 0 2px}.zone>p{margin:0 0 12px;font-size:17px;color:var(--soft)}
+.year{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.yr{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:14px;border-radius:4px;background:var(--paper);box-shadow:var(--lift-s),0 0 0 1px var(--line)}
+.yr div{flex:1 1 170px}.yr b{display:block;font-size:20px}.yr span{font-size:17px}
+.steps{display:grid;gap:14px;padding:16px;border-radius:var(--r);background:var(--paper);box-shadow:var(--lift-s),0 0 0 1px var(--line)}
+.step{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:6px 14px;align-items:center}
+.step>b{font-size:19px}
+.step .hint{grid-column:2;font-size:17px;color:var(--soft)}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.days button{min-height:48px;padding:0;border:0;border-radius:4px;background:var(--tint);color:var(--ink);font-size:18px;font-weight:700}
+.days .on{background:var(--ink);color:var(--paper)}.days :disabled{opacity:.35;cursor:default}
+.seg.two{display:flex;width:100%}.seg.two button{flex:1;white-space:normal;line-height:1.1;padding:4px 8px}
+.pre{display:grid;gap:7px;padding:12px;border-radius:4px;background:var(--tint)}
+.pre>p{font-size:17px;font-weight:600}
+.pl{display:grid;grid-template-columns:3em minmax(0,1fr);align-items:center;gap:8px;font-weight:800}
+.strip{display:flex;gap:3px;min-width:0}
+.strip i{flex:1 1 0;min-width:0;height:36px;display:grid;place-items:center;border-radius:3px;background:var(--sc);font-style:normal;font-size:19px;overflow:hidden;box-shadow:inset 0 -4px 0 #0002}
+.strip i.ch{outline:3px solid var(--ink);outline-offset:-1px}
+.warn{padding:8px 12px;border-left:7px solid var(--warn);background:var(--paper);font-size:17px;font-weight:600}
+.go{justify-self:end}
+.saved{display:grid;gap:8px}
+.sv{display:grid;grid-template-columns:minmax(8em,1.2fr) minmax(0,2fr) auto;gap:8px 12px;align-items:center;padding:10px 12px;border-radius:4px;background:var(--paper);box-shadow:var(--lift-s),0 0 0 1px var(--line)}
+.sv b{display:block;font-size:19px;overflow-wrap:anywhere}.sv small{font-size:16px;color:var(--soft)}
+.sv .bt{display:flex;gap:6px}
+.icon{width:44px;padding:0!important}
+.reuse{display:flex;flex-wrap:wrap;gap:8px;margin:12px 20px 4px}
+.src{display:grid;gap:7px}
+.src button{display:grid;grid-template-columns:8.2em minmax(0,1fr);gap:10px;align-items:center;min-height:52px;padding:6px 10px;border:0;border-radius:4px;background:var(--paper);color:var(--ink);box-shadow:0 0 0 1px var(--line),var(--lift-s);text-align:left;font-size:18px;font-weight:700}
+.src .on{background:var(--ink);color:var(--paper)}
+.src h4{margin:6px 0 0;font-size:17px}
+.shelf{margin-bottom:14px;padding:12px;border-radius:var(--r);background:var(--tint)}
+.shelf>p{font-size:17px;font-weight:600;margin-bottom:8px}
+.cards{display:flex;flex-wrap:wrap;gap:10px}
+.dc{flex:0 1 210px;display:grid;gap:7px;padding:10px;border:0;border-radius:4px;background:var(--paper);color:var(--ink);box-shadow:var(--lift-s);text-align:left;font-size:18px;font-weight:800;transition:transform .15s}
+.dc:hover{transform:translateY(-3px) rotate(-1deg)}.dc small{font-size:16px;font-weight:500}.dc .strip i{height:24px;font-size:14px}
+.dc.on{background:var(--ink);color:var(--paper);transform:rotate(-1.5deg)}
+.held{position:sticky;top:-8px;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:12px;padding:10px 14px;border-radius:var(--r);background:var(--ink);color:var(--paper);font-size:18px;font-weight:700}
+.held span{flex:1 1 220px}.held .btn{background:var(--c);color:var(--onc)}
+.pick{display:grid;place-items:center;width:100%;min-height:44px;margin-top:4px;border:0;border-radius:4px;background:var(--tint);color:var(--ink);font-size:16px;font-weight:700}
+.pick.me{background:var(--ink);color:var(--paper)}.pick.put{background:var(--c);color:var(--onc);outline:3px dashed var(--ink);outline-offset:-3px}
+.hs{display:none}
+.big2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.big2 button{display:grid;gap:6px;padding:16px;border:0;border-radius:var(--r);background:var(--tint);color:var(--ink);text-align:left;font-size:17px;font-weight:500}
+.big2 b{font-size:21px;font-weight:800}.big2 button:hover{background:var(--c);color:var(--onc)}
+.sheet{width:min(720px,96vw)}
+@container (max-width:760px){
+  .year,.big2{grid-template-columns:1fr}
+  .step{grid-template-columns:minmax(0,1fr)}.step .hint{grid-column:1}
+  .sv{grid-template-columns:minmax(0,1fr) auto}.sv .strip{grid-row:2;grid-column:1/-1}
+  .lift .tt-cells{display:none!important}.lift .hs{display:block;flex:1;min-width:0;align-self:center}.lift~*{margin:0}
+  .reuse{margin-inline:12px}.reuse .btn{flex:1}
+  .days button{font-size:16px}
+  .src button{grid-template-columns:minmax(0,1fr)}
+  .tt-week .tt-headbox{flex:0 0 78px}.tt-week .tt-headbox .tt-colhead{width:100%!important}
+  .tt-row .nt{grid-column:1/-1;padding-left:4px}
+}
+@media(max-width:560px){#top{padding:8px 10px}#top .opts button{font-size:16px;padding:4px 6px}#top label span{display:none}#top{gap:6px 8px}#top .opts{flex-basis:100%}#top .opts button{gap:5px;font-size:15px;white-space:nowrap}#why{order:1;flex:1 1 0;line-height:1.2}#top label{order:2}#top select{width:104px}#again{order:3;padding:3px 8px;font-size:15px}#stage{padding:8px 6px}#why{font-size:15px}.modal-overlay{padding:6px}}
+</style>
+</head>
+<body data-theme="daylight" data-c>
+<div id="top">
+  <div class="opts" id="opts"></div>
+  <label><span>Colours</span><select class="field sm" id="theme" aria-label="Colours"></select></label>
+  <button class="btn sm" id="again">Restart</button>
+  <p id="why"></p>
+</div>
+<main id="stage"></main><div id="msg" role="status"></div>
+<script src="./look.js"></script>
+<script>
+{
+const DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],FULL=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'],ORDER=[1,2,3,4,5,6,0],WD=[1,2,3,4,5];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),copy=x=>JSON.parse(JSON.stringify(x));
+const SUB=[['Morning routine','🌅','#6b7f8c'],['Reading','📖','#3a8dde'],['Writing','✍️','#8b5cf6'],['Maths','➗','#e2574c'],['Inquiry','🔬','#33a06f'],['Art','🎨','#e0518a'],['PE','🏃','#f0743a'],['Music','🎵','#15a2b8'],['Library','📚','#e6a132'],['Recess','☕','#b7a27e'],['Lunch','🍎','#b7a27e'],['Pack up','🧹','#8fa0ab'],['Swimming','🏊','#15a2b8'],['Assembly','🎤','#e6a132'],['Test time','📝','#e2574c'],['Quiet choice','🧩','#33a06f'],['Wellbeing','🧘','#b45309']];
+const sub=n=>SUB.find(s=>s[0]===n)||[n,'📌','#c3d0e6'],T=['09:00','09:15','10:00','10:45','11:15','12:30','13:30','14:20','15:15'];
+const day=(a,notes={})=>['Morning routine',a[0],a[1],'Recess',a[2],'Lunch',a[3],a[4],'Pack up'].map((n,i)=>({start:T[i],label:n,emoji:sub(n)[1],note:notes[i]||''}));
+const fresh=()=>({
+  base:{1:day(['Reading','Writing','Maths','Inquiry','Assembly'],{2:'Capital letters'}),2:day(['Reading','Maths','Writing','PE','Library'],{2:'Fractions'}),3:day(['Writing','Reading','Maths','Art','Music']),4:day(['Reading','Writing','Maths','Inquiry','PE']),5:day(['Writing','Maths','Reading','Wellbeing','Art'],{6:'Class meeting'}),6:[],0:[]},
+  plan:{4:day(['Reading','Writing','Maths','Swimming','Swimming'],{6:'Bus leaves 1:20'})},
+  saved:[{id:'s1',name:'Test day',list:day(['Quiet choice','Test time','Test time','Reading','Quiet choice'])},{id:'s2',name:'Specialist day',old:1,list:day(['Reading','Music','Maths','Art','PE'])}],
+  terms:[['2027-01-28','2027-03-25'],['2027-04-12','2027-06-25'],['2027-07-12','2027-09-17'],['2027-10-04','2027-12-17']]});
+const WHY={A:'Set up tab: one form replaces Copy and Day patterns.',B:'Day tab: two buttons on the day you’re looking at.',C:'Week tab: pick a day up, put it down on others.'};
+let S=fresh(),kept=copy(S),hist=[],opt='A',view='setup',d=5,wk=false,held=null,form,theme='daylight';
+const newForm=()=>({src:'5',to:[],how:'',wk:false}); form=newForm();
+const $=(q,e=document)=>e.querySelector(q),$$=(q,e=document)=>[...e.querySelectorAll(q)];
+const read=(x,w=wk)=>w&&S.plan[x]?S.plan[x]:S.base[x];
+const write=(x,w=wk)=>w?(S.plan[x]||(S.plan[x]=copy(S.base[x]))):S.base[x];
+const edit=f=>{hist.push(JSON.stringify(S));f();};
+let mt;const say=t=>{$('#msg').textContent=t;clearTimeout(mt);mt=setTimeout(()=>$('#msg').textContent='',4200);};
+const names=a=>{const o=ORDER.filter(x=>a.includes(x));if(o.length===7)return 'every day';if(o.join()===WD.join())return 'Monday to Friday';const n=o.map(x=>FULL[x]);return n.length>1?n.slice(0,-1).join(', ')+' and '+n.at(-1):n[0]||'';};
+const isDay=k=>/^\d$/.test(k),src=(k,w)=>isDay(k)?{name:FULL[k],list:read(+k,w)}:S.saved.find(s=>s.id===k);
+/* everything: the whole day. subjects: name and picture only, so times stay; a note stays unless its subject changed */
+const mix=(from,to,how)=>how==='all'||!to.length?copy(from.list):to.map((t,i)=>{const s=from.list[i];return !s||s.label===t.label?{...t}:{...t,label:s.label,emoji:s.emoji,note:''};});
+const strip=(l,was)=>`<div class="strip">${l.map((s,i)=>`<i style="--sc:${sub(s.label)[2]}" class="${was&&was[i]?.label!==s.label?'ch':''}" title="${esc(s.start+' '+s.label)}">${esc(s.emoji)}</i>`).join('')}</div>`;
+const HOW={all:'Times, names, lesson notes and links all come across.',subj:'Only names and pictures come across. The other day keeps its own times.'};
+function put(k,to,how,w){const f=copy(src(k,w));edit(()=>to.forEach(x=>{const n=mix(f,read(x,w),how);if(w)S.plan[x]=n;else S.base[x]=n;}));say(`${f.name} is now on ${names(to)}, ${w?'this week only':'every week'}`);}
+const kindSeg=(how,old)=>`<div class="seg two"><button data-how="all" class="${how==='all'?'on':''}" ${old?'disabled':''}>Everything</button><button data-how="subj" class="${how==='subj'?'on':''}">Just the subjects</button></div>`;
+const weekSeg=w=>`<div class="seg two"><button data-w="0" class="${w?'':'on'}">Every week</button><button data-w="1" class="${w?'on':''}">Just this week</button></div>`;
+const clash=(to,w)=>{const c=w?[]:to.filter(x=>S.plan[x]);return c.length?`<div class="warn">${names(c)} has its own plan this week, so you’ll see the change there from next week.</div>`:'';};
+const preview=(k,to,how,w)=>{if(!to.length||!how)return '';const f=src(k,w);return `<div class="pre"><p>How ${to.length>1?'those days':'that day'} will look. Outlined sessions change.</p>${ORDER.filter(x=>to.includes(x)).map(x=>`<div class="pl"><span>${DOW[x]}</span>${strip(mix(f,read(x,w),how),read(x,w))}</div>`).join('')}</div>${clash(to,w)}`;};
+const dayBtns=(to,not)=>`<div class="days">${ORDER.map(x=>`<button data-to="${x}" aria-pressed="${to.includes(x)}" class="${to.includes(x)?'on':''}" ${x===not?'disabled':''}>${DOW[x]}</button>`).join('')}</div>`;
+
+/* one dialog for everything that asks something */
+function sheet(title,draw,icon='copy'){
+  const ov=document.createElement('div');ov.className='modal-overlay';ov.innerHTML=`<div class="modal tt sheet" role="dialog" aria-label="${esc(title)}"><div class="modal-head">${tile(icon,';--c:var(--schedule)')}<h2>${esc(title)}</h2><span class="tt-gap"></span><button class="x" aria-label="Close"></button></div><div class="modal-body"></div><div class="modal-foot"></div></div>`;
+  const close=()=>ov.remove();$('.x',ov).onclick=close;ov.onclick=e=>{if(e.target===ov)close();};ov.onkeydown=e=>{if(e.key==='Escape')close();};
+  document.body.append(ov);const again=()=>draw($('.modal-body',ov),$('.modal-foot',ov),close,again);again();$('.modal',ov).tabIndex=-1;$('.modal',ov).focus();
+}
+const wire=(el,f,again)=>{
+  $$('[data-to]',el).forEach(b=>b.onclick=()=>{const x=+b.dataset.to;f.to=f.to.includes(x)?f.to.filter(y=>y!==x):[...f.to,x];again();});
+  $$('[data-how]',el).forEach(b=>b.onclick=()=>{f.how=b.dataset.how;again();});
+  $$('[data-w]',el).forEach(b=>b.onclick=()=>{f.wk=b.dataset.w==='1';again();});
+};
+function saveDay(x,w){let name='';sheet(`Save ${FULL[x]} to use again`,(b,f,close)=>{
+  b.innerHTML=`<p class="tt-lead">It keeps the whole day. You choose what to bring across each time you use it.</p><input class="field" id="sname" aria-label="Name" placeholder="A name, such as Sports day" maxlength="40"><div style="margin-top:14px">${strip(read(x,w))}</div>`;
+  f.innerHTML='<span class="tt-gap"></span><button class="btn primary" id="sgo">Save this day</button>';
+  const go=()=>{name=$('#sname').value.trim()||FULL[x];edit(()=>{const o=S.saved.find(s=>s.name.toLowerCase()===name.toLowerCase());if(o){o.list=copy(read(x,w));delete o.old;}else S.saved.push({id:'s'+Date.now(),name,list:copy(read(x,w))});});close();say(`Saved “${name}”`);draw();};
+  $('#sgo').onclick=go;$('#sname').onkeydown=e=>{if(e.key==='Enter')go();};setTimeout(()=>$('#sname')?.focus());});}
+function rename(id){const s=S.saved.find(x=>x.id===id);sheet('Rename or delete',(b,f,close)=>{
+  b.innerHTML=`<input class="field" id="rname" aria-label="Name" value="${esc(s.name)}" maxlength="40">`;
+  f.innerHTML=`<button class="btn danger ghost" id="rdel">${I('trash')}Delete</button><span class="tt-gap"></span><button class="btn primary" id="rgo">Done</button>`;
+  $('#rdel').onclick=()=>{edit(()=>S.saved=S.saved.filter(x=>x!==s));if(form.src===id)form=newForm();held=null;close();say('Deleted. Undo brings it back');draw();};
+  $('#rgo').onclick=()=>{const n=$('#rname').value.trim();if(n&&n!==s.name)edit(()=>s.name=n);close();draw();};},'pencil');}
+function terms(){sheet('Term dates',(b,f,close)=>{b.innerHTML=`<p class="tt-lead">Put these in once a year. Then you can plan any week ahead.</p><div class="term-rows">${S.terms.map((t,i)=>`<div class="term-row"><b>Term ${i+1}</b><label><span>First day</span><input class="field sm" type="date" id="ta${i}" value="${t[0]}"></label><label><span>Last day</span><input class="field sm" type="date" id="tb${i}" value="${t[1]}"></label></div>`).join('')}</div>`;f.innerHTML='<span class="tt-gap"></span><button class="btn primary" id="tgo">Done</button>';$('#tgo').onclick=()=>{edit(()=>S.terms=S.terms.map((t,i)=>[$('#ta'+i).value,$('#tb'+i).value]));close();draw();};},'schedule');}
+function cards(){sheet('Subject cards',(b,f,close)=>{b.innerHTML=`<p class="tt-lead">A card is a subject’s picture, name and links. This part stays as it is now, so the cards don’t open in this mockup.</p><div class="subj-grid">${SUB.map(s=>`<span class="subj-chip" style="--sc:${s[2]};cursor:default"><span class="subj-emoji">${s[1]}</span><span class="subj-name">${s[0]}</span></span>`).join('')}</div>`;f.innerHTML='<span class="tt-gap"></span><button class="btn primary" id="cgo">Done</button>';$('#cgo').onclick=close;},'cards');}
+
+/* ---- pieces ---- */
+const year=()=>`<div class="year"><div class="yr">${tile('schedule',';--c:var(--schedule)')}<div><b>Term dates</b><span>So you can plan any week ahead</span></div><button class="btn" data-terms>Change dates</button></div><div class="yr">${tile('cards',';--c:var(--schedule)')}<div><b>Subject cards</b><span>A picture, a name and links</span></div><button class="btn" data-cards2>Change cards</button></div></div>`;
+const savedRows=use=>S.saved.length?`<div class="saved">${S.saved.map(s=>`<div class="sv"><div><b>${esc(s.name)}</b><small>${s.old?'Old pattern: subjects only':'Whole day'}</small></div>${strip(s.list)}<div class="bt">${use?`<button class="btn sm" data-use="${s.id}">Use</button>`:''}<button class="btn sm icon" data-ren="${s.id}" aria-label="Rename or delete ${esc(s.name)}">${I('pencil')}</button></div></div>`).join('')}</div>`:'<p>None saved yet. Save a day you’ll want again, such as a sports day.</p>';
+function setupA(){
+  const f=form,s=src(f.src,f.wk);if(s.old)f.how='subj';const from=isDay(f.src)?+f.src:null;f.to=f.to.filter(x=>x!==from);const ok=f.to.length&&f.how&&s.list.length;
+  return `<div class="zone"><h3>Once a year</h3><p>Set these and forget them.</p>${year()}</div>
+  <div class="zone"><h3>Reuse a day</h3><p>Put one day’s sessions on other days.</p><div class="steps">
+    <div class="step"><b>Take</b><select class="field" id="take" aria-label="Take">${`<optgroup label="Your week">${ORDER.map(x=>`<option value="${x}">${FULL[x]}</option>`).join('')}</optgroup><optgroup label="Saved days">${S.saved.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('')}</optgroup>`}</select></div>
+    <div class="step"><b>Put it on</b>${dayBtns(f.to,from)}</div>
+    <div class="step"><b>Bring</b>${kindSeg(f.how,s.old)}<span class="hint">${s.old?'This one was saved the old way, so it only holds subjects.':HOW[f.how]||'Choose one.'}</span></div>
+    <div class="step"><b>For</b>${weekSeg(f.wk)}</div>
+    ${s.list.length?preview(f.src,f.to,f.how,f.wk):`<div class="warn">${s.name} has no sessions to take.</div>`}
+    <button class="btn primary go" id="go" ${ok?'':'disabled'}>${ok?`Put ${esc(s.name)} on ${names(f.to)}`:'Choose the days and what to bring'}</button></div></div>
+  <div class="zone"><h3>Saved days</h3><p>Days you want again later. They show up under “Take”.</p>${savedRows(true)}<div class="reuse" style="margin:10px 0 0"><button class="btn" id="keep" ${isDay(f.src)&&s.list.length?'':'disabled'}>${I('plus')}${isDay(f.src)?`Save ${FULL[f.src]}`:'Pick a day of the week above to save it'}</button></div></div>`;
+}
+function sendSheet(){const f={to:[],how:'',wk};sheet(`Use ${FULL[d]} on other days`,(b,foot,close,again)=>{
+  b.innerHTML=`<div class="steps" style="box-shadow:none;padding:0"><div class="step"><b>Put it on</b>${dayBtns(f.to,d)}</div><div class="step"><b>Bring</b>${kindSeg(f.how)}<span class="hint">${HOW[f.how]||'Choose one.'}</span></div><div class="step"><b>For</b>${weekSeg(f.wk)}</div>${preview(d+'',f.to,f.how,f.wk)}</div>`;
+  const ok=f.to.length&&f.how;foot.innerHTML=`<button class="btn" id="keepb">Save it for later</button><span class="tt-gap"></span><button class="btn primary" id="gob" ${ok?'':'disabled'}>${ok?`Put it on ${names(f.to)}`:'Choose days'}</button>`;
+  wire(b,f,again);$('#keepb').onclick=()=>{close();saveDay(d,f.wk);};$('#gob').onclick=()=>{put(d+'',f.to,f.how,f.wk);close();draw();};});}
+function fillSheet(){const f={src:'',to:[d],how:'',wk};sheet(`Fill ${FULL[d]}`,(b,foot,close,again)=>{const s=f.src&&src(f.src,f.wk);if(s?.old)f.how='subj';
+  const row=(k,n,l,sm='')=>`<button data-src="${k}" class="${f.src===k?'on':''}"><span>${esc(n)}${sm}</span>${strip(l)}</button>`;
+  b.innerHTML=`<div class="steps" style="box-shadow:none;padding:0"><div class="src">${s?`${row(f.src,s.name,s.list)}<button class="btn sm" id="other" style="display:flex;justify-self:start;background:var(--tint)">Choose a different day</button>`:`${S.saved.length?'<h4>From a saved day</h4>':''}${S.saved.map(x=>row(x.id,x.name,x.list)).join('')}<h4>From your week</h4>${ORDER.filter(x=>x!==d&&read(x,f.wk).length).map(x=>row(x+'',FULL[x],read(x,f.wk))).join('')}`}</div>${s?`<div class="step"><b>Bring</b>${kindSeg(f.how,s.old)}<span class="hint">${s.old?'This one was saved the old way, so it only holds subjects.':HOW[f.how]||'Choose one.'}</span></div><div class="step"><b>For</b>${weekSeg(f.wk)}</div>${preview(f.src,f.to,f.how,f.wk)}`:''}</div>`;
+  foot.innerHTML=`<span class="tt-gap"></span><button class="btn primary" id="gof" ${s&&f.how?'':'disabled'}>${s?`Fill ${FULL[d]} with ${esc(s.name)}`:'Choose a day'}</button>`;
+  $$('[data-src]',b).forEach(x=>x.onclick=()=>{if(src(f.src,f.wk)?.old)f.how='';f.src=x.dataset.src;again();b.scrollTop=0;});const o=$('#other');if(o)o.onclick=()=>{f.src='';f.how='';again();};
+  wire(b,f,again);$('#gof').onclick=()=>{put(f.src,[d],f.how,f.wk);close();draw();};});}
+function ask(x){const h=held,s=src(h.k,h.w);const doIt=how=>{h.how=how;put(h.k,[x],how,wk);draw();};if(s.old||h.how)return doIt(s.old?'subj':h.how);
+  sheet(`Put ${s.name} on ${FULL[x]}`,(b,f,close)=>{b.innerHTML=`<p class="tt-lead">What should come across? It’s asked once each time you pick a day up.</p><div class="big2"><button data-k="all"><b>Everything</b>${HOW.all}${strip(mix(s,read(x),'all'),read(x))}</button><button data-k="subj"><b>Just the subjects</b>${HOW.subj}${strip(mix(s,read(x),'subj'),read(x))}</button></div>${clash([x],wk).replace('warn"','warn" style="margin-top:12px"')}`;f.remove();$$('[data-k]',b).forEach(q=>q.onclick=()=>{close();doIt(q.dataset.k);});});}
+
+/* ---- views ---- */
+function dayView(){const l=read(d);return `${wk&&S.plan[d]?`<div class="tt-banner"><span><b>${FULL[d]}</b> is planned just for this week.</span><button class="btn sm" id="usual">${I('undo')}Use the usual ${FULL[d]}</button></div>`:''}<div class="tt-rows">${l.length?l.map((s,i)=>`<div class="tt-row" style="--sc:${sub(s.label)[2]}"><div class="tt-time"><button class="btn sm" data-by="-5" data-i="${i}" aria-label="5 minutes earlier">−5</button><input type="time" class="field" id="t${i}" data-t="${i}" aria-label="Starts at" value="${s.start}"><button class="btn sm" data-by="5" data-i="${i}" aria-label="5 minutes later">+5</button></div><div class="tt-what"><span class="em">${esc(s.emoji)}</span><input class="field" id="n${i}" data-n="${i}" aria-label="Session name" value="${esc(s.label)}"></div>${s.note?`<div class="nt">${esc(s.note)}</div>`:''}</div>`).join(''):`<div class="empty">${I('schedule')}<b>Nothing on ${FULL[d]}</b><p>${opt==='B'?'Use “Fill this day” to bring one in.':opt==='C'?'Pick a day up on the Week tab and put it here.':'Reuse another day from Set up.'}</p></div>`}</div>`;}
+function weekView(){const C=opt==='C',h=C&&held;return `${C?(h?`<div class="held"><span>${esc(src(h.k,h.w).name)} is picked up. Tap “Put here” on each day it goes on, ${wk?'this week only':'every week'}.</span>${isDay(h.k)?'<button class="btn sm" id="shelve">Save it on the shelf</button>':`<button class="btn sm" id="hren">Rename or delete</button>`}<button class="btn sm" id="drop">Done</button></div>`:'')+`<div class="shelf"><p>${S.saved.length?'Saved days. Tap one to pick it up.':'Saved days. Pick up any day below to save it here.'}</p><div class="cards">${S.saved.map(s=>`<button class="dc ${h?.k===s.id?'on':''}" data-hold="${s.id}">${esc(s.name)}${strip(s.list)}<small>${s.old?'Subjects only':'Whole day'}</small></button>`).join('')}</div></div>`:''}
+  <div class="tt-week${h?' lift':''}">${ORDER.map(x=>{const l=read(x),me=h&&h.k===x+'';return `<div class="tt-col${l.length||C?'':' none'}${x===2?' today':''}${wk&&S.plan[x]?' diff':''}"><div class="tt-headbox"><button class="tt-colhead" data-open="${x}" title="Open ${FULL[x]}"><b>${DOW[x]}</b></button>${C?(me?'<button class="pick me" id="drop2">Held</button>':h?`<button class="pick put" data-put="${x}">Put here</button>`:l.length?`<button class="pick" data-hold="${x}">Pick up</button>`:'<span class="pick" style="background:none;color:var(--soft)">Empty</span>'):''}</div>${h?`<div class="hs">${strip(l)}</div>`:''}<div class="tt-cells">${l.map(s=>`<button class="tt-cell" data-open="${x}" style="--sc:${sub(s.label)[2]}"><span class="tt-ct">${s.start.replace(/^0/,'')}</span><span class="tt-cn"><span class="e">${esc(s.emoji)}</span>${esc(s.label)}</span></button>`).join('')}</div></div>`;}).join('')}</div>`;}
+function draw(){
+  document.body.dataset.theme=theme;
+  $$('#opts button').forEach(b=>{b.classList.toggle('on',b.dataset.o===opt);b.setAttribute('aria-pressed',b.dataset.o===opt);});$('#why').textContent=WHY[opt]+' (Pretend class.)';
+  const last=opt==='A'?'Set up':'Once a year',top=$('#stage .modal-body')?.scrollTop||0,same=draw.was===opt+view+d;draw.was=opt+view+d;
+  $('#stage').innerHTML=`<div class="modal tt tt-plan"><div class="modal-head">${tile('schedule',';--c:var(--schedule)')}<h2>The day</h2><div class="seg">${[['day','Day'],['week','Week'],['setup',last]].map(v=>`<button data-v="${v[0]}" class="${v[0]===view?'on':''}">${v[1]}</button>`).join('')}</div></div>
+  ${view!=='setup'?`<div class="tt-bar"><div class="seg" id="scope"><button data-s="1" class="${wk?'on':''}">Just this week</button><button data-s="0" class="${wk?'':'on'}">Every week</button></div></div>`:''}
+  ${view==='day'?`<div class="tt-days">${ORDER.map(x=>`<button data-d="${x}" class="${x===d?'on':''}${x===2?' today':''}${wk&&S.plan[x]?' diff':''}"><b>${DOW[x]}</b><span>${x===2?'today':''}</span></button>`).join('')}</div>${opt==='B'?`<div class="reuse"><button class="btn" id="send" ${read(d).length?'':'disabled'}>${I('copy')}Use ${FULL[d]} on other days</button><button class="btn" id="fill">${I('down')}Fill this day</button></div>`:''}`:''}
+  <div class="modal-body">${view==='day'?dayView():view==='week'?weekView():opt==='A'?setupA():`<div class="zone"><p>Set these and forget them.</p>${year()}</div>${opt==='B'?`<div class="zone"><h3>Saved days</h3><p>Save one from the Day tab. Rename or delete it here.</p>${savedRows(false)}</div>`:''}`}</div>
+  <div class="modal-foot"><button class="btn" id="undo" data-undo ${hist.length?'':'disabled'}>${I('undo')}Undo</button><span class="tt-say">${JSON.stringify(S)!==JSON.stringify(kept)?'Not saved yet':''}</span><button class="btn" id="cancel">Cancel</button><button class="btn primary" id="save">Save</button></div></div>`;
+  if(same)$('#stage .modal-body').scrollTop=top;
+  const on=(q,f)=>{const e=$('#stage '+q);if(e)e.onclick=f;},all=(q,f)=>$$('#stage '+q).forEach(e=>e.onclick=()=>f(e.dataset,e));
+  all('[data-v]',x=>{view=x.v;held=null;draw();});all('[data-s]',x=>{wk=x.s==='1';draw();});all('[data-d]',x=>{d=+x.d;draw();});all('[data-open]',x=>{d=+x.open;view='day';held=null;draw();});
+  on('[data-terms]',terms);on('[data-cards2]',cards);all('[data-ren]',x=>rename(x.ren));
+  on('#undo',()=>{S=JSON.parse(hist.pop());held=null;if(!isDay(form.src)&&!S.saved.some(s=>s.id===form.src))form=newForm();draw();say('Undone');});
+  on('#save',()=>{kept=copy(S);hist=[];draw();say('Timetable saved (pretend)');});on('#cancel',()=>{S=copy(kept);hist=[];held=null;form=newForm();draw();say('Changes dropped');});
+  if(view==='setup'&&opt==='A'){const t=$('#take');t.value=form.src;t.onchange=()=>{if(src(form.src)?.old)form.how='';form.src=t.value;draw();};wire($('#stage'),form,draw);on('#go',()=>{put(form.src,form.to,form.how,form.wk);form.to=[];form.how='';draw();});on('#keep',()=>saveDay(+form.src,form.wk));all('[data-use]',x=>{form={...newForm(),src:x.use};draw();$('.steps').scrollIntoView({block:'start'});});}
+  on('#send',sendSheet);on('#fill',fillSheet);on('#usual',()=>{edit(()=>delete S.plan[d]);draw();say(`${FULL[d]} is back to usual`);});
+  all('[data-by]',x=>{const i=+x.i;edit(()=>{const s=write(d)[i],[a,b]=s.start.split(':'),n=Math.max(0,Math.min(1439,+a*60+ +b+ +x.by));s.start=String(n/60|0).padStart(2,'0')+':'+String(n%60).padStart(2,'0');});draw();});
+  $$('#stage [data-t]').forEach(e=>e.onchange=()=>{if(e.value){edit(()=>write(d)[e.dataset.t].start=e.value);draw();}});
+  $$('#stage [data-n]').forEach(e=>e.onchange=()=>{edit(()=>{const s=write(d)[e.dataset.n];s.label=e.value;s.emoji=sub(e.value)[1];});draw();});
+  all('[data-hold]',x=>{held=held?.k===x.hold?null:{k:x.hold,w:wk};draw();});all('[data-put]',x=>ask(+x.put));on('#drop',()=>{held=null;draw();});on('#drop2',()=>{held=null;draw();});on('#shelve',()=>{const k=+held.k,w=held.w;held=null;saveDay(k,w);});on('#hren',()=>rename(held.k));
+}
+$('#opts').innerHTML=[['A','One form'],['B','On the day'],['C','Pick up']].map(o=>`<button data-o="${o[0]}"><b>${o[0]}</b>${o[1]}</button>`).join('');
+const HOME={A:'setup',B:'day',C:'week'},choose=o=>{opt=o;view=HOME[o];held=null;$$('.modal-overlay').forEach(e=>e.remove());draw();};
+$$('#opts button').forEach(b=>b.onclick=()=>{choose(b.dataset.o);try{history.replaceState(null,'','#'+b.dataset.o.toLowerCase());}catch(e){}});
+addEventListener('hashchange',()=>{const o=location.hash.slice(1).toUpperCase();if(HOME[o])choose(o);});
+$('#theme').innerHTML=Object.entries(THEMES).map(([k,t])=>`<option value="${k}">${t.name}</option>`).join('');$('#theme').onchange=e=>{theme=e.target.value;draw();};
+$('#again').onclick=()=>{S=fresh();kept=copy(S);hist=[];form=newForm();d=5;wk=false;choose(opt);say('Back to the start');};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({S,kept,hist,opt,view,d,wk,form,theme}));
+const start=x=>{const o=location.hash.slice(1).toUpperCase();if(HOME[o]){opt=o;view=HOME[o];}if(x?.S)({S,kept,hist,opt,view,d,wk,form,theme}=x);$('#theme').value=theme;draw();};
+hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script>
+</body>
+</html>
