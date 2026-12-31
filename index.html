@@ -1891,7 +1891,7 @@ function peekSchedule(){
   if(schedPeek) setTimeout(()=>document.addEventListener('pointerdown',function away(e){ if(e.target.closest('#sched-rail,#sched-flyout,#sched-cardtray,.modal-overlay')) return;
     document.removeEventListener('pointerdown',away,true); if(schedPeek&&!e.target.closest('#clock-btn')){ schedPeek=false; renderSchedule(); } },true),0);
 }
-function setRail(shown){ schedLevel=shown?'mini':'hidden'; schedLocked=false; SETTINGS.schedLevel=schedLevel; SETTINGS.schedLocked=false; schedPeek=false; saveSettings(); renderSchedule(); refitMaxed(); }
+function setRail(shown){ if(!shown) closeCardTray(); schedLevel=shown?'mini':'hidden'; schedLocked=false; SETTINGS.schedLevel=schedLevel; SETTINGS.schedLocked=false; schedPeek=false; saveSettings(); renderSchedule(); refitMaxed(); }
 /* windows that fill the screen follow when the space changes */
 function refitMaxed(){ if(isPhone()) return; Object.values(openWindows).forEach(w=>{ if(w.dataset.max==='1') placeWin(w,workArea()); }); requestAnimationFrame(fitAllWindows); }
 function renderSchedule(){
@@ -1944,15 +1944,17 @@ function renderSchedule(){
   const cog=rail.querySelector('.sched-cog');
   if(cog) cog.onclick=e=>{ e.stopPropagation(); openScheduleEditor(); };
   const cards=rail.querySelector('.sched-cards');
-  if(cards) cards.onclick=e=>{ e.stopPropagation(); toggleCardTray(cards); };
+  if(cards) cards.onclick=e=>{ e.stopPropagation(); toggleCardTray(); };
   const emptyRow=rail.querySelector('.sched-empty');
   if(emptyRow) emptyRow.onclick=e=>{ e.stopPropagation(); openScheduleEditor(); };
+  if(cardTrayOpen) besideRail(document.getElementById('sched-cardtray'), innerHeight);   // the list may have changed sides
 }
 /* the pop-out card tray beside the rail — drag a subject onto today's sessions */
 let cardTrayOpen=false;
-function toggleCardTray(anchor){
+function closeCardTray(){ if(!cardTrayOpen) return; cardTrayOpen=false; document.getElementById('sched-cardtray').style.display='none'; pinSchedule(false); }
+function toggleCardTray(){
   const t=document.getElementById('sched-cardtray');
-  if(cardTrayOpen){ cardTrayOpen=false; t.style.display='none'; pinSchedule(false); return; }
+  if(cardTrayOpen) return closeCardTray();
   cardTrayOpen=true; pinSchedule(true);
   t.innerHTML=`<div class="ct-head">Subject cards<button class="x ct-x" title="Close" aria-label="Close"></button></div>
     <div class="hint">Drag a card onto a session to swap it for today.</div>
@@ -1965,14 +1967,19 @@ function toggleCardTray(anchor){
   clr.innerHTML='<span class="subj-emoji">🚫</span><span class="subj-name">Clear</span>';
   clr.addEventListener('dragstart',e=>{ e.dataTransfer.setData('text/subject','__clear'); e.dataTransfer.effectAllowed='copy'; });
   listEl.appendChild(clr);
-  t.querySelector('.ct-x').onclick=()=>{ cardTrayOpen=false; t.style.display='none'; pinSchedule(false); };
-  t.querySelector('.ct-edit').onclick=()=>openSubjectsEditor(()=>{ if(cardTrayOpen){ cardTrayOpen=false; toggleCardTray(anchor); } });
+  t.querySelector('.ct-x').onclick=closeCardTray;
+  t.querySelector('.ct-edit').onclick=()=>openSubjectsEditor(()=>{ if(cardTrayOpen){ cardTrayOpen=false; toggleCardTray(); } });
   t.style.display='flex';
-  const r=anchor.getBoundingClientRect(), tr=t.getBoundingClientRect();
-  let top=Math.max(8, Math.min(window.innerHeight-tr.height-8, r.top-tr.height/2));
-  t.style.top=top+'px';
-  if((SCHEDULE.side||'left')==='right'){ t.style.right=(window.innerWidth-r.left+10)+'px'; t.style.left='auto'; }
-  else { t.style.left=(r.right+10)+'px'; t.style.right='auto'; }
+  besideRail(t, innerHeight);
+}
+/* Put a pop-out next to the day list, on the side towards the middle of the screen, its middle at height y.
+   Measured from the list itself, because its buttons and sessions are replaced every time it's drawn. */
+function besideRail(el, y){
+  el.style.left='0'; el.style.right='auto';   // its real width, not what's left over where it last was
+  const r=document.getElementById('sched-rail').getBoundingClientRect(), w=el.offsetWidth, h=el.offsetHeight; if(!r.width) return;
+  const left=r.left+r.right>innerWidth?r.left-16-w:r.right+16, floor=document.getElementById('shelf').offsetTop-12;   // 16 clears the arrow on the session that's on now
+  el.style.left=Math.max(8,Math.min(innerWidth-w-8,left))+'px';
+  el.style.top=Math.max(8,Math.min(floor-h,y-h/2))+'px';
 }
 let flyTimer;
 function showFlyout(item, links, sess){
