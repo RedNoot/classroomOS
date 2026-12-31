@@ -26,5 +26,18 @@ export default ({ computer, assert }) => {
         if(size[0] >= 1000) await p.click('.sched-toggle'); else await p.click('.ct-x'); assert.equal(await box(p, '#sched-cardtray'), null, 'gone when the list is tucked away, or closed'); await pc.done();
       }
     },
+    async 'Day list: opened from the clock it is on the side chosen in Settings, and its links open towards the middle'(){
+      for(const size of SIZES) for(const side of ['left', 'right']){
+        const [pc, p, what] = await at(size, side, { schedLevel:'hidden' }); await p.click('#clock-btn');
+        const r = await box(p, '#sched-rail'); assert.equal(r.l + r.r < r.w ? 'left' : 'right', side, what); assert.ok(r.l >= 0 && r.r <= r.w && r.t >= 0 && r.b <= r.shelf, what + ': the list is on the screen');
+        for(const i of [2, 3]){ await p.locator('.sched-list .sched-item').nth(i).click(); await beside(p, '#sched-flyout', what + ' links ' + i); }
+        await pc.shot('daylist-clock-' + what.replace(' ', '-'));
+        await p.mouse.click(size[0] / 2, 60); assert.equal(await box(p, '#sched-rail'), null, 'a tap elsewhere puts it away'); assert.equal(await box(p, '#sched-flyout'), null, 'and its links');
+        // the setting moves it, and the list that stays out has its links on the right side too
+        await p.evaluate(() => openSettings('day')); await p.click(`[data-sched-side] [data-v=${side === 'left' ? 'right' : 'left'}]`); await p.click('#clock-btn'); const now = await box(p, '#sched-rail'); assert.notEqual(now.l + now.r < now.w ? 'left' : 'right', side, what + ': moved');
+        if(size[0] >= 1000){ await p.click('.sched-toggle.keep'); await p.locator('.sched-list .sched-item').nth(3).click(); await beside(p, '#sched-flyout', what + ' links, list kept out'); }
+        await pc.done();
+      }
+    },
   };
 };

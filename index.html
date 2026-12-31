@@ -1905,7 +1905,7 @@ function renderSchedule(){
   line.textContent=schedEnabled&&!shown&&on?on.label+(next?' until '+say12(next.start):''):d.toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short'}).replace(',','');
   rail.style.display=shown?'flex':'none';
   document.body.classList.toggle('rail-left',railShown()&&side==='left'); document.body.classList.toggle('rail-right',railShown()&&side==='right');
-  if(!shown) return;
+  if(!shown){ document.getElementById('sched-flyout').style.display='none'; return; }
   rail.className=side+' open'+(railShown()?'':' peek')+(schedPinned?' pinned':'');
   const tw=termWeekFor(d), diff=tw&&!!dayOverride(tw.key,d.getDay()), tool=(cls,icon,label)=>`<button class="sched-hbtn ${cls}" title="${label}" aria-label="${label}">${I(icon)}</button>`;
   rail.innerHTML=`<div class="sched-list">`
@@ -1989,14 +1989,9 @@ function showFlyout(item, links, sess){
   fly.innerHTML=head+`<div class="fly-title">Resources</div>`+links.map(l=>`<button class="fly-btn" data-u="${esc(l.url)}">${esc(l.label||l.url)}</button>`).join('');
   fly.querySelectorAll('.fly-btn').forEach(b=>b.onclick=()=>{ let u=b.dataset.u; if(u && !/^https?:\/\//i.test(u)) u='https://'+u; window.open(u,'_blank','noopener'); });
   fly.style.display='flex';
-  const r=item.getBoundingClientRect(), fr=fly.getBoundingClientRect();
-  let top=r.top + r.height/2 - fr.height/2;
-  top=Math.max(8, Math.min(window.innerHeight-fr.height-8, top));
-  fly.style.top=top+'px';
-  if((SCHEDULE.side||'left')==='right'){ fly.style.right=(window.innerWidth-r.left+8)+'px'; fly.style.left='auto'; }
-  else { fly.style.left=(r.right+8)+'px'; fly.style.right='auto'; }
+  const r=item.getBoundingClientRect(); besideRail(fly, r.top+r.height/2);
 }
-function hideFlyout(){ flyTimer=setTimeout(()=>{ const f=document.getElementById('sched-flyout'); if(f)f.style.display='none'; },200); }
+function hideFlyout(){ flyTimer=setTimeout(()=>{ const f=document.getElementById('sched-flyout'); if(f)f.style.display='none'; },300); }
 /* Hold the rail expanded while the card tray / subjects modal is open, or while a
    card is being dragged — otherwise it collapses the moment the mouse leaves and
    the drop targets vanish mid-drag. */

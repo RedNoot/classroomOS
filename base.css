@@ -75,7 +75,7 @@ body.rail-right #desk-empty{right:172px}
 #sched-rail{position:fixed;top:14px;bottom:calc(var(--shelf) + 14px);z-index:var(--z-chrome);width:158px;display:none;flex-direction:column;gap:8px}
 #sched-rail.left{left:14px}#sched-rail.right{right:14px}
 body.has-demo-bar #sched-rail{top:62px}
-#sched-rail.peek{left:auto;right:14px;top:auto;bottom:calc(var(--shelf) + 12px);max-height:calc(100vh - 110px);z-index:var(--z-popout);width:min(300px,calc(100vw - 28px));padding:12px;background:var(--sky2);border-radius:var(--r);box-shadow:var(--lift)}
+#sched-rail.peek{top:auto;bottom:calc(var(--shelf) + 12px);max-height:calc(100vh - 110px);z-index:var(--z-popout);width:min(300px,calc(100vw - 28px));padding:12px;background:var(--sky2);border-radius:var(--r);box-shadow:var(--lift)}
 #sched-rail.pinned,#sched-cardtray,#sched-flyout{z-index:var(--z-modal-top)}   /* so a subject card can be dropped on today from inside a pop-up */
 .sched-list{flex:0 1 auto;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:6px;scrollbar-width:none;padding:0 12px 5px;margin:0 -12px}
 .sched-list::-webkit-scrollbar{display:none}
