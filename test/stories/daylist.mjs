@@ -39,6 +39,17 @@ export default ({ computer, assert }) => {
         await pc.done();
       }
     },
+    async 'Day list: the tab comes back after slides, and on a small screen S opens and shuts the list'(){
+      const [pc, p] = await at(SIZES[0], 'left', { slideOverlay:{ rail:false, notif:true } }); await p.click('.sched-toggle'); assert.ok(await box(p, '#sched-tab'));
+      await p.evaluate(() => { SLIDE_EMBED = 'about:blank'; stageOn = true; renderStage(); renderSchedule(); }); assert.equal(await box(p, '#sched-tab'), null, 'the day list is off in Slides'); assert.ok(!await p.evaluate(() => document.body.classList.contains('tab-left')));
+      await p.evaluate(() => { stageOn = false; SLIDE_EMBED = null; renderStage(); }); assert.ok(await box(p, '#sched-tab'), 'slides away: the tab is back'); await pc.done();
+      for(const size of [[820, 1180], [390, 844]]) for(const side of ['left', 'right']){
+        const [pc, p, what] = await at(size, side); assert.equal(await box(p, '#sched-tab'), null, what + ': the clock is the way in');
+        await p.keyboard.press('s'); const r = await box(p, '#sched-rail'); assert.ok(r.l >= 0 && r.r <= r.w && r.t >= 0 && r.b <= r.shelf, what + ': on the screen ' + JSON.stringify(r)); assert.equal(r.l + r.r < r.w ? 'left' : 'right', side, what);
+        await p.locator('.sched-list .sched-item').nth(3).click(); const f = await box(p, '#sched-flyout'); assert.ok(f.l >= 0 && f.r <= f.w && f.t >= 0 && f.b <= f.shelf, what + ': its links too ' + JSON.stringify(f));
+        await p.keyboard.press('s'); assert.equal(await box(p, '#sched-rail'), null, what + ': shut again'); await pc.done();
+      }
+    },
     async 'Day list: once tucked away, a tab on its side brings it back, and so do S and the Day list button'(){
       for(const size of SIZES.slice(0, 2)) for(const side of ['left', 'right']){
         const [pc, p, what] = await at(size, side), out = () => p.locator('#sched-rail:visible:not(.peek)').count();

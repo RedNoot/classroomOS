@@ -38,7 +38,8 @@ function normalizeEmbed(u){
 function applySlideOverlay(){
   const present = stageOn && (SLIDES.length || SLIDE_EMBED);
   const o = SETTINGS.slideOverlay || {rail:true, notif:true};
-  document.body.classList.toggle('hide-rail',  present && o.rail===false);
+  const was=document.body.classList.contains('hide-rail'), hide=!!(present && o.rail===false);
+  document.body.classList.toggle('hide-rail', hide); if(was!==hide) renderSchedule();   // or its tab stays hidden after the slides
   document.body.classList.toggle('hide-notif', present && o.notif===false);
 }
 function renderStage(){
