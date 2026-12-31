@@ -26,7 +26,7 @@
 @keyframes twitch{0%,60%,100%{transform:none}70%{transform:rotate(-5deg)}85%{transform:rotate(4deg)}}
 @keyframes startle{0%{transform:none}35%{transform:translateY(-7%) rotate(-2deg)}}
 /* the meter: 25 paper strips, and the line is the slider */
-.noise-meter{flex:none;position:relative;height:clamp(44px,17cqh,130px);margin:32px 10px 0}   /* the sides leave room for the line at 100 */
+.noise-meter{flex:none;position:relative;height:clamp(44px,17cqh,130px);margin:32px 14px 0}   /* the sides leave room for the line at 100, and the slider's grip */
 .noise-bars{position:absolute;inset:0;display:flex;gap:4px}
 .noise-bars i{flex:1;border-radius:3px;background:var(--tint);transition:background .12s}
 .noise-bars i.on{background:var(--green)}

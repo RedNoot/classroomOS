@@ -33,7 +33,7 @@
 .dice-kinds button{display:inline-flex;align-items:center;gap:6px;padding:0 9px;min-width:44px;justify-content:center;min-height:44px}
 .dice-kinds i{width:15px;height:15px;background:currentColor}
 .dice-kinds i.s6{border-radius:3px}
-@container(max-width:700px){.dice-kinds{order:3}}
+@container(max-width:480px){.dice-kinds{order:3}}
 @container(max-width:420px){.dice-kinds i{display:none}.dice-kinds{gap:2px;padding:2px}.dice-count small{display:none}.dice-count b{min-width:1.4em}}
 @container(max-width:640px) and (max-height:330px){.dice-kinds{display:none}}
 @container(max-width:290px){.dice-count{gap:2px}.dice-foot .primary{min-width:96px}.dice-kinds button{padding:0 5px;min-width:40px}}

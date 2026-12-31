@@ -38,7 +38,7 @@ function buildSettle(body, win){
     if(s==='setup'){
       foot.innerHTML=`<button class="btn primary" data-start>${I('play')}Start</button>
         <div class="seg settle-pre">${[15,30,60,120].map(v=>`<button data-pre="${v}">${v<60?v+' s':v/60+' min'}</button>`).join('')}</div>
-        <div class="row settle-own"><button class="btn sm" data-d="-10" aria-label="10 seconds less">−10</button><label><input class="field" type="number" inputmode="numeric" min="3" max="900" value="${st.secs}" data-secs> seconds</label><button class="btn sm" data-d="10" aria-label="10 seconds more">+10</button></div>`;
+        <div class="row settle-own" data-drop="1"><button class="btn sm" data-d="-10" aria-label="10 seconds less">−10</button><label><input class="field" type="number" inputmode="numeric" min="3" max="900" value="${st.secs}" data-secs> seconds</label><button class="btn sm" data-d="10" aria-label="10 seconds more">+10</button></div>`;
       const set=v=>{ st.secs=clamp(v); $('[data-secs]').value=st.secs; mark(); show(); }, mark=()=>foot.querySelectorAll('[data-pre]').forEach(b=>{ b.classList.toggle('on',+b.dataset.pre===st.secs); b.setAttribute('aria-pressed',+b.dataset.pre===st.secs); });
       foot.querySelectorAll('[data-pre]').forEach(b=>b.onclick=()=>set(+b.dataset.pre)); foot.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>set(st.secs+ +b.dataset.d));
       $('[data-secs]').onchange=e=>set(+e.target.value); $('[data-start]').onclick=begin; mark(); words('Breathe together until the room is calm');

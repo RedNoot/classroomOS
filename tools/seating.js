@@ -150,15 +150,15 @@ function buildSeating(body, win){
         <div class="seat-scroll" data-scroll><div class="seat-floor" data-floor><svg class="seat-links" aria-hidden="true"></svg></div></div>
         <div class="seat-start" data-start hidden></div></div>
       <div class="seat-pool" data-pool></div>
-      <div class="seat-foot"><div class="seat-bar" data-bar role="status"></div><div class="seat-tools">
+      <div class="seat-foot"><div class="seat-bar" data-bar role="status"></div><div class="seat-tools" data-strip="one">
         <button class="btn primary" data-fill>Seat everyone</button>
-        <button class="btn" data-row>${I('plus')}Row</button><button class="btn" data-add>${I('plus')}Desk</button>
-        <button class="btn" data-who>${I('seatLink')}Who sits with who</button>
-        <button class="btn" data-move aria-pressed="false">Move desks</button>
-        <button class="btn" data-kid></button>
-        <button class="btn ghost" data-rooms>Room layouts</button>
-        <button class="btn ghost" data-empty>Empty desks</button>
-        <button class="btn ghost" data-clear>Remove desks</button>
+        <button class="btn" data-row data-drop="7">${I('plus')}Row</button><button class="btn" data-add data-drop="6">${I('plus')}Desk</button>
+        <button class="btn" data-who data-drop="5">${I('seatLink')}Who sits with who</button>
+        <button class="btn" data-move data-drop="8" aria-pressed="false">Move desks</button>
+        <button class="btn" data-kid data-drop="4"></button>
+        <button class="btn ghost" data-rooms data-drop="3">Room layouts</button>
+        <button class="btn ghost" data-empty data-drop="2">Empty desks</button>
+        <button class="btn ghost" data-clear data-drop="1">Remove desks</button>
       </div></div></div>`;
   const $=s=>body.querySelector(s), root=$('.seating'), floor=$('[data-floor]'), scroller=$('[data-scroll]'), poolEl=$('[data-pool]'), bar=$('[data-bar]'), svg=$('.seat-links'), start=$('[data-start]'), say=$('[data-say]');
   const layer=()=>document.fullscreenElement||document.body;
@@ -186,31 +186,36 @@ function buildSeating(body, win){
   const waiting=()=>{ const used=SEATING.seats.map(s=>s.student).filter(Boolean); return STUDENTS.filter(n=>{ const i=used.indexOf(n); if(i<0) return true; used.splice(i,1); return false; }); };
   const newId=()=>Math.max(Date.now(),...SEATING.seats.map(s=>s.id+1));
 
-  /* ---- the room is drawn as big as the window allows, but never so small that a name drops below 22 px.
-     v turns saved places into places on the screen. It's worked out when the room opens, grows or shrinks, not while
+  /* ---- the whole room is always in view, drawn as big as the window allows. Names are 22 px or more when there's room for
+     that and get smaller when there isn't, down to 11 px (a long name on a narrow screen a little less, so it doesn't push
+     the others off the side); only then does the room scroll. v turns saved places into places on the screen. It's worked out when the room opens, grows or shrinks, not while
      a desk is being moved, so nothing jumps about under your hand. ---- */
-  const v={kx:1.3,ky:1,ox:0,oy:0};
+  const v={kx:1.3,ky:1,ox:0,oy:0,small:()=>''};
   const px=s=>v.ox+s.x*v.kx, py=s=>v.oy+s.y*v.ky;
-  function least(){   // the smallest scale the names allow
+  /* the scale at which names are 22 px. Two ways to write them: a word to a line, or the whole name on one line, which needs a
+     wider desk and a much lower one. In a wide, low window the second makes every name bigger. */
+  function least(){
     const cs=getComputedStyle(root), ns=parseFloat(cs.getPropertyValue('--ns'))||1, fs=22*ns, m=document.createElement('span'); m.className='seat-measure'; root.append(m);
-    m.innerHTML=[...new Set(STUDENTS.flatMap(n=>n.split(/\s+|(?<=-)/)))].map(w=>`<i>${esc(w)}</i>`).join('');
-    const w=Math.max(60,...[...m.children].map(i=>i.offsetWidth)); m.remove();
-    return {fs, x:Math.min(2.1*ns,Math.max(1.05,(w+7)/SEAT_W)), y:(fs*2.06+17)/SEAT_H};
+    const wide=list=>{ m.innerHTML=[...new Set(list)].map(w=>`<i>${esc(w)}</i>`).join(''); return Math.max(60,...[...m.children].map(i=>i.offsetWidth)); };
+    const parts=n=>n.split(/\s+|(?<=-)/), word=wide(STUDENTS.flatMap(parts)), long={}; for(const n of STUDENTS) long[n]=0; for(const i of m.children) for(const n of STUDENTS) if(parts(n).includes(i.textContent)) long[n]=Math.max(long[n],i.offsetWidth);
+    const name=wide(STUDENTS); m.remove();
+    return {fs, long, x:Math.max(1.05,(word+7)/SEAT_W), y:(fs*2.06+17)/SEAT_H, x1:Math.max(1.05,(name+9)/SEAT_W), y1:(fs*1.12+17)/SEAT_H};
   }
   function layout(){
     const S=SEATING.seats, W=scroller.clientWidth, H=scroller.clientHeight; if(!W||!H||v.hold) return;
     const m=least(), x0=S.length?Math.min(...S.map(s=>s.x)):24, y0=S.length?Math.min(...S.map(s=>s.y)):56;
-    const w=S.length?Math.max(...S.map(s=>s.x))-x0+SEAT_W:SEAT_W, h=S.length?Math.max(...S.map(s=>s.y))-y0+SEAT_H:SEAT_H, pad=12, low=22;
-    v.kx=Math.max(m.x,Math.min((W-pad*2)/w,m.x*1.9)); v.ky=Math.max(m.y,Math.min((H-pad-low)/h,m.y*1.9));
-    const grow=Math.min(v.kx/m.x,v.ky/m.y); v.kx=Math.min(v.kx,m.x*grow*1.25); v.ky=Math.min(v.ky,m.y*grow*1.35);
+    const w=S.length?Math.max(...S.map(s=>s.x))-x0+SEAT_W:SEAT_W, h=S.length?Math.max(...S.map(s=>s.y))-y0+SEAT_H:SEAT_H, pad=10, low=18, roomX=(W-pad*2)/w, roomY=(H-pad-low)/h;
+    const two=Math.min(1.9,roomX/m.x,roomY/m.y), one=Math.min(1.9,roomX/m.x1,roomY/m.y1), flat=one>two, mx=flat?m.x1:m.x, my=flat?m.y1:m.y, grow=Math.max(11/m.fs,flat?one:two);
+    v.kx=Math.min(Math.max(roomX,mx*grow*(grow*m.fs<11.1&&!flat?.78:1)),mx*grow*1.25);
+    v.small=n=>{ const room=SEAT_W*v.kx-7*Math.min(1,grow), need=(m.long[n]||0)*grow; return !flat&&need>room?m.fs*grow*room/need+'px':''; }; v.ky=Math.min(Math.max(roomY,my*grow),my*grow*1.35);
     const rw=w*v.kx, rh=h*v.ky;
     v.ox=Math.max(pad,(W-rw)/2)-x0*v.kx; v.oy=Math.max(pad,Math.min(40,(H-rh-low)/2))-y0*v.ky;
     floor.style.width=Math.max(W,rw+pad*2)+'px'; floor.style.height=Math.max(H,rh+pad+low)+'px';
-    floor.style.setProperty('--w',SEAT_W*v.kx+'px'); floor.style.setProperty('--h',SEAT_H*v.ky+'px'); floor.style.setProperty('--sf',m.fs*grow+'px');
+    floor.style.setProperty('--w',SEAT_W*v.kx+'px'); floor.style.setProperty('--h',SEAT_H*v.ky+'px'); floor.style.setProperty('--sf',m.fs*grow+'px'); floor.style.setProperty('--u',Math.min(1,grow)); floor.classList.toggle('flat',flat);
     floor.classList.toggle('big',rw+pad*2>W+1||rh+pad+low>H+1);
     floor.querySelectorAll('.seat').forEach(put); lines();
   }
-  const put=el=>{ const s=seat(+el.dataset.id); if(s){ el.style.left=px(s)+'px'; el.style.top=py(s)+'px'; } };
+  const put=el=>{ const s=seat(+el.dataset.id); if(s){ el.style.left=px(s)+'px'; el.style.top=py(s)+'px'; const n=el.querySelector('.seat-name'); if(n) n.style.fontSize=v.small(s.student); } };
   const across=()=>Math.max(4,Math.min(7,Math.floor((scroller.clientWidth-20)/(120*least().x))));
 
   /* ---- one way to drag for a mouse, a finger or a pen. A press that goes nowhere is a tap. ---- */

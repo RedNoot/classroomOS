@@ -17,11 +17,11 @@
 .pom-done{flex:none;display:flex;align-items:center;justify-content:center;gap:10px;font-size:19px;font-weight:700}
 .pom-done:empty{display:none}
 .pom-done span{display:flex;gap:2px;color:var(--coral);font-size:24px}
-.pom-foot{flex:none;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px 26px}
+.pom-foot{flex:none;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 18px}
 .pom-foot .primary{min-width:140px;font-size:21px}
 .pom-sets{font-size:18px;font-weight:600;flex-wrap:nowrap}
 .pom-sets label{display:flex;align-items:center;gap:7px}
-.pom-sets .field{width:68px;text-align:center;padding:4px;font-weight:800;font-size:20px}
+.pom-sets .field{width:60px;text-align:center;padding:4px;font-weight:800;font-size:20px}
 .pom-menu .field{width:84px;margin-left:auto}
 .pom-menu .check-row{padding:0 10px;font-size:18px;font-weight:700;margin-bottom:6px}
 @container(max-aspect-ratio:1/1){.pom-pair{flex-direction:column;gap:3cqh}.pom-art{width:min(70cqw,52cqh);height:min(65cqw,48cqh)}.pom-words{text-align:center}.pom-phase{font-size:min(calc(10cqw/var(--num,1)),8cqh)}.pom-time{font-size:min(calc(35cqw/var(--num,1)),26cqh)}.long .pom-time{font-size:min(calc(28cqw/var(--num,1)),26cqh)}.pom-next{font-size:clamp(16px,5cqw,30px)}}

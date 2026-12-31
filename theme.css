@@ -49,6 +49,7 @@
   --name:22px;                                            /* a student's name is never smaller than this */
   --ns:1;                                                 /* the teacher's "Size of names": 1, 1.15 or 1.3 */
   --gap:12px; --pad:16px; --tap:50px; --tap-s:44px;
+  --head:36px; --bar:4px;                                 /* a window's title bar, and the coloured line under it */
   --r:5px;
   --lift:0 1px 2px #0003,0 9px 20px -4px #0004;           /* windows and pop-ups */
   --lift-s:0 2px 3px #0002;                               /* small paper cards */

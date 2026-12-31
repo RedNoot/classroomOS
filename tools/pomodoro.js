@@ -21,9 +21,9 @@ function buildPomodoro(body, win){
       <div class="pom-main"><div class="pom-pair"><div class="pom-art" data-art></div>
         <div class="pom-words"><p class="pom-phase" data-phase role="status"></p><div class="pom-time" data-disp></div><p class="pom-next" data-next></p></div></div></div>
       <p class="pom-done" data-done></p>
-      <div class="pom-foot">
-        <div class="row"><button class="btn primary" data-go></button><button class="btn" data-skip></button><button class="btn" data-reset>Reset</button></div>
-        <div class="row pom-sets"><label>Focus<input type="number" inputmode="numeric" class="field" data-f min="1" max="180" value="${st.f}"></label><label>Break<input type="number" inputmode="numeric" class="field" data-b min="1" max="180" value="${st.b}"></label><span>minutes</span></div>
+      <div class="pom-foot" data-strip>
+        <div class="row"><button class="btn primary" data-go></button><button class="btn" data-skip data-drop="2"></button><button class="btn" data-reset data-drop="3">Reset</button></div>
+        <div class="row pom-sets" data-drop="1"><label>Focus<input type="number" inputmode="numeric" class="field" data-f min="1" max="180" value="${st.f}"></label><label>Break<input type="number" inputmode="numeric" class="field" data-b min="1" max="180" value="${st.b}"></label><span>min</span></div>
       </div></div>`;
   const $=s=>body.querySelector(s), root=$('.pom');
   const total=()=>(st.phase==='focus'?st.f:st.b)*60, left=()=>st.end?Math.max(0,(st.end-Date.now())/1000):st.left;

@@ -20,10 +20,10 @@ function buildNames(body, win){
       </div>
       <div class="names-foot">
         <p data-count role="status"></p>
-        <div class="row"><button class="btn primary" data-pick></button><button class="btn" data-restart>Start over</button></div>
-        <div class="row names-opts"><div class="seg" data-mode><button data-m="classic">Shuffle</button><button data-m="wheel">Wheel</button></div>
-          <label class="opt-row"><input type="checkbox" data-noRepeat ${st.noRep?'checked':''}><b>No repeats</b></label>
-          <button class="btn sm ghost" data-edit>${I('pencil')}Edit list</button></div>
+        <div class="row names-acts" data-strip><button class="btn primary" data-pick></button><button class="btn" data-restart data-drop="4">Start over</button>
+          <div class="seg" data-mode data-drop="3"><button data-m="classic">Shuffle</button><button data-m="wheel">Wheel</button></div>
+          <label class="opt-row" data-drop="2"><input type="checkbox" data-noRepeat ${st.noRep?'checked':''}><b>No repeats</b></label>
+          <button class="btn sm ghost" data-edit data-drop="1">${I('pencil')}Edit list</button></div>
       </div></div>`;
   const $=s=>body.querySelector(s), stage=$('[data-stage]'), nm=$('[data-name]'), ed=$('[data-editor]'), ta=$('[data-entries]'), cv=$('[data-wheel]'), res=$('[data-wheelresult]'), pickBtn=$('[data-pick]');
   let busy=false;

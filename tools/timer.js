@@ -8,11 +8,11 @@ function buildTimer(body, win){
         <button class="timer-time" data-disp title="Type a time"></button>
         <input class="field timer-type" data-type inputmode="numeric" aria-label="Minutes, or minutes:seconds" hidden>
       </div></div>
-      <div class="row timer-row">
-        <div class="seg timer-mode" data-mode><button data-m="count" class="on">Countdown</button><button data-m="watch">Stopwatch</button></div>
+      <div class="row timer-row" data-strip>
+        <div class="seg timer-mode" data-mode data-drop="4"><button data-m="count" class="on">Countdown</button><button data-m="watch">Stopwatch</button></div>
         <span class="row timer-sets" data-presets>
-          <button class="btn" data-set="60">1<span> min</span></button><button class="btn" data-set="300">5<span> min</span></button><button class="btn" data-set="600">10<span> min</span></button>
-          <button class="btn" data-add="60" title="One more minute, even while it’s running">+1</button></span>
+          <button class="btn" data-set="60" data-drop="3">1<span> min</span></button><button class="btn" data-set="300" data-drop="5">5<span> min</span></button><button class="btn" data-set="600" data-drop="2">10<span> min</span></button>
+          <button class="btn" data-add="60" data-drop="1" title="One more minute, even while it’s running">+1</button></span>
         <span class="row timer-go"><button class="btn" data-reset>Reset</button><button class="btn primary" data-go>Start</button></span>
       </div>
     </div>`;

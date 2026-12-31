@@ -105,12 +105,13 @@ function buildGroups(body, win){
   const linked=seatPairs().length||seatApartPairs().length;
   body.innerHTML=`<div class="groups">
       <div class="groups-list" data-out></div>
-      <div class="groups-foot">
-        <div class="groups-step"><button data-less aria-label="Fewer">−</button><b data-size aria-live="polite"></b><button data-more aria-label="More">+</button></div>
+      <p class="groups-note" data-note role="status"></p>
+      <div class="groups-foot" data-strip>
+        <div class="groups-step" data-drop="3"><button data-less aria-label="Fewer">−</button><b data-size aria-live="polite"></b><button data-more aria-label="More">+</button></div>
         <button class="btn primary" data-go>Shuffle</button>
-        <div class="seg" data-by><button data-b="size">Set the size</button><button data-b="num">Set how many</button></div>
+        <div class="seg" data-by data-drop="2"><button data-b="size">Set the size</button><button data-b="num">Set how many</button></div>
         <p class="groups-tip" data-tip role="status"></p>
-        ${linked?`<label class="opt-row groups-links"><input type="checkbox" data-respect ${st.links?'checked':''}><b>Use seating links</b></label>`:''}
+        ${linked?`<label class="opt-row groups-links" data-drop="1"><input type="checkbox" data-respect ${st.links?'checked':''}><b>Use seating links</b></label>`:''}
       </div></div>`;
   const $=s=>body.querySelector(s), out=$('[data-out]'), root=$('.groups'), total=STUDENTS.length;
   const cols=['names','noise','queue','groups','timer','points'], marks=()=>linked&&st.links&&!SETTINGS.seatKidMode;   // with flags hidden in Seating, they're hidden here too
@@ -132,11 +133,10 @@ function buildGroups(body, win){
     $('[data-size]').textContent=st.by==='num'?`${st.n} group${st.n===1?'':'s'}`:st.n===2?'In pairs':`Groups of ${st.n}`;
     $('[data-less]').disabled=limit(st.n-1)===st.n; $('[data-more]').disabled=limit(st.n+1)===st.n;
     body.querySelectorAll('[data-by] button').forEach(b=>b.classList.toggle('on',b.dataset.b===st.by));
-    let msg='Tap two names to swap them'; const where={}; st.list.forEach((g,gi)=>g.forEach(n=>{ where[n.toLowerCase()]=gi; }));
+    let msg=''; const where={}; st.list.forEach((g,gi)=>g.forEach(n=>{ where[n.toLowerCase()]=gi; }));
     const at=p=>[where[p[0].toLowerCase()],where[p[1].toLowerCase()]], bad=show?seatApartPairs().map(at).filter(([a,b])=>a!=null&&a===b).length:0, split=show?seatPairs().map(at).filter(([a,b])=>a!=null&&b!=null&&a!==b).length:0;
-    if(held) msg='Now tap a name, or a heading';
-    else if(bad||split) msg=[bad&&`${bad} pair${bad>1?'s':''} who should be apart ${bad>1?'share':'shares'} a group`,split&&`${split} linked pair${split>1?'s are':' is'} split up`].filter(Boolean).join('. ');
-    $('[data-tip]').textContent=msg; $('[data-tip]').classList.toggle('warn',!held&&!!bad); root.classList.toggle('holding',!!held);
+    if(bad||split) msg=[bad&&`${bad} pair${bad>1?'s':''} who should be apart ${bad>1?'share':'shares'} a group`,split&&`${split} linked pair${split>1?'s are':' is'} split up`].filter(Boolean).join('. ');
+    $('[data-note]').textContent=held?'':msg; $('[data-tip]').textContent=held?'Now tap a name, or a heading':msg?'':'Tap two names to swap them'; root.classList.toggle('holding',!!held);
     fitNames(out,{cell:'.grp',min:150});
   }
   out.onclick=e=>{ const b=e.target.closest('button'); if(!b) return; const g=+b.dataset.g, h=st.held, L=st.list;

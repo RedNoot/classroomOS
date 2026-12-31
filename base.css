@@ -110,17 +110,27 @@ body.hide-rail :is(#sched-rail,#sched-tab){display:none!important}
 .win{position:absolute;min-width:280px;min-height:190px;z-index:var(--z-win-min);display:flex;flex-direction:column;isolation:isolate;animation:lay var(--lay)}
 @keyframes lay{from{transform:translateY(-34px) rotate(-3deg);opacity:0}}
 .win.tidying{transition:left .3s,top .3s,width .3s,height .3s}
-.win::before{content:"";position:absolute;inset:50px -5px -7px 3px;z-index:-1;border-radius:4px;transform:rotate(.5deg);background:color-mix(in srgb,var(--c) 72%,var(--ink))}
-.win-head{flex:none;height:46px;display:flex;align-items:flex-end;justify-content:space-between;gap:10px;cursor:grab;touch-action:none}
+.win::before{content:"";position:absolute;inset:calc(var(--head) + var(--bar)) -5px -7px 3px;z-index:-1;border-radius:4px;transform:rotate(.5deg);background:color-mix(in srgb,var(--c) 72%,var(--ink))}
+.win-head{flex:none;height:var(--head);display:flex;align-items:flex-end;justify-content:space-between;gap:10px;cursor:grab;touch-action:none}
 .win-head:active{cursor:grabbing}
-.win-tab{display:flex;align-items:center;gap:10px;height:46px;min-width:0;padding:0 30px 0 14px;background:var(--c);color:var(--onc);clip-path:polygon(0 0,calc(100% - 22px) 0,100% 100%,0 100%);border-radius:4px 0 0 0}
-.win-title{font-size:var(--title);font-weight:800;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.win-ctl{display:flex;flex:none;height:40px;background:var(--paper);color:var(--ink);border-radius:4px 4px 0 0}
-.win-btn{width:44px;height:40px;border:0;border-radius:4px;background:none;display:grid;place-items:center;padding:0;font-size:16px}
+.win-tab{display:flex;align-items:center;gap:8px;height:var(--head);min-width:0;padding:0 28px 0 11px;background:var(--c);color:var(--onc);clip-path:polygon(0 0,calc(100% - 18px) 0,100% 100%,0 100%);border-radius:4px 0 0 0}
+.win-title{font-size:min(20px,var(--title));font-weight:800;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.win-ctl{display:flex;flex:none;height:var(--head);background:var(--paper);color:var(--ink);border-radius:4px 4px 0 0}
+.win-btn{position:relative;width:44px;height:var(--head);border:0;border-radius:4px;background:none;display:grid;place-items:center;padding:0;font-size:15px}
+.win-btn::before{content:"";position:absolute;inset:-8px 0 0}   /* a finger can land a little above it: still 44px to hit */
 .win-btn:hover{background:var(--tint)}
 .win-btn.close:hover{background:var(--bad);color:var(--paper)}
 .win-btn.full{display:none}
-.win-body{position:relative;flex:1;min-height:0;overflow:auto;padding:var(--pad);background:var(--paper);color:var(--ink);border-top:7px solid var(--c);border-radius:0 0 4px 4px;box-shadow:var(--lift);user-select:text}
+.win-body{position:relative;flex:1;min-height:0;overflow:auto;padding:var(--pad);background:var(--paper);color:var(--ink);border-top:var(--bar) solid var(--c);border-radius:0 0 4px 4px;box-shadow:var(--lift);user-select:text}
+/* inside a window the tool comes first: slimmer edges, and buttons as low as a finger allows */
+.win-body{--pad:10px;--tap:44px;--btn:18px;--gap:8px}
+.win-body .seg{padding:0;gap:2px}
+.win-body .seg button{min-height:var(--tap)}
+/* a row of buttons that never becomes two: what doesn't fit goes in the three-dot menu (see fitStrips in look.js) */
+[data-strip]{min-width:0;max-width:100%}
+[data-strip]:not(.wraps){flex-wrap:nowrap!important;padding-right:22px}   /* clear of the corner that resizes the window */
+[data-strip]:not(.wraps)>:is(div,span,label),[data-strip] :is(.btn,.seg,.row){flex:none;flex-wrap:nowrap;white-space:nowrap}
+[data-strip] .no-room{display:none!important}
 .win:not(.front) .win-ctl{color:var(--soft)}
 .win-resize{position:absolute;right:0;bottom:0;width:44px;height:44px;cursor:nwse-resize;touch-action:none;z-index:3;clip-path:polygon(100% 0,100% 100%,0 100%)}
 .win-resize::after{content:"";position:absolute;right:7px;bottom:7px;width:12px;height:12px;border:solid var(--soft);border-width:0 3px 3px 0;opacity:.6}
@@ -365,7 +375,7 @@ canvas.wheel{display:block;width:100%;height:100%;border-radius:50%}
   body.has-demo-bar :is(#topbar,#shelf-end){top:56px}
   body.has-demo-bar .win{top:112px!important;height:calc(100% - 112px - var(--shelf) - 16px)!important}
   .win:not(.front),.win-btn.min,.win-btn.max,.win-resize,.win-btn-left,.win-btn-right{display:none!important}
-  .win-body{padding:12px}
+  .win-body{padding:10px}
   .tray{grid-template-columns:repeat(4,1fr)}
   #notif-panel,#wx-panel{right:8px}
   #sched-rail.peek{top:66px;bottom:auto;max-height:calc(100vh - 66px - var(--shelf) - 12px)}

@@ -235,7 +235,7 @@ const stories = {
       assert.ok((await size('.seat-floor')).height > 150, 'room for desks'); assert.equal(await p.locator('.seat').count(), 30);
       const apart = () => p.evaluate(() => { const r = [...document.querySelectorAll('.seat')].map(s => s.getBoundingClientRect()); return !r.some((a, i) => r.some((b, j) => j > i && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom)); });
       assert.ok(await apart(), 'no desk sits on another'); await p.locator('[data-add]').click(); assert.ok(await apart(), 'one more desk finds a free spot');
-      const last = p.locator('.seat').last(); const lb = await last.boundingBox(), fl = await size('.seat-scroll'); assert.ok(lb.y + lb.height <= fl.y + fl.height + 1, 'the new desk is scrolled into view');
+      const last = p.locator('.seat').last(); const lb = await last.boundingBox(), fl = await size('.seat-scroll'); assert.ok(lb.y + lb.height <= fl.y + fl.height + 1, 'the new desk is in view'); assert.ok(await p.locator('.seat-scroll').evaluate(e => e.scrollHeight <= e.clientHeight + 1 && e.scrollWidth <= e.clientWidth + 1), 'the whole room is in view');
       await p.mouse.move(lb.x + 50, lb.y + 30); await p.mouse.down(); await p.mouse.move(lb.x - 150, lb.y + 20, { steps:4 }); await p.mouse.up(); assert.ok(Math.abs((await last.boundingBox()).x - lb.x + 200) < 3, 'desks drag on a scrolled floor');
       await p.locator('.seat .seat-x').last().evaluate(b => b.click()); await p.locator('.seat-scroll').evaluate(e => { e.scrollTop = 0; });
       const f = await size('.seat-floor'), d = await size('.seat'); assert.ok(d.y >= f.y && d.y + d.height <= f.y + f.height, 'the first desk is on the floor');

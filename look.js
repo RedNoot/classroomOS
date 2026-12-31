@@ -95,7 +95,20 @@ function party(from){
 }
 /* Lists read from the back of the room: words in a .big-list or [data-grow] get as big as the window allows (up to 1.9x),
    never smaller than their normal size. The size reaches the CSS as --fit. */
+/* A tool's row of buttons stays one row, so the board above it keeps the height. Things marked data-drop="1", "2"… leave the
+   row in that order when there isn't room. Each of them must be in the tool's win.moreMenu (hiddenRows finds the hidden ones).
+   A window taller than it is wide (a phone, or half a screen) has height to spare, so there the row may wrap, unless it is data-strip="one". */
+function fitStrips(win){
+  win.querySelectorAll('[data-strip]').forEach(el=>{
+    const extra=[...el.querySelectorAll('[data-drop]')].sort((a,b)=>a.dataset.drop-b.dataset.drop); extra.forEach(x=>x.classList.remove('no-room'));
+    const b=el.closest('.win-body'), tall=el.dataset.strip!=='one'&&!!b&&b.clientHeight>b.clientWidth; el.classList.toggle('wraps',tall); if(tall) return;
+    if(!el.clientWidth) return; const cs=getComputedStyle(el), room=el.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);
+    const full=()=>{ const on=[...el.children].filter(x=>x.offsetWidth); return on.length&&Math.max(...on.map(x=>x.offsetLeft+x.offsetWidth))-Math.min(...on.map(x=>x.offsetLeft))>room+1; };
+    for(const x of extra){ if(!full()) break; x.classList.add('no-room'); }
+  });
+}
 function growLists(win){
+  fitStrips(win);
   win.querySelectorAll('.big-list,[data-grow]').forEach(el=>{
     if(!el.clientHeight) return;
     let f=1.9; el.classList.add('sizing');   // while measuring, a long word pokes out instead of breaking, so it counts as too big

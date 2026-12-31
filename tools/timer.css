@@ -13,10 +13,10 @@
 .done .timer-time{font-size:min(calc(17cqw/var(--num,1)),60cqh);animation:throb .6s ease-in-out infinite alternate}
 .done .timer-face{background:var(--c)}
 @keyframes throb{to{transform:scale(1.06)}}
-.timer-row{flex:none;justify-content:center;gap:10px 18px}
-.timer-row .row{gap:8px;flex-wrap:nowrap}
-.timer-go .primary{min-width:112px;font-size:21px}
-@container(max-width:640px){.timer-row{gap:8px 10px}.timer-row .btn{padding:4px 13px}}
+.timer-row{flex:none;justify-content:center;gap:8px 14px}
+.timer-row .row{gap:6px;flex-wrap:nowrap}
+.timer-go .primary{min-width:104px;font-size:21px}
+@container(max-width:860px){.timer-row{gap:8px 10px}.timer-row .btn{padding:4px 11px}.timer-mode button{padding-inline:10px}}
 /* a small window: the time first, then only what starts and stops it */
 @container(max-width:430px){.timer-sets span{display:none}.timer-row .btn{padding:4px 12px}.timer-go .primary{min-width:84px}}
 @container(max-width:430px) and (max-height:330px){.timer-mode{display:none}}

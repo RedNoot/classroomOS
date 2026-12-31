@@ -20,10 +20,15 @@ Inside a window, `--c` is already this tool's colour. Use:
 | paper, words, quieter words, thin lines | `--paper`, `--ink`, `--soft`, `--line` |
 | right, careful, wrong (always with a word or shape too) | `--good`, `--warn`, `--bad` |
 | corners, small shadow, gaps, tap size, settling movement | `--r`, `--lift-s`, `--gap`, `--pad`, `--tap`, `--lay` |
-| a student's name | `calc(var(--name)*var(--ns))`: 22 px or more, and it follows the teacher's "Size of names" |
+| a student's name | `calc(var(--name)*var(--ns))`: 22 px or more, and it follows the teacher's "Size of names". One exception: Seating always shows the whole room, so its names shrink when they must |
 | any other words | 16 px or more |
 
 `--surface`, `--ink-soft`, `--surface-2`, `--accent` are old names kept so unrestyled tools work. Replace them as you go.
+
+## The board comes first (Rob, 2026-12-31)
+- What the class looks at gets the window. The title bar is `--head` (36px), the edges are `--pad` (10px inside a window).
+- One row of buttons, never two. Put `data-strip` on the row and `data-drop="1"`, `"2"`… on what can leave it, first to go first. `fitStrips` in `look.js` hides them when there's no room, and each one must be in `win.moreMenu`. A window taller than it is wide may wrap, unless the row is `data-strip="one"`.
+- A board or a picture always fits, with nothing cut off. Only long lists scroll.
 
 ## Parts that are already made (`base.css`)
 - `.btn`, with `.primary` (one per tool), `.sm`, `.ghost`, `.danger`, or `aria-pressed="true"`

@@ -17,10 +17,10 @@ function buildDice(body, win){
     body.innerHTML=`<div class="dice">
         <button class="dice-tray" data-tray aria-label="Roll the dice"></button>
         <p class="dice-sum" data-total role="status"></p>
-        <div class="row dice-foot">
+        <div class="row dice-foot" data-strip>
           <div class="dice-count"><button class="btn sm" data-minus aria-label="One less">${I('min')}</button><b data-count></b><button class="btn sm" data-plus aria-label="One more">${I('plus')}</button></div>
           <button class="btn primary" data-roll>Roll</button>
-          <div class="seg dice-kinds" data-sides>${KINDS.map(s=>`<button data-s="${s}" aria-label="${s} sides"><i class="s${s}"></i>${s}</button>`).join('')}</div>
+          <div class="seg dice-kinds" data-sides data-drop="1">${KINDS.map(s=>`<button data-s="${s}" aria-label="${s} sides"><i class="s${s}"></i>${s}</button>`).join('')}</div>
         </div></div>`;
     const $=s=>body.querySelector(s), root=$('.dice'), tray=$('[data-tray]'), total=$('[data-total]');
     const save=()=>Store.set('dice',{count,sides}), roll=()=>Array.from({length:count},()=>1+Math.floor(Math.random()*sides));
