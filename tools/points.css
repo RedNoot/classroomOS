@@ -22,7 +22,7 @@
 .points-fly{position:absolute;right:54px;top:-2px;font-size:32px;font-weight:800;line-height:1;pointer-events:none;color:var(--ink);animation:points-fly .7s ease-out forwards}
 @keyframes points-fly{to{transform:translateY(-32px);opacity:0}}
 .points-list .points-give:focus-visible{outline-offset:-3px}
-/* the whole class: the score, and a jar of twenty */
+/* the whole class: the score, and a jar that fills up to the target */
 .points-class{flex:1;min-height:0;container-type:size}
 .points-pair{height:100%;display:flex;align-items:center;justify-content:center;gap:5cqw}
 .points-jar{flex:none;height:min(98cqh,58cqw);aspect-ratio:200/236;overflow:visible}
@@ -35,6 +35,9 @@
 .points-num{font-size:min(calc(62cqw/var(--n,2)),62cqh,300px);font-weight:800;line-height:.86;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
 .points-num.bump{animation:points-bump .4s cubic-bezier(.3,1.9,.5,1)}
 .points-say p{margin-top:.5em;font-size:clamp(18px,3cqw,30px);font-weight:700;color:var(--soft);line-height:1.15}
+.points-say [data-goal]{margin-top:.35em;font-size:18px;font-weight:700}
+.points-goal{display:block;width:5.2em;margin:.35em auto 0;text-align:center;font-size:26px;font-weight:800}
+.points-say.typing [data-goal]{display:none}
 .points-foot{flex:none;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px 16px;padding-right:32px}
 .points-foot p{font-size:20px;font-weight:600;color:var(--soft)}
 .points-foot p b{font-size:28px;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums}
@@ -47,4 +50,4 @@
 /* a small window: the names or the score, and the way to give one */
 @container(max-width:330px){.points-say p{font-size:18px}}
 @container(max-width:430px){.points-mode{display:flex;width:100%}.points-mode button{flex:1;min-width:0;padding:0 4px;white-space:normal;line-height:1.1}.points-foot{padding-right:0}}
-@container(max-width:430px) and (max-height:330px){.points-mode,.points-foot p,.points-by [data-reset],.points-say p,.points-jar{display:none}.points:not(.is-class) .points-foot{display:none}.points-num{font-size:min(calc(100cqw/var(--n,2)),96cqh)}}
+@container(max-width:430px) and (max-height:330px){.points-mode,.points-foot p,.points-by [data-reset],.points-say p,.points-say [data-goal],.points-say.typing .points-num,.points-jar{display:none}.points:not(.is-class) .points-foot{display:none}.points-num{font-size:min(calc(100cqw/var(--n,2)),96cqh)}}

@@ -43,6 +43,14 @@ test('a student who left keeps their place and gets it back', () => {
   assert.deepEqual(kept, { mode:'class', class:9, students:{ s3:2, s1:3 } });
   assert.deepEqual(C.merge('jobassign', { a:'s3' }, C.onlyFor('jobassign', { a:'s1', b:'s1' }, left)), { a:'s3', b:'s1' });
 });
+test('the points target: kept there and back, only a sensible number, and it stays with the class', () => {
+  const own = { ...full.points, goal:50 }, ids = C.toIds('points', own, names);
+  assert.deepEqual(C.toNames('points', ids, names), own);
+  assert.ok(!('goal' in C.toIds('points', full.points, names)), 'saved before there was one: nothing added');
+  for(const goal of [0, -5, 1001, 2.5, '50', NaN, null, {}]) assert.ok(!('goal' in C.mapStudents('points', { goal }, x => x)), String(goal));
+  assert.ok(!('goal' in C.onlyFor('points', ids, new Set(['s1']))), 'it is not a leaver’s');
+  assert.equal(C.merge('points', { goal:30 }, { goal:50 }).goal, 30); assert.equal(C.merge('points', {}, { goal:50 }).goal, 50);
+});
 test('joining two copies of one child adds them up', () => {
   const j = (k, v) => C.mapStudents(k, C.toIds(k, v, names), id => id === 's2' ? 's1' : id);
   assert.deepEqual(j('points', full.points).students, { s1:8, s3:1 });

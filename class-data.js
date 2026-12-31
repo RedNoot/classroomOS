@@ -45,7 +45,8 @@ function mapStudents(key, v, fn, keyFn = fn, keyOut = x => x){
   if(key === 'points'){
     const o = obj(v), students = bare();
     for(const [k, n] of Object.entries(obj(o.students))){ const to = f(k); if(to) students[to] = num(students[to]) + num(n); }
-    return { mode:o.mode === 'student' ? 'student' : str(o.mode || 'class', 20), class:num(o.class), students:{ ...students } };
+    const goal = Number.isInteger(o.goal) && o.goal >= 1 && o.goal <= 1000 ? { goal:o.goal } : {};   // only there once a teacher has set one
+    return { mode:o.mode === 'student' ? 'student' : str(o.mode || 'class', 20), class:num(o.class), students:{ ...students }, ...goal };
   }
   if(key === 'seating'){
     const o = obj(v), sat = new Set(), prefs = bare();
@@ -91,7 +92,7 @@ function merge(key, base, extra){
   const id = x => x, b = mapStudents(key, base, id), e = mapStudents(key, extra, id);
   if(key === 'points'){
     for(const [k, n] of Object.entries(e.students)) b.students[k] = num(has(b.students, k) ? b.students[k] : 0) + n;
-    return { ...b, class:b.class + e.class };
+    return { ...e, ...b, class:b.class + e.class };
   }
   if(key === 'seating'){
     const sat = new Set(b.seats.map(s => s.student).filter(Boolean));
@@ -118,7 +119,7 @@ function joinCopies(key, base, extra){
 /* Only what is held for students who have left: `left` is a Set of ids. */
 function onlyFor(key, v, left){
   const o = mapStudents(key, v, id => left.has(id) ? id : null);
-  if(key === 'points') o.class = 0;
+  if(key === 'points'){ o.class = 0; delete o.goal; }
   if(key === 'jobassign') for(const j of Object.keys(o)) if(!o[j]) delete o[j];
   return o;
 }

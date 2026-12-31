@@ -100,11 +100,12 @@ const stories = {
     await until('a class', async () => (await pc.students()).length > 0); await pc.pick('3/4 Wattle');
     assert.deepEqual((await pc.students()).sort(), ['Ava S', 'Ava T', 'Ben', 'Chloe', 'Dev']);
     const board = await pc.page.evaluate(() => GRID.boards[0].id);
-    await pc.page.evaluate(() => { POINTS.students = { 'Ava T':5, 'Ava S':2 }; Store.set('points', POINTS); GRID.boards[0].status = { 'Ava T':2, 'Ava S':1 }; GRID.boards[0].notes = { 'Ava T\u00001':'great start', 'Ava S\u00000':'plan it' }; Store.set('grid', GRID);
+    await pc.page.evaluate(() => { POINTS.students = { 'Ava T':5, 'Ava S':2 }; POINTS.goal = 30; Store.set('points', POINTS); GRID.boards[0].status = { 'Ava T':2, 'Ava S':1 }; GRID.boards[0].notes = { 'Ava T\u00001':'great start', 'Ava S\u00000':'plan it' }; Store.set('grid', GRID);
       SEATING.seats = [{ id:1, x:1, y:1, student:'Ava T' }, { id:2, x:9, y:1, student:'Ava S' }, { id:3, x:20, y:1, student:'Ben' }]; SEATING.apartPairs = [['Ava T', 'Ben']]; Store.set('seating', SEATING); });
     await pc.pick('Prep Gum');   // straight away, inside the delay
-    assert.deepEqual(await pc.points(), {}); assert.deepEqual((await pc.students()).sort(), ['Ava', 'Finn']); assert.notEqual(await pc.page.evaluate(() => GRID.boards[0].id), board);
-    await pc.give('Ava', 8); await pc.saved(); await pc.pick('3/4 Wattle'); assert.deepEqual(await pc.points(), { 'Ava T':5, 'Ava S':2 });
+    assert.deepEqual(await pc.points(), {}); assert.equal(await pc.page.evaluate(() => POINTS.goal), undefined, 'the points target is the other class’s'); assert.deepEqual((await pc.students()).sort(), ['Ava', 'Finn']); assert.notEqual(await pc.page.evaluate(() => GRID.boards[0].id), board);
+    await pc.give('Ava', 8); await pc.saved(); await pc.pick('3/4 Wattle'); assert.deepEqual(await pc.points(), { 'Ava T':5, 'Ava S':2 }); assert.equal(await pc.page.evaluate(() => POINTS.goal), 30);
+    const other = await computer(a); await other.open('/api/accounts/start'); await until('the points target on another computer', () => other.page.evaluate(() => POINTS.goal === 30)); await other.done();
     // Ava S moves class: the other is just "Ava" now, and keeps her own things
     const s = (await a.get('/api/classes/' + c1)).data.students, ava = s.find(x => x.name === 'Ava S') || s.find(x => /^Ava/.test(x.name) && /S/.test(x.name + (x.initial || '')));
     assert.ok(ava, JSON.stringify(s[0])); await inAccountsDb(own.accountsPort, d => d.prepare('DELETE FROM enrolments WHERE class_id = ? AND student_id = ?').run(c1, ava.id));

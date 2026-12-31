@@ -50,6 +50,23 @@ export default ({ computer, until, assert, pair, mkClass, client, acctTeacher })
     await p.click('.points [data-reset]'); assert.equal((await pc.ls('points')).class, 0); await p.click('.points [data-reset]'); assert.equal((await pc.ls('points')).class, 25);
     await pc.done();
   },
+  async 'Points: the teacher sets the target, the jar fills in step with it, and it is kept for each class'(){
+    for(const [width, height] of [[1536, 695], [820, 1180]]){
+      const pc = await computer(null, { view:{ width, height }, typed:{ coach_seen:SEEN, students:KIDS, points:{ mode:'class', class:8, students:{} } } }), p = pc.page; await pc.open(); await show(p, 'points');
+      const say = () => p.textContent('[data-jarsay]'), stars = () => p.locator('.star').count(), set = async n => { await p.click('.points [data-goal]'); await p.fill('.points [data-goalin]', n); await p.press('.points [data-goalin]', 'Enter'); };
+      assert.match(await say(), /^12 more/, 'saved before there was a target: still twenty'); assert.equal(await stars(), 8);
+      await set('50'); assert.match(await say(), /^42 more/); assert.equal(await stars(), 3); assert.equal((await pc.ls('points')).goal, 50); assert.match(await p.textContent('.points [data-goal]'), /50/); await p.waitForTimeout(600); await pc.shot(`points-target-${width}x${height}`);
+      await pc.open(); await show(p, 'points'); assert.match(await say(), /^42 more/, 'kept after a reload');
+      for(const bad of ['', '0', 'abc']){ await set(bad); assert.equal((await pc.ls('points')).goal, 50, 'nothing typed changes nothing'); }
+      await p.click('.points [data-goal]'); await p.fill('.points [data-goalin]', '7'); await p.press('.points [data-goalin]', 'Escape'); assert.equal((await pc.ls('points')).goal, 50, 'Escape leaves it');
+      await set('99999'); assert.equal((await pc.ls('points')).goal, 1000); assert.equal(await stars(), 1, 'a little is still a star');
+      await set('12'); assert.equal(await stars(), 13); await p.click('.points [data-d="5"]'); assert.match(await say(), /^11 more to fill the next jar/, '13 of 12: one jar full and one started');
+      await p.click('.points [data-reset]'); assert.match(await say(), /^12 more to fill the jar/, 'starting again keeps the target');
+      await set('5'); await p.click('.points [data-d="5"]'); assert.match(await say(), /jar is full/); assert.equal(await stars(), 20);
+      const bad = await computer(null, { view:{ width, height }, typed:{ coach_seen:SEEN, students:KIDS, points:{ mode:'class', class:8, goal:'lots', students:{} } } }); await bad.open(); await show(bad.page, 'points'); assert.match(await bad.page.textContent('[data-jarsay]'), /^12 more/, 'nonsense saved: twenty'); await bad.done();
+      await pc.done();
+    }
+  },
   async 'Queue: tap names in order, work through them, and a name typed by hand'(){
     const twins = ['Ella', 'Ella', 'Sam'], pc = await computer(null, { typed:{ coach_seen:SEEN, students:twins } }), p = pc.page; await pc.open(); await show(p, 'queue');
     const names = () => p.$$eval('.queue-line .nm', l => l.map(e => e.textContent)), kid = i => p.locator('.queue-kid').nth(i);
