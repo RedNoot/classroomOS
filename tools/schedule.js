@@ -106,19 +106,24 @@ function linkRows(box, links, edit, redraw){
 }
 
 /* ============================================================
-   DAY TEMPLATES — "which subject in which slot"
-   ============================================================ */
+   SAVED DAYS (sched_tpl): {id, name, slots:[card id or null], list:[whole sessions]}
+   Before 2027 only `slots` was kept. A null slot there may have been a session with a typed name, so it means "leave this
+   one alone". `slots` is still written, so a computer on the older version can open a day saved here; if it saves over
+   one, the two no longer match and the slots are the newer. */
 function tplFromDay(list){ return (list||[]).map(s=>s.subjId||null); }
-/* Apply = replace which subject sits in each slot. Times are never touched.
-   `clearDetail` wipes last week's lesson notes, since a template is a fresh week's frame. */
-function applyTplToDay(list, slots, clearDetail){
-  (list||[]).forEach((sess,i)=>{
-    const sid=slots[i];
-    if(sid===undefined) return;                    // template is shorter than the day — leave the rest
-    applySubjectToSession(sess, sid?subjById(sid):null);
-    if(!sid){ sess.emoji=''; sess.label=''; sess.links=(sess.links||[]).filter(l=>!l._fromSubj); }
-    if(clearDetail) sess.detail='';
-  });
+function savedDay(t){
+  const whole=Array.isArray(t.list)&&JSON.stringify(tplFromDay(t.list))===JSON.stringify(t.slots);
+  return {name:t.name, whole, list:whole?t.list:t.slots.map(id=>{ const c=id&&subjById(id); if(!c) return null; const s={subjId:null,links:[]}; applySubjectToSession(s,c); return s; })};
+}
+/* What `to` becomes with `from` on it. how: 'all' is the whole day. 'subj' is the name, picture and the card's links: times
+   stay, and a lesson note goes where the subject changed. Changes neither list. */
+function mixDay(from, to, how){
+  const copy=x=>JSON.parse(JSON.stringify(x));
+  if(how==='all'||!to.length) return copy(from.filter(s=>s&&s.start));
+  return to.map((t,i)=>{ const s=from[i]; t=copy(t);
+    if(!s||!(s.label||s.emoji)||(s.label===t.label&&(s.subjId||null)===(t.subjId||null))) return t;
+    const same=s.label===t.label, own=(t.links||[]).filter(l=>!l._fromSubj);
+    return {...t, label:s.label||'', emoji:s.emoji||'', subjId:s.subjId||null, links:copy((s.links||[]).filter(l=>l._fromSubj)).concat(own), detail:same?t.detail:''}; });
 }
 
 /* ============================================================
@@ -214,7 +219,7 @@ const sayMins=n=>n<60?n+' min':Math.floor(n/60)+' h'+(n%60?' '+n%60:'');
 function openScheduleEditor(onSaved){
   const DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], FULL=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'], ORDER=[1,2,3,4,5,6,0];
   const byStart=(a,b)=>(a.start||'').localeCompare(b.start||'');
-  let base=JSON.parse(JSON.stringify(SCHEDULE.days||{})), plan=JSON.parse(JSON.stringify(WEEKPLAN||{}));
+  let base=JSON.parse(JSON.stringify(SCHEDULE.days||{})), plan=JSON.parse(JSON.stringify(WEEKPLAN||{})), saved=JSON.parse(JSON.stringify(SCHED_TPL));
   [base,...Object.values(plan)].forEach(w=>{ if(w&&typeof w==='object') Object.values(w).forEach(l=>{ if(Array.isArray(l)) l.sort(byStart); }); });
   const nowTW=termWeekFor(new Date());
   let editTerm=nowTW?.term||null, editWeek=nowTW?.week||null, editKey=nowTW?.key||null;
@@ -223,12 +228,12 @@ function openScheduleEditor(onSaved){
   /* --- reading and writing a day --- */
   const baseOf=d=>base[d]||[];
   const isOverridden=(d,key=editKey)=>!!(key&&plan[key]&&Array.isArray(plan[key][d]));
-  const readDay=d=>isOverridden(d)?plan[editKey][d]:baseOf(d);
+  const readDay=(d,key=editKey)=>isOverridden(d,key)?plan[key][d]:baseOf(d);
   /* Call this before every change, and find the session in what it gives back: the first change to a day in a chosen week
      copies that day off the usual timetable, so a session looked up earlier may belong to every week. */
-  function writeDay(d){
-    if(!editKey) return base[d]||(base[d]=[]);
-    const w=plan[editKey]||(plan[editKey]={});
+  function writeDay(d,key=editKey){
+    if(!key) return base[d]||(base[d]=[]);
+    const w=plan[key]||(plan[key]={});
     if(!Array.isArray(w[d])) w[d]=JSON.parse(JSON.stringify(baseOf(d)));
     return w[d];
   }
@@ -236,21 +241,22 @@ function openScheduleEditor(onSaved){
   function revertDay(d){ if(plan[editKey]){ delete plan[editKey][d]; if(!daysChanged(editKey)) delete plan[editKey]; } }
 
   /* --- undo, for this dialog only --- */
-  const state=()=>JSON.stringify([base,plan]);
+  const state=()=>JSON.stringify([base,plan,saved]);
   const first=state(); let hist=[], lastKind='';
   /* kind: typing in one box is one step. Leave it out for a step of its own. */
   function edit(fn, kind){ if(!kind||kind!==lastKind) hist.push(state()); lastKind=kind||''; fn(); paintFoot(); }
   const mutate=(d,i,fn,kind)=>edit(()=>{ const s=writeDay(d)[i]; if(!s.links) s.links=[]; fn(s); }, kind&&[kind,d,i,editKey].join());
-  function undo(){ if(!hist.length) return; [base,plan]=JSON.parse(hist.pop()); lastKind=''; openAt=-1; redraw(); say('Undone'); }
+  function undo(){ if(!hist.length) return; [base,plan,saved]=JSON.parse(hist.pop()); lastKind=''; openAt=-1; redraw(); say('Undone'); }
 
   const ov=schedDialog('tt-plan','schedule','The day',`
     <div class="tt-bar">
-      <div class="tt-scope" data-scope><div class="seg" data-for><button data-f="week">Just one week</button><button data-f="all">Every week</button></div>
+      <div class="tt-scope" data-scope><div class="seg tt-for" data-for></div>
         <select class="field sm" data-week aria-label="Which week"></select></div>
       <span class="tt-gap"></span><span class="tt-weektools" data-weektools></span>
       <button class="btn sm" data-cards title="Subject cards">${I('cards')}<span>Cards</span></button>
     </div>
-    <div class="tt-days" data-tabs></div><div class="tt-ribbon" data-ribbon></div>
+    <div class="tt-days" data-tabs></div>
+    <div class="tt-reuse" data-reuse><button class="btn sm" data-send>${I('copy')}<span></span></button><button class="btn sm" data-fill>${I('down')}<span></span></button></div><div class="tt-ribbon" data-ribbon></div>
     <div class="modal-body" data-body>
       <div class="tt-tray" data-tray hidden></div>
       <div data-banner></div>
@@ -264,24 +270,38 @@ function openScheduleEditor(onSaved){
     ()=>state()===first||confirm('Close without saving?\n\nThe changes you made to the timetable will be lost.'));
   const $=q=>ov.querySelector(q), tabs=$('[data-tabs]'), rowsEl=$('[data-rows]'), weekPane=$('[data-pane=week]'), setPane=$('[data-pane=setup]'), weekSel=$('[data-week]'), tray=$('[data-tray]');
   ov.onUndo=undo;
-  const views=document.createElement('div'); views.className='seg'; views.dataset.view=''; views.innerHTML='<button data-v="day">Day</button><button data-v="week">Week</button><button data-v="setup">Set up</button>'; $('.tt-headgap').before(views);
+  const views=document.createElement('div'); views.className='seg'; views.dataset.view=''; views.innerHTML='<button data-v="day">Day</button><button data-v="week">Week</button><button data-v="setup">Once a year</button>'; $('.tt-headgap').before(views);
   ov.addEventListener('dragstart',e=>e.stopPropagation());     // the day list behind stays put: a card dropped there would be lost on Save
   function say(t){ const s=$('[data-say]'); s.textContent=t; clearTimeout(say.t); say.t=setTimeout(()=>s.textContent='',5000); }
   function paintFoot(){ $('[data-undo]').disabled=!hist.length; }
 
   const isToday=d=>d===new Date().getDay()&&(!editKey||editKey===nowTW?.key);
   const dateOf=d=>editKey?dateOfWeekday(editTerm,editWeek,d):null;
-  const whichWeek=()=>editKey===nowTW?.key?'this week':`Term ${editTerm}, week ${editWeek}`;
+  /* "Term 2, week 4" and "11–15 May": a week is always named by both, so nobody has to work out which one is meant */
+  const weekName=(t,w)=>`Term ${t}, week ${w}`;
+  function weekDates(t,w){ const a=dateOfWeekday(t,w,1), b=dateOfWeekday(t,w,5); if(!a) return '';
+    const f=new Intl.DateTimeFormat([],{day:'numeric',month:'short'});   // a range over New Year would add both years, and there's no room
+    return (f.formatRange&&a.getFullYear()===b.getFullYear()?f.formatRange(a,b):`${f.format(a)} – ${f.format(b)}`).replace(/\s+/g,' '); }
+  const whichWeek=()=>`${weekName(editTerm,editWeek)} (${weekDates(editTerm,editWeek)})`;
+  /* the week "one week only" means: the one chosen, else this week, else the start of the next term. Null with no term dates, or when they have all passed */
+  function theWeek(){
+    const ts=validTerms(); if(!ts.length) return null;
+    const chosen=ts.find(t=>t.n===editTerm); if(chosen&&editWeek<=termWeeks(chosen)) return {term:editTerm,week:editWeek,key:weekKey(editTerm,editWeek)};
+    const tw=termWeekFor(new Date()); if(tw) return tw;
+    const t=ts.find(t=>ymdToDate(t.end)>=midnight(new Date())); return t?{term:t.n,week:1,key:weekKey(t.n,1)}:null;
+  }
+  const forBtns=(key,dead)=>{ const w=theWeek();
+    return `<button data-f="week" class="${key?'on':''}" aria-pressed="${!!key}" ${!w&&dead?'disabled':''}><b>${w&&w.key===nowTW?.key?'This week only':'One week only'}</b><small>${w?`${weekName(w.term,w.week)}<i>,</i> <span>${esc(weekDates(w.term,w.week))}</span>`:`Needs ${termsReady()?'new':'your'} term dates`}</small></button><button data-f="all" class="${key?'':'on'}" aria-pressed="${!key}"><b>Every week</b><small>Your usual timetable</small></button>`; };
 
   /* ---------- which week, which day ---------- */
   function renderNav(){
     ov.querySelectorAll('[data-view] button').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
-    ov.querySelectorAll('[data-for] button').forEach(b=>b.classList.toggle('on',(b.dataset.f==='week')===!!editKey));
-    $('[data-for] [data-f=week]').textContent=editKey&&editKey===nowTW?.key?'Just this week':'Just one week';
-    weekSel.hidden=!editKey;
+    $('[data-for]').innerHTML=forBtns(editKey); ov.querySelectorAll('[data-for] button').forEach(b=>b.onclick=()=>setFor(b.dataset.f));
+    $('.tt-bar').hidden=view==='setup'; weekSel.hidden=!editKey;
     weekSel.innerHTML=validTerms().map(t=>`<optgroup label="Term ${t.n}">`+Array.from({length:termWeeks(t)},(_,i)=>{ const w=i+1,key=weekKey(t.n,w);
-      return `<option value="${t.n},${w}"${key===editKey?' selected':''}>Term ${t.n}, week ${w}${key===nowTW?.key?' (now)':''}${daysChanged(key)?' ●':''}</option>`; }).join('')+'</optgroup>').join('');
-    $('[data-cards]').hidden=view==='setup'; $('[data-weektools]').hidden=view!=='week'; tabs.hidden=view==='week'; $('[data-ribbon]').hidden=view!=='day'||!readDay(editDay).length; tray.hidden=view==='setup'||!held;
+      return `<option value="${t.n},${w}"${key===editKey?' selected':''}>Week ${w}: ${esc(weekDates(t.n,w))}${key===nowTW?.key?' (now)':''}${daysChanged(key)?' ●':''}</option>`; }).join('')+'</optgroup>').join('');
+    $('[data-weektools]').hidden=view!=='week'; tabs.hidden=view!=='day'; $('[data-reuse]').hidden=view!=='day';
+    $('[data-send] span').textContent=`Use ${FULL[editDay]} on other days`; $('[data-send]').disabled=!readDay(editDay).length; $('[data-fill] span').textContent=`Fill ${FULL[editDay]}`; $('[data-ribbon]').hidden=view!=='day'||!readDay(editDay).length; tray.hidden=view==='setup'||!held;
     tabs.innerHTML=ORDER.map(d=>{ const dt=dateOf(d), diff=isOverridden(d);
       return `<button data-d="${d}" class="${d===editDay?'on':''}${isToday(d)?' today':''}${diff?' diff':''}" aria-pressed="${d===editDay}" aria-label="${FULL[d]}${dt?' '+fmtDayDate(dt):''}${isToday(d)?', today':''}${diff?', planned differently':''}"><b>${DOW[d]}</b><span>${dt?dt.getDate():isToday(d)?'today':''}</span></button>`; }).join('');
     tabs.querySelectorAll('button').forEach(b=>b.onclick=()=>{ editDay=+b.dataset.d; openAt=-1; redraw(); toNow(); });
@@ -289,7 +309,7 @@ function openScheduleEditor(onSaved){
   function renderBanner(){
     const el=$('[data-banner]'), n=editKey?daysChanged(editKey):0, one=view==='day'&&isOverridden(editDay); el.innerHTML='';
     if(view==='setup'||!(one||view==='week'&&n)) return;
-    el.innerHTML=`<div class="tt-banner"><span>${one?`<b>${FULL[editDay]}</b> is planned just for ${whichWeek()}.`:`<b>${n} day${n>1?'s':''}</b> planned just for ${whichWeek()}.`}</span><button class="btn sm" data-revert>${I('undo')}${one?`Use the usual ${FULL[editDay]}`:'Use the usual week'}</button></div>`;
+    el.innerHTML=`<div class="tt-banner"><span>${one?`<b>${FULL[editDay]}</b> is planned just for ${esc(whichWeek())}.`:`<b>${n} day${n>1?'s':''}</b> planned just for ${esc(whichWeek())}.`}</span><button class="btn sm" data-revert>${I('undo')}${one?`Use the usual ${FULL[editDay]}`:'Use the usual week'}</button></div>`;
     el.querySelector('[data-revert]').onclick=()=>{ edit(()=>{ if(one) revertDay(editDay); else delete plan[editKey]; }); redraw(); say(one?`${FULL[editDay]} is back to usual`:'The week is back to usual'); };
   }
   function redraw(){
@@ -368,7 +388,7 @@ function openScheduleEditor(onSaved){
   /* ---------- a day ---------- */
   function renderRows(){
     const l=readDay(editDay); rowsEl.innerHTML='';
-    if(!l.length){ rowsEl.innerHTML=`<div class="empty">${I('schedule')}<b>Nothing on ${FULL[editDay]}</b><p>${editDay%6?'Add the first session, or copy another day from Set up.':'Enjoy the weekend. You can still add a session.'}</p></div>`; }
+    if(!l.length){ rowsEl.innerHTML=`<div class="empty">${I('schedule')}<b>Nothing on ${FULL[editDay]}</b><p>${editDay%6?'Add the first session, or tap Fill to bring in another day.':'Enjoy the weekend. You can still add a session.'}</p></div>`; }
     l.forEach((s,i)=>rowsEl.append(buildRow(editDay,i,i===openAt)));
     $('[data-push]').hidden=l.length<2; paintRows();
   }
@@ -422,59 +442,105 @@ function openScheduleEditor(onSaved){
     const row=buildRow(d,i,true,()=>one.done()); one.querySelector('[data-one]').append(row); paintRows(); if(fresh) row.querySelector('[data-label]').focus();
   }
 
+  /* ---------- using a day again: on other days, or from another day or a saved one ---------- */
+  const strip=(l,was)=>`<div class="tt-strip">${l.map((s,i)=>{ const b=was&&was[i], ch=was&&JSON.stringify(b)!==JSON.stringify(s);
+    return `<i class="${ch?'ch':''}" style="--sc:${esc(s&&sessColor(s)||'var(--line)')}" title="${esc(s?[s.start&&say12(s.start),s.label].filter(Boolean).join(' '):'')}">${esc(s?s.emoji||(s.label||'').slice(0,1):'')}</i>`; }).join('')}</div>`;
+  function dayNames(a){ const o=ORDER.filter(d=>a.includes(d)); if(o.length===7) return 'every day'; if(o.join()==='1,2,3,4,5') return 'Monday to Friday'; const n=o.map(d=>FULL[d]); return n.length>1?n.slice(0,-1).join(', ')+' and '+n.at(-1):n[0]||''; }
+  const WHAT={'':'Choose one.',all:'Times, names, lesson notes and links.',subj:'Names and pictures. Times stay as they are, and a lesson note goes if its subject changes.'};
+  /* the part both dialogs share. f: {from:{name,whole,list}, to:[days], how, key} */
+  function choices(f){
+    const w=theWeek(), whole=f.from.whole;
+    const kept=!f.key?f.to.flatMap(d=>Object.keys(plan).filter(k=>{ const m=/^t(\d+)w(\d+)$/.exec(k), end=m&&isOverridden(d,k)&&validTerms().some(t=>t.n===+m[1])&&dateOfWeekday(+m[1],+m[2],0); return end&&end>=midnight(new Date()); }).map(k=>{ const m=/^t(\d+)w(\d+)$/.exec(k); return `${FULL[d]} in ${weekName(m[1],m[2])} (${weekDates(+m[1],+m[2])})`; })):[];
+    const short=f.how==='subj'?f.to.filter(d=>{ const n=readDay(d,f.key).length; return n&&n<f.from.list.length; }):[], empty=whole?[]:f.to.filter(d=>!readDay(d,f.key).length);
+    const notes=[kept.length?`${kept.length>3?`${kept.length} days are`:kept.join(' and ')+(kept.length>1?' are':' is')} already planned separately, and won’t change.`:'', short.length?`${dayNames(short)} ${short.length>1?'have':'has'} fewer sessions, so the last ones are left off.`:'', empty.length?`${dayNames(empty)} ${empty.length>1?'have':'has'} no sessions yet. This one only holds subjects, so there’s nothing to put them on.`:''].filter(Boolean);
+    return `<div class="tt-step"><b>Bring</b><div class="seg" data-how><button data-h="all" class="${f.how==='all'?'on':''}" aria-pressed="${f.how==='all'}" ${whole?'':'disabled'}>Everything</button><button data-h="subj" class="${f.how==='subj'?'on':''}" aria-pressed="${f.how==='subj'}">Just the subjects</button></div><p>${whole?WHAT[f.how]:'Saved the old way, so it only holds subjects. Times stay as they are.'}</p></div>
+      <div class="tt-step"><b>For</b><div class="seg tt-for" data-for2>${forBtns(f.key,true)}</div></div>
+      ${f.to.length&&f.how?`<div class="tt-pre"><p>How it will look. ${f.to.some(d=>{ const was=readDay(d,f.key), n=!whole&&!was.length?[]:mixDay(f.from.list,was,f.how); return JSON.stringify(n)!==JSON.stringify(was); })?'Outlined sessions change.':'It’s the same already.'}</p>${ORDER.filter(d=>f.to.includes(d)).map(d=>{ const was=readDay(d,f.key); return `<div><b>${DOW[d]}</b>${strip(!whole&&!was.length?[]:mixDay(f.from.list,was,f.how),was)}</div>`; }).join('')}</div>`:''}
+      ${notes.map(n=>`<p class="tt-warn">${esc(n)}</p>`).join('')}`;
+  }
+  function wireChoices(box,f,again){
+    box.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{ f.how=b.dataset.h; again(`[data-h=${f.how}]`); });
+    box.querySelectorAll('[data-for2] button').forEach(b=>b.onclick=()=>{ f.key=b.dataset.f==='week'?theWeek().key:null; again(`[data-for2] [data-f=${b.dataset.f}]`); });
+  }
+  const ready=f=>f.from.list.length&&f.to.length&&f.how&&(f.from.whole||f.to.some(d=>readDay(d,f.key).length));
+  function putDay(f){
+    const w=theWeek(), from=JSON.parse(JSON.stringify(f.from.list)), to=f.from.whole?f.to:f.to.filter(d=>readDay(d,f.key).length);
+    edit(()=>to.forEach(d=>{ const l=writeDay(d,f.key), n=mixDay(from,l,f.how); l.length=0; l.push(...n); })); openAt=-1;
+    return `${f.from.name} copied to ${dayNames(to)}, ${f.key?`${weekName(w.term,w.week)} only`:'every week'}`;
+  }
+  /* redraws keep the keyboard where it was */
+  const focusOn=(box,q)=>q&&box.querySelector(q)?.focus({preventScroll:true});
+  function sendDay(){
+    const d=editDay, f={from:{name:FULL[d],whole:true,list:JSON.parse(JSON.stringify(readDay(d)))},to:[],how:'',key:editKey};   // the day on screen: "For" only says where it goes
+    const box=schedDialog('tt-send','copy',`Use ${FULL[d]} on other days`,`<div class="modal-body"></div><div class="modal-foot"><button class="btn" data-later>Save it for later</button><span class="tt-gap"></span><button class="btn primary" data-go></button></div>`), bodyEl=box.querySelector('.modal-body'), go=box.querySelector('[data-go]');
+    function again(q){
+      bodyEl.innerHTML=`<div class="tt-step"><b>Put it on</b><div class="tt-pick">${ORDER.map(x=>`<button data-to="${x}" class="${f.to.includes(x)?'on':''}" aria-pressed="${f.to.includes(x)}" aria-label="${FULL[x]}" ${x===d?'disabled':''}>${DOW[x]}</button>`).join('')}</div>${d%6?'<button class="btn sm" data-wd>Monday to Friday</button>':''}</div>`+choices(f);
+      const wd=bodyEl.querySelector('[data-wd]'); if(wd) wd.onclick=()=>{ f.to=[1,2,3,4,5].filter(x=>x!==d); again('[data-wd]'); };
+      bodyEl.querySelectorAll('[data-to]').forEach(b=>b.onclick=()=>{ const x=+b.dataset.to; f.to=f.to.includes(x)?f.to.filter(y=>y!==x):[...f.to,x]; again(`[data-to="${x}"]`); });
+      wireChoices(bodyEl,f,again); go.disabled=!ready(f); go.textContent=!f.to.length?'Choose the days':!f.how?'Choose what to bring':`Put it on ${dayNames(f.to)}`; focusOn(bodyEl,q);
+    }
+    go.onclick=()=>{ const t=putDay(f); box.done(); redraw(); say(t); };
+    box.querySelector('[data-later]').onclick=()=>{ box.done(); keepDay(d); };
+    again();
+  }
+  function fillDay(){
+    const d=editDay, f={from:null,to:[d],how:'',key:editKey,src:''};
+    const box=schedDialog('tt-send','down',`Fill ${FULL[d]}`,`<div class="modal-body"></div><div class="modal-foot"><span class="tt-gap"></span><button class="btn primary" data-go></button></div>`), bodyEl=box.querySelector('.modal-body'), go=box.querySelector('[data-go]');
+    const row=(k,name,list,note)=>`<button data-src="${esc(k)}"><span>${esc(name)}${note?`<small>${note}</small>`:''}</span>${strip(list)}</button>`;
+    function again(q){
+      const t=saved.find(t=>t.id===f.src); f.from=!f.src?null:t?savedDay(t):{name:FULL[f.src],whole:true,list:readDay(+f.src,f.srcKey)};
+      const week=ORDER.filter(x=>x!==d&&readDay(x,f.key).length);
+      bodyEl.innerHTML=f.from?`<div class="tt-src on">${row(f.src,f.from.name,f.from.list)}</div><button class="btn sm tt-other" data-other>Choose a different day</button>`+choices(f)
+        :(saved.length||week.length?'':`<div class="empty">${I('schedule')}<b>No days to use yet</b><p>Add sessions to one day first.</p></div>`)
+        +(saved.length?`<h3 class="tt-h">Saved days</h3><div class="tt-src">${saved.map(t=>{ const s=savedDay(t); return row(t.id,t.name,s.list,s.whole?'':'Subjects only'); }).join('')}</div>`:'')
+        +(week.length?`<h3 class="tt-h">Days in ${f.key?esc(weekName(theWeek().term,theWeek().week)):'your usual week'}</h3><div class="tt-src">${week.map(x=>row(x,FULL[x],readDay(x,f.key))).join('')}</div>`:'');
+      bodyEl.querySelectorAll('.tt-src:not(.on) [data-src]').forEach(b=>b.onclick=()=>{ f.src=b.dataset.src; f.srcKey=f.key; const t=saved.find(t=>t.id===f.src); f.how=t&&!savedDay(t).whole?'subj':''; again('[data-other]'); bodyEl.scrollTop=0; });
+      const o=bodyEl.querySelector('[data-other]'); if(o) o.onclick=()=>{ f.src=''; f.how=''; again('[data-src]'); };
+      wireChoices(bodyEl,f,again); go.disabled=!f.from||!ready(f); go.textContent=!f.from?'Choose a day':!f.how?'Choose what to bring':`Fill ${FULL[d]}`; focusOn(bodyEl,q);
+    }
+    go.onclick=()=>{ const t=putDay(f), w=theWeek(); box.done(); editKey=f.key; if(f.key){ editTerm=w.term; editWeek=w.week; } redraw(); $('[data-body]').scrollTop=0; say(t); };
+    again();
+  }
+  function keepDay(d){
+    const list=JSON.parse(JSON.stringify(readDay(d)));
+    const box=schedDialog('tt-send','plus',`Save ${FULL[d]} to use again`,`<div class="modal-body"><p class="tt-lead">It keeps the whole day. You choose what to bring each time you use it, from the Fill button on any day.</p><input class="field" data-name aria-label="Name" maxlength="60" placeholder="A name, such as Sports day">${strip(list)}</div><div class="modal-foot"><span class="tt-gap"></span><button class="btn primary" data-go>Save this day</button></div>`);
+    const inp=box.querySelector('[data-name]'), go=box.querySelector('[data-go]'), name=()=>inp.value.trim()||FULL[d], same=()=>saved.find(t=>t.name.toLowerCase()===name().toLowerCase());
+    inp.oninput=()=>{ go.textContent=same()?`Replace “${same().name}”`:'Save this day'; }; inp.oninput(); inp.onkeydown=e=>{ if(e.key==='Enter') go.click(); };
+    go.onclick=()=>{ const n=name(), t=same(), day={slots:tplFromDay(list),list}; edit(()=>t?Object.assign(t,day):saved.push({id:'t'+Date.now().toString(36),name:n,...day})); box.done(); redraw(); say(`Saved “${t?t.name:n}”`); };
+    inp.focus();
+  }
+  $('[data-send]').onclick=sendDay; $('[data-fill]').onclick=fillDay;
+
   /* ---------- once a year ---------- */
   function renderSetup(){
-    const ts=validTerms(), where=editKey?whichWeek():'every week', has=readDay(editDay).length;
+    const ts=validTerms();
     const card=(icon,title,text,btns)=>`<section>${tile(icon,';--c:var(--schedule)')}<h3>${title}</h3><p>${text}</p><div class="row">${btns}</div></section>`;
     setPane.innerHTML=card('schedule','Term dates',ts.length?ts.map(t=>`Term ${t.n}: ${esc(fmtDayDate(ymdToDate(t.start)))} to ${esc(fmtDayDate(ymdToDate(t.end)))}`).join('<br>'):'Add them once a year and you can plan any week ahead.',`<button class="btn" data-dates>${ts.length?'Change':'Add'} term dates</button>`)
       +card('cards','Subject cards','A picture, a name and links, ready to put on a session.',`<button class="btn" data-subjects>Change cards</button>`)
-      +card('copy',`Copy ${FULL[editDay]}`,`Fills other days with ${FULL[editDay]}’s sessions, for ${where}. You can undo it.`,`<button class="btn" data-copy-wd ${has?'':'disabled'}>To Monday to Friday</button><button class="btn" data-copy-all ${has?'':'disabled'}>To all 7 days</button>`)
-      +card('grid','Day patterns',`Save which subject goes where on ${FULL[editDay]}, and use it on any day. Times never change.`,`<button class="btn" data-tpl-save ${has?'':'disabled'}>Save ${FULL[editDay]}</button><select class="field sm" data-tpl-pick aria-label="Use a pattern"><option value="">Use a pattern…</option>${SCHED_TPL.map(t=>`<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('')}${SCHED_TPL.length?'<option value="__manage">Rename or delete…</option>':''}</select>`);
+      +`<div class="tt-saved"><h3>Saved days</h3><p>${saved.length?'Use one from the <b>Fill</b> button on any day. Change its name or delete it here.':'None yet. On the Day tab, tap <b>Use … on other days</b>, then <b>Save it for later</b>.'}</p>${saved.map(t=>{ const s=savedDay(t); return `<div class="tt-tplrow"><input class="field" value="${esc(t.name)}" maxlength="60" aria-label="Name of this saved day"><span>${s.whole?'Whole day':'Subjects only'}</span>${strip(s.list)}<button class="btn sm danger ghost" title="Delete" aria-label="Delete ${esc(t.name)}">${I('trash')}</button></div>`; }).join('')}</div>`;
     const on=(q,fn)=>setPane.querySelector(q).onclick=fn;
     on('[data-dates]',()=>openTermDates(redraw)); on('[data-subjects]',()=>openSubjectsEditor(redraw));
-    const copy=(list,msg)=>{ const src=JSON.stringify(readDay(editDay)); edit(()=>list.forEach(d=>{ if(d!==editDay){ const l=writeDay(d); l.length=0; l.push(...JSON.parse(src)); } })); redraw(); say(msg); };
-    on('[data-copy-wd]',()=>copy([1,2,3,4,5],`${FULL[editDay]} copied to Monday to Friday`)); on('[data-copy-all]',()=>copy(ORDER,`${FULL[editDay]} copied to every day`));
-    on('[data-tpl-save]',()=>{
-      const nm=prompt('Name this pattern:',FULL[editDay]); if(nm===null) return;
-      const name=nm.trim()||'Untitled', ex=SCHED_TPL.find(t=>t.name.toLowerCase()===name.toLowerCase()), slots=tplFromDay(readDay(editDay));
-      if(ex){ if(!confirm(`Replace the pattern you already have called "${ex.name}"?`)) return; ex.slots=slots; } else SCHED_TPL.push({id:'t'+Date.now().toString(36),name,slots});
-      Store.set('sched_tpl',SCHED_TPL); renderSetup(); say(`Saved “${name}”`); });
-    setPane.querySelector('[data-tpl-pick]').onchange=e=>{ const v=e.target.value; e.target.value=''; if(v==='__manage') return manageTpl();
-      const t=SCHED_TPL.find(x=>x.id===v); if(!t) return; const l=readDay(editDay), n=l.length;
-      if(!n) return alert('Add some sessions to this day first. A pattern only fills in which subject goes where.');
-      if(!confirm(`Use "${t.name}" for ${FULL[editDay]}'s ${n} session${n>1?'s':''}, ${where}?\n\nTimes stay as they are. Only the subjects change.`)) return;
-      const wipe=l.some(s=>(s.detail||'').trim())&&confirm('Clear the lesson notes on that day too?\n\nOK clears them, ready for a new week.\nCancel keeps them.');
-      edit(()=>applyTplToDay(writeDay(editDay),t.slots,wipe)); view='day'; redraw(); say(`Used “${t.name}”`); };
-  }
-  function manageTpl(){
-    const box=schedDialog('tt-tpl','grid','Day patterns',`<div class="modal-body" data-tl></div><div class="modal-foot"><span class="tt-gap"></span><button class="btn primary" data-close>Done</button></div>`,renderSetup), tl=box.querySelector('[data-tl]');
-    const keep=()=>{ Store.set('sched_tpl',SCHED_TPL); draw(); };
-    function draw(){
-      tl.innerHTML=SCHED_TPL.length?SCHED_TPL.map(t=>`<div class="tt-tplrow"><input class="field" value="${esc(t.name)}" aria-label="Pattern name"><span>${t.slots.filter(Boolean).length} of ${t.slots.length} filled</span><button class="btn sm danger ghost" title="Delete" aria-label="Delete ${esc(t.name)}">${I('trash')}</button></div>`).join(''):`<div class="empty">${I('grid')}<b>No patterns saved</b></div>`;
-      tl.querySelectorAll('.tt-tplrow').forEach((r,i)=>{ const t=SCHED_TPL[i]; r.querySelector('input').onchange=e=>{ if(e.target.value.trim()) t.name=e.target.value.trim(); keep(); }; r.querySelector('button').onclick=()=>{ SCHED_TPL.splice(i,1); keep(); }; });
-    }
-    draw();
+    setPane.querySelectorAll('.tt-tplrow').forEach((r,i)=>{ const inp=r.querySelector('input');
+      inp.onchange=()=>{ const n=inp.value.trim(); if(n&&n!==saved[i].name) edit(()=>{ saved[i].name=n; }); inp.value=saved[i].name; };
+      r.querySelector('button').onclick=()=>{ const n=saved[i].name; edit(()=>saved.splice(i,1)); renderSetup(); say(`“${n}” deleted`); }; });
   }
 
   /* ---------- cards: drag one, or tap one and then tap the sessions it goes on ---------- */
   function renderTray(){
     tray.hidden=!held; $('[data-cards]').classList.toggle('on',!!held); ov.querySelector('.tt').classList.toggle('aim',!!held&&held!==true); if(!held) return;
-    tray.innerHTML=`<p>${held===true?SUBJECTS.length?'Tap a card, then tap each session it goes on. Or drag it.':'No subject cards yet. Make some in Set up.':`Now tap each session for <b>${esc(held==='__clear'?'emptying':held.name)}</b>. Tap the card again when you’re done.`}</p>`;
+    tray.innerHTML=`<p>${held===true?SUBJECTS.length?'Tap a card, then tap each session it goes on. Or drag it.':'No subject cards yet. Make some under Once a year.':`Now tap each session for <b>${esc(held==='__clear'?'emptying':held.name)}</b>. Tap the card again when you’re done.`}</p>`;
     tray.append(...subjChips(x=>{ held=held===x||held.id&&held.id===x.id?true:x; renderTray(); }));
     if(held!==true) [...tray.querySelectorAll('.subj-chip')].forEach(c=>{ const me=held==='__clear'?c.classList.contains('subj-clear'):c.dataset.sid===held.id; c.classList.toggle('held',me); c.setAttribute('aria-pressed',me); });
   }
   $('[data-cards]').onclick=()=>{ held=held?null:true; renderTray(); if(held) tray.scrollIntoView({block:'start'}); };
 
   ov.querySelectorAll('[data-view] button').forEach(b=>b.onclick=()=>{ view=b.dataset.v; held=null; renderTray(); redraw(); if(view==='day') toNow(); else $('[data-body]').scrollTop=0; });
-  ov.querySelectorAll('[data-for] button').forEach(b=>b.onclick=()=>{
-    if(b.dataset.f==='all') editKey=null;
-    else{
-      const go=()=>{ const tw=termWeekFor(new Date()), t=validTerms()[0]; if(!t) return; const x=editTerm&&validTerms().some(t=>t.n===editTerm)?{term:editTerm,week:editWeek}:tw||{term:(validTerms().find(t=>ymdToDate(t.end)>=new Date())||t).n,week:1}; editTerm=x.term; editWeek=x.week; editKey=weekKey(x.term,x.week); };
-      if(!termsReady()) return openTermDates(()=>{ go(); redraw(); });
-      go();
-    }
-    redraw();
-  });
+  function setFor(x){
+    const go=()=>{ const w=theWeek(); if(!w) return; editTerm=w.term; editWeek=w.week; editKey=w.key; };
+    openAt=-1;
+    if(x==='all') editKey=null; else if(!theWeek()) return openTermDates(()=>{ go(); redraw(); }); else go();
+    redraw(); $(`[data-for] [data-f=${x}]`).focus({preventScroll:true});
+  }
   weekSel.onchange=()=>{ [editTerm,editWeek]=weekSel.value.split(',').map(Number); editKey=weekKey(editTerm,editWeek); openAt=-1; redraw(); };
   $('[data-undo]').onclick=undo;
 
@@ -486,6 +552,7 @@ function openScheduleEditor(onSaved){
       Object.keys(wk).forEach(d=>{ wk[d]=tidy(wk[d]); if(JSON.stringify(wk[d])===JSON.stringify(base[d]||[])) delete wk[d]; });
       if(!Object.keys(wk).length) delete plan[k]; });
     SCHEDULE.days=base; WEEKPLAN=plan; Store.set('schedule',SCHEDULE); Store.set('weekplan',WEEKPLAN);
+    if(JSON.stringify(saved)!==JSON.stringify(SCHED_TPL)){ SCHED_TPL=saved; Store.set('sched_tpl',SCHED_TPL); }
     ov.done(); renderSchedule(); flash('Timetable saved'); if(onSaved) onSaved();
   };
   redraw(); toNow();
@@ -497,7 +564,8 @@ GUIDES.schedule = {
   how:[
     'The <b>day list</b> down the side shows what’s on now and what’s next. Tap the <b>pencil</b> under it to change the day.',
     'It opens on today, at the session on now. Tap <b>−5</b> or <b>+5</b> to move a start time, or type one. <b>Move later sessions too</b> shifts the rest of the day with it.',
-    '<b>Just this week</b> or <b>Every week</b> decides how far a change goes. Weeks work once your term dates are in, under <b>Set up</b>.',
+    '<b>This week only</b> changes the one week it names. <b>Every week</b> changes your usual timetable. Weeks work once your term dates are in, under <b>Once a year</b>.',
+    '<b>Use on other days</b> copies the day you’re looking at, or saves it for later. <b>Fill</b> brings in another day or a saved one. You choose everything, or just the subjects.',
     '<b>Cards</b> are your subjects. Tap one, then tap each session it goes on, or drag it.',
     '<b>Week</b> shows all seven days. Tap a session to change it. A session that never changes, such as lunch, can be a thin line.',
     'When the day list is tucked away, the clock says what’s on now. Tap the clock to bring the list back.'

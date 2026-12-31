@@ -20,7 +20,7 @@
 .modal.tt-plan{width:1120px;height:min(900px,94vh)}
 .modal.tt-one,.modal.tt-subj{width:min(860px,96vw)}
 .modal.tt-terms{width:min(760px,96vw)}
-.modal.tt-tpl{width:min(620px,95vw)}
+.modal.tt-send{width:min(820px,96vw)}
 .tt .modal-head{flex-wrap:nowrap}
 .tt .modal-head h2{margin:0;font:inherit}
 .tt-headgap,.tt-gap{flex:1}
@@ -30,9 +30,9 @@
 /* view, how far a change goes, and the days */
 .tt-bar{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:2px 20px 10px}
 .tt-scope{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.tt-scope .field{width:auto;max-width:250px;font-weight:700}
+.tt-scope .field{width:auto;max-width:310px;font-weight:700}
 .tt-weektools{display:flex;flex-wrap:wrap;gap:8px}
-.tt-days{flex:none;display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:0 20px}
+.tt-days{flex:none;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:0 20px}
 .tt-days button{position:relative;display:flex;align-items:baseline;justify-content:center;gap:8px;min-height:52px;padding:4px 4px 8px;border:0;border-radius:var(--r) var(--r) 0 0;background:var(--tint);color:var(--ink);font-size:20px;line-height:1.1;align-items:center}
 .tt-days span{font-size:17px;font-weight:600;color:var(--soft)}
 .tt-days button:hover{background:color-mix(in srgb,var(--c) 52%,var(--paper))}
@@ -126,7 +126,40 @@
 .rows .tt-cell{flex:0 0 146px}.rows .tt-cell.fold{flex:0 0 auto;width:auto;border:0}
 .rows .tt-celladd{flex:0 0 var(--tap-s)}
 
-/* set up, cards, term dates, patterns */
+/* how far a change goes: the week is named and dated under the button */
+.tt-for button{display:grid;gap:1px;align-content:center;min-height:52px;padding:4px 14px;text-align:left;line-height:1.15}
+.tt-for b{font-weight:800}.tt-for small{font-size:16px;font-weight:600}
+.tt-for i{font-style:normal}.tt-for span{white-space:nowrap}
+.tt-for :disabled{opacity:.5;cursor:default}
+
+/* using a day again */
+.tt-reuse{flex:none;display:flex;flex-wrap:wrap;gap:8px;margin:12px 20px 0}
+.tt-step{display:grid;grid-template-columns:6.5em minmax(0,1fr);gap:6px 14px;align-items:center;margin-bottom:16px}
+.tt-step>b{font-size:19px;font-weight:800}
+.tt-step>p{grid-column:2;margin:0;font-size:17px;color:var(--soft)}
+.tt-step>.btn{grid-column:2;justify-self:start}.tt-step .seg{display:flex}.tt-step .seg button{flex:1 1 0;min-width:0;white-space:normal}
+.tt-step .seg button:disabled{opacity:.45;cursor:default}
+.tt-pick{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.tt-pick button{min-height:50px;padding:0;border:0;border-radius:4px;background:var(--tint);color:var(--ink);font-size:18px;font-weight:700}
+.tt-pick button:hover:not(:disabled,.on){background:color-mix(in srgb,var(--c) 52%,var(--paper))}
+.tt-pick .on{background:var(--ink);color:var(--paper)}.tt-pick :disabled{opacity:.35;cursor:default}
+.tt-strip{display:flex;gap:3px;min-width:0}
+.tt-strip i{flex:1 1 0;min-width:0;height:36px;display:grid;place-items:center;border-radius:3px;background:var(--sc);box-shadow:inset 0 -4px 0 #0002;color:var(--onc);font-style:normal;font-weight:700;font-size:19px;letter-spacing:0;overflow:hidden}
+.tt-strip .ch{outline:3px solid var(--ink);outline-offset:-1px}
+.tt-send .field+.tt-strip{margin-top:14px}
+.tt-pre{display:grid;gap:8px;margin-bottom:12px;padding:12px;border-radius:4px;background:var(--tint)}
+.tt-pre p{margin:0;font-size:17px;font-weight:600}
+.tt-pre>div{display:grid;grid-template-columns:3em minmax(0,1fr);gap:8px;align-items:center}
+.tt-warn{margin:0 0 8px;padding:8px 12px;border-left:7px solid var(--warn);background:var(--tint);font-size:17px;font-weight:600}
+.tt-h{margin:0 0 8px;font-size:19px;font-weight:800}
+.tt-src{display:grid;gap:7px;margin-bottom:16px}
+.tt-src button{display:grid;grid-template-columns:9em minmax(0,1fr);gap:6px 10px;align-items:center;min-height:54px;padding:7px 10px;border:0;border-radius:4px;background:var(--paper);color:var(--ink);box-shadow:0 0 0 1px var(--line),var(--lift-s);text-align:left;font-size:19px;font-weight:700;overflow-wrap:anywhere}
+.tt-src:not(.on) button:hover{background:var(--tint)}
+.tt-src small{display:block;font-size:16px;font-weight:500}
+.tt-src.on{margin-bottom:8px}.tt-src.on button{background:var(--ink);color:var(--paper);cursor:default}
+.tt-other{margin-bottom:16px}
+
+/* once a year: term dates, cards, saved days */
 .tt-setup{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .tt-setup section{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:center;align-content:start;padding:16px;border-radius:4px;background:var(--paper);box-shadow:var(--lift-s),0 0 0 1px var(--line)}
 .tt-setup h3{margin:0;font-size:22px;font-weight:800}
@@ -149,7 +182,8 @@
 .term-row.bad .field{border-color:var(--bad)}
 .wc-warn{margin-top:12px;padding:10px 14px;border-left:8px solid var(--bad);background:color-mix(in srgb,var(--bad) 12%,var(--paper));font-size:18px;font-weight:600}
 .tt-tplrow{display:flex;align-items:center;gap:10px;margin-bottom:8px;font-size:17px}
-.tt-tplrow .field{flex:1;min-width:0;font-weight:700}.tt-tplrow span{white-space:nowrap}
+.tt-tplrow .field{flex:1 1 0;min-width:0;font-weight:700}.tt-tplrow span{white-space:nowrap}.tt-tplrow .tt-strip{flex:1.4 1 0}
+.tt-saved{grid-column:1/-1;margin-top:6px}
 
 /* a narrow dialog, or the wide letters of the dyslexia font */
 @container (max-width:760px){
@@ -168,7 +202,11 @@
   .tt-note{grid-column:1/-1;padding-left:4px}
   .tt-panel{grid-template-columns:minmax(0,1fr);padding-right:4px}
   .tt-link{grid-template-columns:1fr auto auto}.tt-link [data-u]{grid-row:2;grid-column:1/-1}
-  .tt-setup{grid-template-columns:1fr}
+  .tt-setup{grid-template-columns:minmax(0,1fr)}
+  .tt-reuse{margin:10px 10px 0}.tt-reuse .btn{flex:1 1 0;padding:4px 10px}
+  .tt-step{grid-template-columns:minmax(0,1fr)}.tt-step>:is(p,.btn){grid-column:1}
+  .tt-tplrow{flex-wrap:wrap}.tt-tplrow .field{flex-basis:70%}.tt-tplrow :is(span,.tt-strip){order:1}.tt-tplrow .tt-strip{flex-basis:50%}
+  .tt-src button{grid-template-columns:minmax(0,1fr)}
   .tt-week:not(.rows){flex-direction:column;align-items:stretch}
   .tt-week:not(.rows)>.tt-col{flex:none;display:flex;gap:8px}
   .tt-week:not(.rows) .tt-colhead{flex:none;width:66px;border-radius:var(--r) 0 0 var(--r)}
@@ -176,12 +214,16 @@
   .term-row{grid-template-columns:1fr 1fr auto}.term-row>b{grid-column:1}.term-row .tr-wk{grid-row:1;grid-column:2}.term-row .x{grid-row:1;grid-column:3}.term-row label{grid-row:2}.term-row label:last-of-type{grid-column:2/4}
 }
 @container (max-width:470px){
-  .tt-days button{min-height:50px;font-size:17px}
+  .tt-days{grid-template-columns:repeat(7,1fr);gap:3px;margin:0 6px}.tt-days button{min-height:50px;padding:5px 0 7px;font-size:16px}.tt-days :is(b,span){letter-spacing:-.03em;word-spacing:0}.tt-days span{letter-spacing:-.07em}
+  .tt :is(.tt-for,.tt-pick,.tt-reuse,.tt-step .seg) button{letter-spacing:-.02em;word-spacing:0}.tt-pick{grid-template-columns:repeat(7,1fr);gap:3px}.tt-pick button{font-size:16px}
+  .tt-send .modal-foot .tt-gap{display:none}.tt-send .modal-foot .btn{flex:1 1 0;min-width:0;padding-inline:10px;white-space:normal;line-height:1.15}
   .tt .seg button{padding:0 9px;font-size:17px}
   .tt .modal-head h2{white-space:nowrap}
-  .tt-scope{display:contents}.tt-bar .tt-gap{order:1}.tt [data-cards]{order:2}.tt-scope .field{order:3;flex:1;min-width:120px;max-width:none}.tt-weektools{order:4}
+  .tt-scope{display:contents}.tt-plan .modal-head h2{display:none}.tt-scope .seg{flex:1 1 100%;min-width:0;display:flex}.tt .tt-for button{white-space:normal;padding:4px 10px}.tt-scope .seg button{flex:1 1 0;min-width:0}.tt-for small{line-height:1.2}.tt-for i{display:none}.tt-for span{display:block}
+  .tt-reuse .btn{font-size:16px}
+  .tt-bar .tt-gap{display:none}.tt [data-cards]{order:4;margin-left:auto}.tt-scope .field{order:3;flex:1;min-width:120px;max-width:none}.tt-weektools{order:4}
   .tt-time .btn{min-width:46px}
-  [data-dys="1"] .tt-bar .tt-gap{display:none}[data-dys="1"] .tt-scope .field{letter-spacing:0;font-size:18px}
+  [data-dys="1"] .tt-scope .field{letter-spacing:0;font-size:18px}
   [data-dys="1"] .tt .modal-head h2{display:none}[data-dys="1"] .tt .seg button{padding:0 3px;font-size:16px;letter-spacing:0;word-spacing:0}
   .tt .modal-head{padding:10px 8px 8px 12px;gap:8px;font-size:20px}.tt .modal-head .tile{display:none}.tt-headgap{flex:1}
   .tt [data-cards] span{display:none}.tt [data-cards]{padding:3px 12px}

@@ -20,10 +20,14 @@
 - No migration, a normal deploy.
 - **Tests:** on the merged code the full run passed except the browser story "installed app" (the local sign-in took 17 s on a busy PC). It then passed three times out of three alone. Checked live at 1536x695, 1180x820 and 390x844 with pretend names. Not yet tried on a real iPad.
 
-## In progress: timetable Set up (branch `timetable-setup`)
-Dev note 20261231-105602-vcra. Three playable options, A, B and C: https://claude.ai/artifact/QEB1E5nHQiK1JoFGGkqoF6 (source `docs/design/timetable-setup/`, republish the same one). **Waiting for Rob to pick; nothing is built.**
-- His answers: keep saved days, ask each time whether everything or just the subjects comes across, times mostly the same Monday to Friday, a different week now and then.
-- When building: old patterns hold only subject ids, and an empty slot can mean a typed name, so leave that session alone (today it blanks the name). Keep `slots` as it is, put the whole day beside it. Rebase on `origin/main` first.
+## Built, not merged or deployed: using a day again (branch `timetable-setup`)
+Dev note 20261231-105602-vcra. Rob picked B ("On the day"). Mockup: https://claude.ai/artifact/QEB1E5nHQiK1JoFGGkqoF6 (source `docs/design/timetable-setup/`).
+- **Day tab:** "Use Monday on other days" and "Fill Monday". Both ask every time whether to bring everything or just the subjects, and for which weeks, and show the result first. "Set up" is now "Once a year": term dates, subject cards, saved days.
+- **Which week:** the button names the term, week and dates.
+- **Saved days (`sched_tpl`):** `slots` is unchanged and the whole day sits beside it in `list`. Old patterns hold subjects only, and no longer blank a typed name. Saved days now wait for Save, and Undo covers them.
+- Try it: https://claude.ai/artifact/MaNPnSxhXD7B7GFjKkbPVe (private playable copy, slug a69f805b-fec7-4a6b-a1d9-7ca343367455). In a worktree with Windows line endings `scripts/playable.mjs` stops at answer.js; build from a copy with LF.
+- Needs a normal deploy, no migration. The full `npm test` passed in one go on top of 103. After that came a small fix ("For" no longer changes which day is copied; no old weeks after the last term); all nine timetable tests passed again, the full run wasn't repeated. Seen once, not changed: the Forms test "nothing about the class or teacher" can fail by chance, because it looks for "3A" or "ann" and the reply holds random codes.
+- Tests: `test/stories/reuse.mjs`. Don't run them with PAIR=1 while the dev server is reading a rebuild: it can miss files, and no page starts. Restart `npm run dev`.
 
 ## LIVE 2026-12-31 as 89-0c419bc
 - **Noise meter:** the microphone goes off when the window is put away or covered (another tool on a phone, slides full screen). Press Start to listen again; the count stays. If only the browser tab is hidden, the meter pauses but the microphone stays on.
