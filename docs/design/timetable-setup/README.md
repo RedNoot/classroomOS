@@ -1,5 +1,6 @@
 # Timetable Set up: options A, B and C
 
+Artifact: https://claude.ai/artifact/QEB1E5nHQiK1JoFGGkqoF6 (republish the same one).
 Mockup for dev note `20261231-105602-vcra` ("this whole section is confusing"). Pretend data, saves nothing.
 
 It uses the app's real styles, so publish these together, flat: `index.html` (here), `theme.css`, `base.css`,

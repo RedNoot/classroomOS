@@ -20,6 +20,11 @@
 - No migration, a normal deploy.
 - **Tests:** on the merged code the full run passed except the browser story "installed app" (the local sign-in took 17 s on a busy PC). It then passed three times out of three alone. Checked live at 1536x695, 1180x820 and 390x844 with pretend names. Not yet tried on a real iPad.
 
+## In progress: timetable Set up (branch `timetable-setup`)
+Dev note 20261231-105602-vcra. Three playable options, A, B and C: https://claude.ai/artifact/QEB1E5nHQiK1JoFGGkqoF6 (source `docs/design/timetable-setup/`, republish the same one). **Waiting for Rob to pick; nothing is built.**
+- His answers: keep saved days, ask each time whether everything or just the subjects comes across, times mostly the same Monday to Friday, a different week now and then.
+- When building: old patterns hold only subject ids, and an empty slot can mean a typed name, so leave that session alone (today it blanks the name). Keep `slots` as it is, put the whole day beside it. Rebase on `origin/main` first.
+
 ## LIVE 2026-12-31 as 89-0c419bc
 - **Noise meter:** the microphone goes off when the window is put away or covered (another tool on a phone, slides full screen). Press Start to listen again; the count stays. If only the browser tab is hidden, the meter pauses but the microphone stays on.
 - **Scoreboard:** team names are sized by their real width, so "Wombats" isn't cut to "Womb...".
