@@ -5,6 +5,15 @@
 **Not checked yet on the live site:** a real sign-in since the new look, and a form scanned with a real iPad camera.
 **Checked by Rob 2026-12-28:** real Google sign-in and a real iPad.
 
+## From Rob's dev notes, 31 Dec 2026 (NOT LIVE, waits for the next deploy)
+- **Subject cards (uyfc):** open beside the day list, never on top of it, so a card can be dragged onto a session.
+- **Day list from the clock (xigm):** follows Settings > The day > Which side. Its links open towards the middle of the screen. On a phone there isn't room side by side, so they overlap but stay on the screen.
+- **Tucked-away list (dttr):** a yellow "Day list" tab on its edge brings it back; so do S and the Day list button in one press. Screens under 1000 px wide have no tab, because there the list opens from the clock.
+- **Points target (4gmp):** tap Target beside the jar, 1 to 1000. Optional `goal` in the saved points, kept for each class, here and on the server. Points saved before load as 20. The jar always draws up to 20 stars, in proportion.
+- **Browser pop-ups (e4ng):** moved from the notifications panel to Settings > The day.
+- Needs a normal deploy, no migration. The full `npm test` passed in one go, before a last small fix (the tab coming back after Slides); the day list, slides and points tests passed again after it.
+- Seen, not changed: the Day list button in the bottom bar stays marked as open while the list is tucked away.
+
 ## LIVE 2026-12-31 as 89-0c419bc
 - **Noise meter:** the microphone goes off when the window is put away or covered (another tool on a phone, slides full screen). Press Start to listen again; the count stays. If only the browser tab is hidden, the meter pauses but the microphone stays on.
 - **Scoreboard:** team names are sized by their real width, so "Wombats" isn't cut to "Womb...".
