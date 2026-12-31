@@ -53,7 +53,7 @@ export default ({ computer, assert, until, pair, mkClass, acctTeacher }) => ({
     for(const dys of [false, true]) for(const rail of ['left', 'right', 'hidden']){
       const got = await p.evaluate(async ([dys, rail]) => { SETTINGS.dysFont = dys; applyTheme(); await document.fonts.load('700 20px OpenDyslexic'); await document.fonts.ready; SCHEDULE.side = rail === 'right' ? 'right' : 'left'; setRail(rail !== 'hidden'); await new Promise(r => setTimeout(r, 500));
         const box = e => e.getBoundingClientRect(), hit = (a, b) => a.right > b.left + 1 && b.right > a.left + 1 && a.bottom > b.top + 1 && b.bottom > a.top + 1, days = [...document.querySelectorAll('#sched-rail .sched-item')].filter(e => e.offsetParent), o = [];
-        for(const a of ['#slide-prev', '#slide-next', '#slide-count', '#slide-controls', '#slide-img']) for(const b of [document.querySelector('#shelf'), ...days]) if(hit(box(document.querySelector(a)), box(b))) o.push(a + ' on ' + (b.id || b.className));
+        for(const a of ['#slide-prev', '#slide-next', '#slide-count', '#slide-controls', '#slide-img']) for(const b of [document.querySelector('#shelf'), document.querySelector('#sched-tab'), ...days]) if(hit(box(document.querySelector(a)), box(b))) o.push(a + ' on ' + (b.id || b.className));
         return { days:days.length, side:days.length ? (box(days[0]).left < innerWidth / 2 ? 'left' : 'right') : 'hidden', wide:box(document.querySelector('#slide-img')).width > innerWidth * .5, o }; }, [dys, rail]);
       assert.deepEqual(got, { days:rail === 'hidden' ? 0 : 4, side:rail, wide:true, o:[] }, `day list ${rail}${dys ? ', friendly font' : ''}`);
     }

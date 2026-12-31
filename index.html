@@ -105,6 +105,7 @@
   </div>
 </div>
 <div id="sched-rail"></div>
+<button id="sched-tab" title="Show the day list" hidden></button>
 <div id="sched-flyout"></div>
 <div id="sched-cardtray"></div>
 <div id="slide-stage" class="nhide"><img id="slide-img" alt=""><iframe id="slide-frame" allowfullscreen></iframe></div>
@@ -1090,7 +1091,7 @@ async function sendFeedback(kind, text){
    so snapped windows never hide under the chrome. */
 function workArea(){
   if(isPhone()) return { x:14, y:14, w:1100, h:580 };          // a phone fills its screen by CSS; this is what gets remembered for the board
-  const pad=14, top=pad+(document.body.classList.contains('has-demo-bar')?48:0), rail=railShown()?(SETTINGS.dysFont?218:186):pad, right=SCHEDULE?.side==='right';
+  const pad=14, top=pad+(document.body.classList.contains('has-demo-bar')?48:0), rail=railShown()?(SETTINGS.dysFont?218:186):railTucked()?58:pad, right=SCHEDULE?.side==='right';
   return { x:right?pad:rail, y:top, w:innerWidth-rail-pad-6, h:innerHeight-top-84-20 };   // 84 = the shelf, 20 and 6 leave room for a window's paper edge
 }
 function placeWin(win, r){
@@ -1876,13 +1877,16 @@ let schedEnabled=true, schedLevel='mini', schedPinned=false, schedPeek=false;
 let schedLocked=false;
 const railRoom=()=>innerWidth>=1000;                      // on a smaller screen the tools need the space, so it waits behind the clock
 function railShown(){ return schedEnabled && railRoom() && (schedLevel!=='hidden'||schedLocked) && !document.body.classList.contains('hide-rail'); }
+/* Tucked away by the teacher: a tab on that edge of the screen brings it back. */
+function railTucked(){ return schedEnabled && railRoom() && !railShown() && !document.body.classList.contains('hide-rail'); }
 const say12=t=>{ const [h,m]=String(t||'').split(':'); return m===undefined?String(t||''):`${(+h%12)||12}:${m}`; };
 function hmNow(){ const n=new Date(); return String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0'); }
 function todayList(){ return resolveDay(new Date().getDay(), todayKey()); }
 function activeIndex(list, now){ let idx=-1; for(let i=0;i<list.length;i++){ if(list[i].start<=now) idx=i; else break; } return idx; }
 function toggleSchedule(){
   if(!railRoom()) return peekSchedule();
-  schedEnabled=!schedEnabled; SETTINGS.schedEnabled=schedEnabled; saveSettings(); schedPeek=false; renderSchedule(); renderDock(); refitMaxed();
+  if(!railShown()) return setRail(true);   // tucked away or turned off, one press brings it back
+  closeCardTray(); schedEnabled=false; SETTINGS.schedEnabled=false; saveSettings(); schedPeek=false; renderSchedule(); renderDock(); refitMaxed();
 }
 /* a look at the day list while it's tucked away */
 function peekSchedule(){
@@ -1891,7 +1895,7 @@ function peekSchedule(){
   if(schedPeek) setTimeout(()=>document.addEventListener('pointerdown',function away(e){ if(e.target.closest('#sched-rail,#sched-flyout,#sched-cardtray,.modal-overlay')) return;
     document.removeEventListener('pointerdown',away,true); if(schedPeek&&!e.target.closest('#clock-btn')){ schedPeek=false; renderSchedule(); } },true),0);
 }
-function setRail(shown){ if(!shown) closeCardTray(); schedLevel=shown?'mini':'hidden'; schedLocked=false; SETTINGS.schedLevel=schedLevel; SETTINGS.schedLocked=false; schedPeek=false; saveSettings(); renderSchedule(); refitMaxed(); }
+function setRail(shown){ if(!shown) closeCardTray(); else if(!schedEnabled){ schedEnabled=SETTINGS.schedEnabled=true; renderDock(); } schedLevel=shown?'mini':'hidden'; schedLocked=false; SETTINGS.schedLevel=schedLevel; SETTINGS.schedLocked=false; schedPeek=false; saveSettings(); renderSchedule(); refitMaxed(); }
 /* windows that fill the screen follow when the space changes */
 function refitMaxed(){ if(isPhone()) return; Object.values(openWindows).forEach(w=>{ if(w.dataset.max==='1') placeWin(w,workArea()); }); requestAnimationFrame(fitAllWindows); }
 function renderSchedule(){
@@ -1905,6 +1909,9 @@ function renderSchedule(){
   line.textContent=schedEnabled&&!shown&&on?on.label+(next?' until '+say12(next.start):''):d.toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short'}).replace(',','');
   rail.style.display=shown?'flex':'none';
   document.body.classList.toggle('rail-left',railShown()&&side==='left'); document.body.classList.toggle('rail-right',railShown()&&side==='right');
+  const tab=document.getElementById('sched-tab'), tucked=railTucked(); tab.hidden=!tucked||shown; tab.className=side;
+  document.body.classList.toggle('tab-left',tucked&&side==='left'); document.body.classList.toggle('tab-right',tucked&&side==='right');
+  document.querySelectorAll('[data-sched-on]').forEach(b=>{ const on=schedEnabled&&(schedLevel!=='hidden'||schedLocked); b.classList.toggle('on',on); b.setAttribute('aria-checked',on); });   // the switch in Settings
   if(!shown){ document.getElementById('sched-flyout').style.display='none'; return; }
   rail.className=side+' open'+(railShown()?'':' peek')+(schedPinned?' pinned':'');
   const tw=termWeekFor(d), diff=tw&&!!dayOverride(tw.key,d.getDay()), tool=(cls,icon,label)=>`<button class="sched-hbtn ${cls}" title="${label}" aria-label="${label}">${I(icon)}</button>`;
@@ -2003,6 +2010,7 @@ function initSchedule(){
   // keep the rail up for the whole drag, wherever the card came from
   document.addEventListener('dragstart',e=>{ try{ if([...e.dataTransfer.types].includes('text/subject')) pinSchedule(true); }catch(_){} });
   document.addEventListener('dragend',()=>{ if(!cardTrayOpen && !document.querySelector('.modal-overlay')) pinSchedule(false); });
+  const tab=document.getElementById('sched-tab'); tab.innerHTML=`${I('schedule')}<span>Day list</span>`; tab.onclick=()=>setRail(true);
   const fly=document.getElementById('sched-flyout');
   fly.addEventListener('mouseenter',()=>clearTimeout(flyTimer));
   fly.addEventListener('mouseleave',hideFlyout);

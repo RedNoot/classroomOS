@@ -96,7 +96,15 @@ body.has-demo-bar #sched-rail{top:62px}
 .sched-hbtn{flex:1;height:42px;border:0;border-radius:3px;background:none;display:grid;place-items:center;font-size:16px;color:var(--ink)}
 .sched-hbtn:hover{background:var(--sky2)}
 .right .sched-toggle:not(.keep):not(.shut) .i{transform:scaleX(-1)}
-body.hide-rail #sched-rail{display:none!important}
+body.hide-rail :is(#sched-rail,#sched-tab){display:none!important}
+/* tucked away: a tab where the list was */
+#sched-tab{position:fixed;bottom:calc(var(--shelf) + 14px);z-index:var(--z-chrome);width:46px;min-height:130px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;border:0;padding:12px 0;background:var(--accent);color:var(--accent-ink);box-shadow:var(--lift);font-size:18px;font-weight:800}
+#sched-tab[hidden]{display:none}
+#sched-tab.left{left:0;border-radius:0 var(--r) var(--r) 0}#sched-tab.right{right:0;border-radius:var(--r) 0 0 var(--r)}
+#sched-tab .i{width:24px;height:24px}
+#sched-tab span{writing-mode:vertical-rl;white-space:nowrap;line-height:1}
+#sched-tab.left span{transform:rotate(180deg)}
+#sched-tab:hover{filter:brightness(1.05)}
 
 /* ===== windows: a sheet of coloured paper under a white one ===== */
 .win{position:absolute;min-width:280px;min-height:190px;z-index:var(--z-win-min);display:flex;flex-direction:column;isolation:isolate;animation:lay var(--lay)}
@@ -256,7 +264,7 @@ kbd{display:inline-grid;place-items:center;min-width:34px;height:34px;padding:0 
 /* slides: while a deck fills the screen there is nothing else on it */
 body.presenting #topbar{visibility:hidden}
 body.hide-notif #notif-btn{display:none!important}
-body.slides-full :is(#shelf,#notif-panel,#sched-rail,.win,#bars,.pop,#demo-bar){display:none!important}
+body.slides-full :is(#shelf,#notif-panel,#sched-rail,#sched-tab,.win,#bars,.pop,#demo-bar){display:none!important}
 
 /* ===== controls ===== */
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}

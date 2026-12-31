@@ -1,6 +1,7 @@
 /* Slides. First the big screen behind the tools, then the remote in the window. Shared parts are in base.css. */
 /* ===== the big screen: the slide sits clear of the shelf, the day list and its own buttons ===== */
 body.presenting{--sl:86px;--sr:86px}
+body.presenting.tab-left{--sl:130px}body.presenting.tab-right{--sr:130px}   /* the day list is tucked away: room for its tab */
 body.presenting.rail-left:not(.hide-rail){--sl:256px}
 body.presenting.rail-right:not(.hide-rail){--sr:256px}
 [data-dys="1"] body.presenting.rail-left:not(.hide-rail){--sl:290px}
