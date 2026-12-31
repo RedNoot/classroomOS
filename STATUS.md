@@ -12,7 +12,12 @@
 - **Points target (4gmp):** tap Target beside the jar, 1 to 1000. Optional `goal` in the saved points, kept for each class, here and on the server. Points saved before load as 20. The jar always draws up to 20 stars, in proportion.
 - **Browser pop-ups (e4ng):** moved from the notifications panel to Settings > The day.
 - Needs a normal deploy, no migration. The full `npm test` passed in one go, before a last small fix (the tab coming back after Slides); the day list, slides and points tests passed again after it.
-- Seen, not changed: the Day list button in the bottom bar stays marked as open while the list is tucked away.
+- The Day list button in the tray is marked as open only while the list is out.
+
+## Two of Rob's dev notes, 31 Dec 2026 (NOT live: branch `displays-taskbar`, waiting for his OK to merge and deploy)
+- **Tools get the window (q9dh):** slimmer title bar and one row of buttons in every tool. Seating always shows the whole room: desks and names shrink to fit instead of scrolling. In a narrow window the less-used buttons move to the three-dot menu. Only long lists scroll (Queue, Points, Behaviour). Rules for new tools: "The board comes first" in `docs/design/overhaul/GUIDE.md`.
+- **The tray slides away (pwmv):** the class, tools and Tidy up slide off after about half a second. The clock, bell and temperature stay on a see-through strip. The bottom edge (mouse), the "Tools" button (tap) or Tab brings it back. It stays while a menu from it is open, and on an empty desk. Windows never move for it. Phones keep the tray as it was.
+- No migration, a normal deploy.
 
 ## LIVE 2026-12-31 as 89-0c419bc
 - **Noise meter:** the microphone goes off when the window is put away or covered (another tool on a phone, slides full screen). Press Start to listen again; the count stays. If only the browser tab is hidden, the meter pauses but the microphone stays on.
