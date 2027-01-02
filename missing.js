@@ -49,6 +49,7 @@ function picture(c, base) {
   const lines = el('span', 'mc-lines'); lines.innerHTML = svg;     // fixed text: no names go through innerHTML
   const pic = el('div', 'mc-pic', el('b', 'mc-class', c.name), lines, el('span', 'mc-apps', app(c.app.id, c.app.name), app(ME.id, ME.name, true)));
   pic.setAttribute('role', 'img');
+  pic.dataset.report = 'missing-picture';   // crash reports log this for a tap, not the label below with the class's name
   pic.setAttribute('aria-label', `${c.name} is joined to ${c.app.name}, and not to ${ME.name}`);
   return pic;
 }
