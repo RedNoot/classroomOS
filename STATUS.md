@@ -5,9 +5,10 @@
 **Not checked yet on the live site:** a real sign-in since the new look, and a form scanned with a real iPad camera.
 **Checked by Rob 2026-12-28:** real Google sign-in and a real iPad.
 
-## "Why isn't my class here?" (A01), built 2027-01-02 on branch `audit-fixes`, NOT live
+## "Why isn't my class here?" (A01), built 2027-01-02 on branch `audit-fixes`, LIVE since 2027-01-02
+- **Live 2027-01-02 as 112-4ee4411, no migration.** Also: Year not Grade. **To watch:** the browser test 'Behaviour shuts when the class changes' fails about 1 run in 6, with and without this change: after Show log, the headless browser stops drawing frames (the page's own code is idle, no loop), sometimes then 'Target crashed'. Cause not found; not seen or tried on a real computer.
 - The class picker says which app a missing class is in, with a small picture, "Make a class here" and "See the passes" (Rob's pick C + E). `missing.js`, `missing.css` and `app-icons/` are copies from `D:\robmakes-site\missing`: change them there and run `node missing/sync.mjs classroomos`.
-- Needs Accounts branch `audit-a01` live first (`elsewhere`, `app_off`). Until then it shows general words. No migration.
+- Accounts sends `elsewhere` and `app_off` (live). No migration.
 - Names of classes in other apps are taken out of problem reports (`hidden()` in my-apps.js).
 
 ## From Rob's dev notes, 31 Dec 2026 (LIVE 2026-12-31 as 103-98ca97a)
