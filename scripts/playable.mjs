@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), out = path.resolve(process.argv[2] || path.join(root, '.deploy-play'));
 const at = f => path.join(root, f);
 fs.rmSync(out, { recursive:true, force:true }); fs.mkdirSync(out, { recursive:true });
-for(const f of ['class-data.js', 'my-apps.js', 'my-apps.css', 'front.css', 'theme.css', 'look.js', 'base.css', 'qrcode.js', 'icon.svg']) fs.copyFileSync(at(f), path.join(out, f));
+for(const f of ['class-data.js', 'my-apps.js', 'my-apps.css', 'missing.js', 'missing.css', 'front.css', 'theme.css', 'look.js', 'base.css', 'qrcode.js', 'icon.svg']) fs.copyFileSync(at(f), path.join(out, f));
 for(const d of ['tools', 'fonts']) fs.cpSync(at(d), path.join(out, d), { recursive:true, filter:f => !f.endsWith('.txt') });
 
 /* Nobody can scan this copy's code, so tapping it opens the real student page (answer.js) over the top, answering the pretend class. */

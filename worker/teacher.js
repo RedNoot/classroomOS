@@ -33,7 +33,7 @@ async function listClasses(env, me){
 /* Everything they could tick, straight from My apps. No student names. */
 async function picker(env, me){
   const r = await refreshList(env, me), mine = new Map((await dir(env, 'ticks', me.id)).map(x => [x.class_id, x]));
-  return json({ school:r.school, canMake:r.can_make, classes:r.classes.map(c => ({
+  return json({ school:r.school, canMake:r.can_make, elsewhere:r.elsewhere, appOff:r.app_off, classes:r.classes.map(c => ({
     id:c.id, name:c.name, students:c.students, owner:c.owner || null, yours:c.owner_id === me.id, levels:c.levels || [],
     picked:!!mine.get(c.id)?.picked, isNew:!!mine.get(c.id)?.is_new })) });
 }

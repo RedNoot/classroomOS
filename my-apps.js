@@ -412,18 +412,22 @@ const MyApps = (() => {
   const COLOURS = ['#e74c3c', '#e67e22', '#f1c40f', '#2ecc71', '#3498db', '#9b59b6', '#e84393'];
   const year = l => !l.length ? 'No year level' : l.map((n, i) => n ? (i ? n : 'Grade ' + n) : 'Prep').join('/');
   const order = l => l.length ? l[0] * 20 + l.length : 999;
+  let away = [];   // names of classes that only open in another app: shown in the picker, never in a report
   async function picker(){
-    let p; paint('Opening…');
-    try{ p = await call('/t/picker'); }catch(x){ paint(); if(again(x)) return toSignIn(); note(x.words); return; }
-    paint();
+    let p, why2; paint('Opening…');
+    try{ [p, why2] = await Promise.all([call('/t/picker'), import('./missing.js').catch(() => null)]); }catch(x){ paint(); if(again(x)) return toSignIn(); note(x.words); return; }
+    paint(); away = (p.elsewhere || []).map(c => c.name);
     const on = new Set(p.classes.filter(c => c.picked).map(c => c.id)), big = p.classes.length >= 8; let mine = false, q = '';
     const why = !p.school ? 'Your classes from My apps.' : p.school.plan !== 'school' ? `Your Classroom OS classes. Sharing with other teachers at ${p.school.name} comes with the School plan.`
       : `Every class at ${p.school.name}. ${p.canMake ? 'You’re a super admin, so you can make classes too.' : 'Your super admin makes the classes; you tick yours.'}`;
     const ov = modal(`<div class="modal-head">Which classes do you teach?${p.canMake && p.classes.length ? '<button class="btn sm ma-right" data-new>＋ New class</button>' : ''}</div>
       <div class="modal-body">${big ? '<div class="ma-find"><input class="field" type="search" data-q placeholder="Find a class or teacher" aria-label="Find a class or teacher"><button class="btn sm" data-mine aria-pressed="false">Just mine</button><button class="btn sm" data-clear>Clear</button></div>' : ''}
-      <p class="hint">${e(p.classes.length ? why : p.canMake ? 'No classes here yet. Make your first one: it takes a minute.' + (p.school?.plan === 'school' ? '' : ' On the free plan a class belongs to the app it was made in, so classes from your other apps aren’t listed.') : 'No classes yet. Your school’s super admin makes them in My apps.')}</p><div data-list></div></div>
+      <p class="hint" data-why>${e(p.classes.length ? why : p.canMake ? 'No classes here yet. Make your first one: it takes a minute.' + (p.school?.plan === 'school' ? '' : ' On the free plan a class belongs to the app it was made in, so classes from your other apps aren’t listed.') : 'No classes yet. Your school’s super admin makes them in My apps.')}</p><div data-list></div><div data-away></div></div>
       <div class="modal-foot"><b data-n></b><span class="ma-err" role="alert" data-err></span><span class="ma-grow"></span><button class="btn ghost" data-x>${p.classes.length ? 'Cancel' : 'Not now'}</button>${p.classes.length ? '<button class="btn primary" data-done>Done</button>' : p.canMake ? '<button class="btn primary" data-new>＋ Make a class</button>' : ''}</div>`, 'ma-picker');
     $('[data-x]', ov).onclick = () => { ov.remove(); if(!cls() && A.classes.length && !typed()) open(A.classes[0].id); };
+    /* "Why isn't my class here?": the message every app shares. With nothing to list it takes the place of the words and the button here. */
+    const box = why2?.missing(p, { accountsUrl:A.myApps, onMake:() => toSignIn('?new=class'), btn:'btn primary', btn2:'btn', base:'./app-icons/' });
+    if(box){ $('[data-away]', ov).append(box); if(!p.classes.length){ $('[data-why]', ov).remove(); $('.modal-foot [data-new]', ov)?.remove(); } }
     $('[data-new]', ov)?.addEventListener('click', () => toSignIn('?new=class'));
     if(!p.classes.length) return;
     const count = () => { $('[data-n]', ov).textContent = on.size + ' ticked'; $('[data-done]', ov).disabled = !on.size; };
@@ -503,7 +507,7 @@ const MyApps = (() => {
   /* Every name this page knows, for taking out of problem reports. */
   function hidden(){
     if(!A) return [];
-    const out = [A.name, A.email, A.school, ...A.classes.map(c => c.name)];
+    const out = [A.name, A.email, A.school, ...A.classes.map(c => c.name), ...away];
     for(const k of all('@' + A.t + ':').filter(k => k.endsWith(':roster'))){ const r = read(k); out.push(r.name, ...r.students.flatMap(s => [s.first + ' ' + s.initial, s.first]), ...displayNames(r.students).values()); }
     return out.filter(Boolean);
   }

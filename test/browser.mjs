@@ -191,11 +191,11 @@ const stories = {
   async 'no classes yet: the empty list, a trip to make one, back out, then make it'(){
     const a = await acctTeacher(pair, `empty.${run}@example.com`, 'Priya'), other = await a.post('/api/classes', { name:'From another app', app:'otherapp' }); assert.ok(other.status < 300);
     const pc = await computer(a, { typed:TYPED, view:{ width:390, height:780 } }), p = pc.page; await pc.open(); await pc.signIn();
-    await p.waitForSelector('.ma-picker [data-new]'); const words = await p.textContent('.ma-picker'); assert.match(words, /No classes here yet/); assert.match(words, /aren’t listed/); assert.ok(!words.includes('From another app'));
+    await p.waitForSelector('.ma-picker [data-report=missing-make-class]'); const words = await p.textContent('.ma-picker'); assert.match(words, /From another app is an Other App class|A class you made in another app may only open there/); assert.equal(await p.locator('.ma-picker .modal-foot .btn').count(), 1);   // the second wording is for an older My apps
     await p.waitForTimeout(300); await pc.shot('11-phone-empty-picker');
-    const away = async () => { await p.click('.ma-picker [data-new]'); await p.waitForURL(u => u.href.startsWith(pair.acc.base)); }, home = () => until('Classroom OS again', async () => p.url().startsWith(OS) && await p.evaluate(() => globalThis.__bootDone === true));
+    const away = async () => { await p.click('.ma-picker [data-report=missing-make-class]'); await p.waitForURL(u => u.href.startsWith(pair.acc.base)); }, home = () => until('Classroom OS again', async () => p.url().startsWith(OS) && await p.evaluate(() => globalThis.__bootDone === true));
     await away(); await p.click('[data-backapp=""]'); await home();                       // changed their mind
-    await p.waitForSelector('.ma-picker [data-new]'); assert.deepEqual(await pc.students(), TYPED.students); assert.equal((await pc.points()).Zed, 9);
+    await p.waitForSelector('.ma-picker [data-report=missing-make-class]'); assert.deepEqual(await pc.students(), TYPED.students); assert.equal((await pc.points()).Zed, 9);
     await away(); await p.goBack(); await home(); assert.deepEqual(await pc.students(), TYPED.students);   // the browser's own back button
     if(!await p.locator('.ma-picker').count()){ await p.click('#cls-chip'); await p.click('#cls-menu [data-act=new]'); await p.waitForURL(u => u.href.startsWith(pair.acc.base)); }else await away();
     await p.fill('#newc input', '3/4 Banksia'); await p.press('#newc input', 'Enter'); await p.waitForSelector('textarea[name=names]'); await p.fill('textarea[name=names]', 'Ava T\nBen K\nChloe M');

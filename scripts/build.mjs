@@ -2,14 +2,14 @@
    so teachers get the "Reload to update" bar). Used by scripts/deploy.mjs and the tests. */
 import fs from 'node:fs';
 
-const FILES = ['index.html', 'class-data.js', 'my-apps.js', 'my-apps.css', 'front.js', 'front.css', 'theme.css', 'look.js', 'base.css', 'privacy.html', 'answer.html', 'answer.js', 'answer.css', 'qrcode.js', 'rednut-pill.svg', 'app-reporter.js', 'service-worker.js', 'manifest.json', '_headers',
+const FILES = ['index.html', 'class-data.js', 'my-apps.js', 'my-apps.css', 'missing.js', 'missing.css', 'front.js', 'front.css', 'theme.css', 'look.js', 'base.css', 'privacy.html', 'answer.html', 'answer.js', 'answer.css', 'qrcode.js', 'rednut-pill.svg', 'app-reporter.js', 'service-worker.js', 'manifest.json', '_headers',
   'icon.svg', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon-180.png', 'favicon.ico'];
 
 export function build(version){
   fs.rmSync('.deploy', { recursive: true, force: true });
   fs.mkdirSync('.deploy');
   for (const f of FILES) fs.copyFileSync(f, '.deploy/' + f);
-  for (const dir of ['tools', 'fonts']) if (fs.existsSync(dir)) fs.cpSync(dir, '.deploy/' + dir, { recursive: true });   // one .js and .css per tool
+  for (const dir of ['tools', 'fonts', 'app-icons']) if (fs.existsSync(dir)) fs.cpSync(dir, '.deploy/' + dir, { recursive: true });   // one .js and .css per tool
   fs.cpSync('front', '.deploy/front', { recursive: true });   // the front page's pictures and film
   const stamp = (file, from, to) => {
     const p = '.deploy/' + file, s = fs.readFileSync(p, 'utf8');

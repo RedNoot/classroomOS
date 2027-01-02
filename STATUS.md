@@ -5,6 +5,11 @@
 **Not checked yet on the live site:** a real sign-in since the new look, and a form scanned with a real iPad camera.
 **Checked by Rob 2026-12-28:** real Google sign-in and a real iPad.
 
+## "Why isn't my class here?" (A01), built 2027-01-02 on branch `audit-fixes`, NOT live
+- The class picker says which app a missing class is in, with a small picture, "Make a class here" and "See the passes" (Rob's pick C + E). `missing.js`, `missing.css` and `app-icons/` are copies from `D:\robmakes-site\missing`: change them there and run `node missing/sync.mjs classroomos`.
+- Needs Accounts branch `audit-a01` live first (`elsewhere`, `app_off`). Until then it shows general words. No migration.
+- Names of classes in other apps are taken out of problem reports (`hidden()` in my-apps.js).
+
 ## From Rob's dev notes, 31 Dec 2026 (LIVE 2026-12-31 as 103-98ca97a)
 - **Subject cards (uyfc):** open beside the day list, never on top of it, so a card can be dragged onto a session.
 - **Day list from the clock (xigm):** follows Settings > The day > Which side. Its links open towards the middle of the screen. On a phone there isn't room side by side, so they overlap but stay on the screen.

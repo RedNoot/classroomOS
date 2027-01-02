@@ -58,7 +58,9 @@ export const mayOpen = (c, teacherId) => c.owner_id === teacherId || c.plan === 
 export async function refreshList(env, me){
   const r = await askThenSave(env, async () => {
     const l = await acct(env).classes(live(me));
-    return { school:l.school || null, can_make:l.can_make !== false, classes:l.classes.filter(c => mayOpen(c, me.id)) };
+    return { school:l.school || null, can_make:l.can_make !== false,
+      elsewhere:Array.isArray(l.elsewhere) ? l.elsewhere : undefined, app_off:!!l.app_off,   // "why isn't my class here?" (missing.js); an older My apps doesn't send elsewhere
+      classes:l.classes.filter(c => mayOpen(c, me.id)) };
   }, (l, epoch) => dir(env, 'saveList', { id:me.id, name:me.name, email:me.email }, l, epoch));
   me.listed_at = now();
   return r;

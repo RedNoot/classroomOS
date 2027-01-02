@@ -16,7 +16,7 @@ const VERSION = '0-dev';
 const CACHE = 'classroomos-' + VERSION;
 // one .js and one .css per tool, in tools/
 const TOOLS = ['schedule', 'slides', 'timer', 'noise', 'task', 'spinner', 'names', 'groups', 'queue', 'jobs', 'points', 'behavior', 'pomodoro', 'countdown', 'activity', 'reminders', 'grid', 'forms', 'dice', 'scoreboard', 'settle', 'cork', 'seating', 'settings'];
-const CORE = ['./', './theme.css', './look.js', './base.css', './fonts/bricolage.woff2', './fonts/opendyslexic-400.woff2', './fonts/opendyslexic-700.woff2', ...TOOLS.flatMap(t => [`./tools/${t}.js`, `./tools/${t}.css`]), './class-data.js', './qrcode.js', './my-apps.js', './my-apps.css', './front.js', './front.css', './rednut-pill.svg', './app-reporter.js', './manifest.json', './icon.svg', './icon-192.png', './apple-touch-icon-180.png', './favicon.ico'];
+const CORE = ['./', './theme.css', './look.js', './base.css', './fonts/bricolage.woff2', './fonts/opendyslexic-400.woff2', './fonts/opendyslexic-700.woff2', ...TOOLS.flatMap(t => [`./tools/${t}.js`, `./tools/${t}.css`]), './class-data.js', './qrcode.js', './my-apps.js', './my-apps.css', './missing.js', './missing.css', './front.js', './front.css', './rednut-pill.svg', './app-reporter.js', './manifest.json', './icon.svg', './icon-192.png', './apple-touch-icon-180.png', './favicon.ico'];
 const CDN = 'https://cdnjs.cloudflare.com/';
 
 self.addEventListener('install', event => {
